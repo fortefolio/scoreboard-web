@@ -222,6 +222,7 @@ function HomeContent() {
           options: {
             data: {
               display_name: username.trim(),
+              locale: locale === "pt" ? "pt" : "en",
             },
           },
         });

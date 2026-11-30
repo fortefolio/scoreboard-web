@@ -5,10 +5,22 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { type EmailOtpType } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { useLanguage } from "@/lib/i18n";
 
 function ConfirmContent() {
   const searchParams = useSearchParams();
+  const { locale } = useLanguage();
+  const langParam = searchParams.get("lang");
+  const effectiveLocale =
+    langParam === "pt" || langParam === "en"
+      ? langParam
+      : locale === "pt"
+      ? "pt"
+      : "en";
+  const isPt = effectiveLocale === "pt";
+
   const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
+  const [verifiedType, setVerifiedType] = useState<EmailOtpType | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -17,7 +29,9 @@ function ConfirmContent() {
 
     if (!token_hash || !type) {
       setStatus("error");
-      setErrorMessage("Parâmetros de confirmação em falta.");
+      setErrorMessage(
+        isPt ? "Parâmetros de confirmação em falta." : "Missing confirmation parameters."
+      );
       return;
     }
 
@@ -33,50 +47,56 @@ function ConfirmContent() {
           setStatus("error");
           setErrorMessage(error.message);
         } else {
+          setVerifiedType(type);
           setStatus("success");
 
-          // Attempt automatic deep link redirect on mobile devices
+          if (type === "recovery") {
+            setTimeout(() => {
+              window.location.href = `/auth/reset-password?lang=${effectiveLocale}`;
+            }, 800);
+            return;
+          }
+
           const isMobile =
             /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
             (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
           if (isMobile) {
             setTimeout(() => {
-              window.location.href =
-                type === "recovery"
-                  ? "scoreboard://auth/reset-password"
-                  : "scoreboard://auth/callback";
+              window.location.href = "scoreboard://auth/callback";
             }, 600);
-          } else if (type === "recovery") {
-            setTimeout(() => {
-              window.location.href = "/auth/reset-password";
-            }, 1000);
           }
         }
       } catch (err: any) {
         setStatus("error");
-        setErrorMessage(err?.message || "Erro inesperado ao verificar conta.");
+        setErrorMessage(
+          err?.message ||
+            (isPt
+              ? "Erro inesperado ao verificar conta."
+              : "Unexpected error verifying account.")
+        );
       }
     };
 
     verify();
-  }, [searchParams]);
+  }, [searchParams, effectiveLocale, isPt]);
 
   if (status === "loading") {
     return (
       <div className="w-full max-w-md bg-surface-container-low border border-outline-variant/10 rounded-[2.5rem] p-8 text-center shadow-2xl animate-in zoom-in-95 duration-200">
         <div className="w-16 h-16 mx-auto mb-6 border-4 border-text-muted/30 border-t-text-primary rounded-full animate-spin" />
         <h2 className="font-headline text-2xl font-black uppercase tracking-tight text-on-surface mb-2">
-          A Verificar Conta...
+          {isPt ? "A Verificar Conta..." : "Verifying Account..."}
         </h2>
         <p className="font-label text-xs uppercase tracking-widest text-on-surface-variant/70">
-          Verifying Account
+          {isPt ? "Por favor aguarda" : "Please wait"}
         </p>
       </div>
     );
   }
 
   if (status === "success") {
+    const isRecovery = verifiedType === "recovery";
     return (
       <div className="w-full max-w-md bg-surface-container-low border border-outline-variant/10 rounded-[2.5rem] p-8 text-center shadow-2xl animate-in zoom-in-95 duration-200">
         <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
@@ -86,35 +106,60 @@ function ConfirmContent() {
         </div>
 
         <h1 className="font-headline text-3xl font-black uppercase tracking-tight text-on-surface mb-2">
-          Conta Confirmada!
+          {isRecovery
+            ? isPt
+              ? "Autorização Confirmada!"
+              : "Verification Complete!"
+            : isPt
+            ? "Conta Confirmada!"
+            : "Account Verified!"}
         </h1>
         <p className="font-label text-xs uppercase tracking-widest text-emerald-400 font-bold mb-4">
-          Account Verified
+          {isRecovery
+            ? isPt
+              ? "A redirecionar para nova palavra-passe"
+              : "Redirecting to password reset"
+            : isPt
+            ? "Email Verificado"
+            : "Email Verified"}
         </p>
 
         <p className="text-sm text-on-surface-variant/80 mb-8 leading-relaxed">
-          O teu email foi verificado com sucesso. Podes agora aceder ao ScoreBoard na aplicação móvel ou no navegador.
+          {isRecovery
+            ? isPt
+              ? "Podes agora definir uma nova palavra-passe para a tua conta ScoreBoard."
+              : "You can now set a new password for your ScoreBoard account."
+            : isPt
+            ? "O teu email foi verificado com sucesso. Podes agora aceder ao ScoreBoard na aplicação móvel ou no navegador."
+            : "Your email has been verified. You can now access ScoreBoard in the mobile app or browser."}
         </p>
 
         <div className="space-y-3">
-          <a
-            href="scoreboard://auth/callback"
-            className="block w-full bg-text-primary text-surface-container-lowest hover:bg-white py-3 rounded-xl font-label text-xs font-bold uppercase tracking-wider transition-colors"
-          >
-            Abrir na App ScoreBoard
-          </a>
+          {isRecovery ? (
+            <Link
+              href={`/auth/reset-password?lang=${effectiveLocale}`}
+              className="block w-full bg-text-primary text-surface-container-lowest hover:bg-white py-3 rounded-xl font-label text-xs font-bold uppercase tracking-wider transition-colors"
+            >
+              {isPt ? "Definir Nova Palavra-Passe" : "Set New Password"}
+            </Link>
+          ) : (
+            <>
+              <a
+                href="scoreboard://auth/callback"
+                className="block w-full bg-text-primary text-surface-container-lowest hover:bg-white py-3 rounded-xl font-label text-xs font-bold uppercase tracking-wider transition-colors"
+              >
+                {isPt ? "Abrir na App ScoreBoard" : "Open ScoreBoard App"}
+              </a>
 
-          <Link
-            href="/"
-            className="block w-full bg-surface-container hover:bg-surface-container-high text-text-primary py-3 rounded-xl font-label text-xs font-bold uppercase tracking-wider border border-outline-variant transition-colors"
-          >
-            Continuar na Web
-          </Link>
+              <Link
+                href="/"
+                className="block w-full bg-surface-container hover:bg-surface-container-high text-text-primary py-3 rounded-xl font-label text-xs font-bold uppercase tracking-wider border border-outline-variant transition-colors"
+              >
+                {isPt ? "Continuar na Web" : "Continue on Web"}
+              </Link>
+            </>
+          )}
         </div>
-
-        <p className="text-[11px] text-on-surface-variant/50 mt-6">
-          Se estiveres num telemóvel com a app instalada, a app abrirá automaticamente.
-        </p>
       </div>
     );
   }
@@ -133,21 +178,24 @@ function ConfirmContent() {
       </div>
 
       <h1 className="font-headline text-2xl font-black uppercase tracking-tight text-on-surface mb-2">
-        Ligação Inválida ou Expirada
+        {isPt ? "Ligação Inválida ou Expirada" : "Invalid or Expired Link"}
       </h1>
       <p className="font-label text-xs uppercase tracking-widest text-amber-400 font-bold mb-4">
-        Link Expired
+        {isPt ? "Ligação Expirada" : "Link Expired"}
       </p>
 
       <p className="text-sm text-on-surface-variant/80 mb-8 leading-relaxed">
-        {errorMessage || "Esta ligação de confirmação já foi utilizada ou expirou. Se a tua conta já estiver confirmada, podes iniciar sessão normalmente."}
+        {errorMessage ||
+          (isPt
+            ? "Esta ligação de confirmação já foi utilizada ou expirou. Se a tua conta já estiver confirmada, podes iniciar sessão normalmente."
+            : "This confirmation link has already been used or expired. If your account is already verified, you can sign in normally.")}
       </p>
 
       <Link
         href="/"
         className="block w-full bg-text-primary text-surface-container-lowest hover:bg-white py-3 rounded-xl font-label text-xs font-bold uppercase tracking-wider transition-colors"
       >
-        Ir para o ScoreBoard
+        {isPt ? "Ir para o ScoreBoard" : "Go to ScoreBoard"}
       </Link>
     </div>
   );
@@ -161,7 +209,7 @@ export default function AuthConfirmPage() {
           <div className="w-full max-w-md bg-surface-container-low border border-outline-variant/10 rounded-[2.5rem] p-8 text-center shadow-2xl">
             <div className="w-16 h-16 mx-auto mb-6 border-4 border-text-muted/30 border-t-text-primary rounded-full animate-spin" />
             <h2 className="font-headline text-2xl font-black uppercase tracking-tight text-on-surface mb-2">
-              A Carregar...
+              Loading...
             </h2>
           </div>
         }

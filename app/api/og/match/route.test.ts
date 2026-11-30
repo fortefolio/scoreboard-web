@@ -48,7 +48,7 @@ describe("GET /api/og/match", () => {
       error: null,
     });
 
-    const req = new NextRequest("https://score-board.net/api/og/match?id=match-1");
+    const req = new NextRequest("https://skorbrd.com/api/og/match?id=match-1");
     const res = await GET(req);
 
     expect(res.status).toBe(200);
@@ -57,7 +57,7 @@ describe("GET /api/og/match", () => {
   });
 
   it("falls back cleanly when id query param is omitted", async () => {
-    const req = new NextRequest("https://score-board.net/api/og/match");
+    const req = new NextRequest("https://skorbrd.com/api/og/match");
     const res = await GET(req);
 
     expect(res.status).toBe(200);

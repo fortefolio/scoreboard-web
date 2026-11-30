@@ -1,0 +1,71 @@
+<!--
+  Supabase Dashboard -> Authentication -> Email Templates -> Confirm signup
+  Subject:
+  {{ if eq .Data.locale "pt" }}Confirma a tua conta — ScoreBoard{{ else }}Confirm your ScoreBoard account{{ end }}
+-->
+<!DOCTYPE html>
+<html lang="{{ if eq .Data.locale "pt" }}pt{{ else }}en{{ end }}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="supported-color-schemes" content="dark" />
+  <title>ScoreBoard</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #0b0d14; color: #eef0f5; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #0b0d14; padding: 40px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 480px; background-color: #0f121a; border: 1px solid #222736; border-radius: 20px; padding: 36px 28px; text-align: center;">
+          <tr>
+            <td align="center" style="padding-bottom: 24px;">
+              <img src="https://skorbrd.com/email-logo.png"
+                   alt="SCORE:BOARD"
+                   width="220"
+                   height="38"
+                   style="display: block; margin: 0 auto; border: 0; outline: none; text-decoration: none; font-family: ui-monospace, monospace; font-size: 24px; font-weight: 800; color: #eef0f5;" />
+            </td>
+          </tr>
+          <tr>
+            <td style="font-size: 20px; font-weight: 800; letter-spacing: -0.02em; text-transform: uppercase; color: #eef0f5; padding-bottom: 12px;">
+              {{ if eq .Data.locale "pt" }}Confirma a tua conta{{ else }}Confirm your account{{ end }}
+            </td>
+          </tr>
+          <tr>
+            <td style="font-size: 14px; line-height: 1.6; color: #a3a9b8; padding-bottom: 28px;">
+              {{ if eq .Data.locale "pt" }}
+                Clica no botão abaixo para verificar o teu endereço de email e começar a acompanhar ou arbitrar jogos e torneios em direto.
+              {{ else }}
+                Click the button below to verify your email address and start officiating live matches or managing tournaments.
+              {{ end }}
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding-bottom: 28px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+                <tr>
+                  <td align="center" bgcolor="#eef0f5" style="border-radius: 12px;">
+                    <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup&lang={{ if eq .Data.locale "pt" }}pt{{ else }}en{{ end }}"
+                       style="display: block; padding: 14px 24px; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #07080d; text-decoration: none; border-radius: 12px;">
+                      {{ if eq .Data.locale "pt" }}Verificar Email{{ else }}Verify Email Address{{ end }}
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="font-size: 12px; line-height: 1.5; color: #7a8296; border-top: 1px solid #222736; padding-top: 18px;">
+              {{ if eq .Data.locale "pt" }}
+                Se não solicitaste este email, podes ignorá-lo com segurança.
+              {{ else }}
+                If you didn't request this email, you can safely ignore it.
+              {{ end }}
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

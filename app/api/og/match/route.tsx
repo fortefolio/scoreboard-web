@@ -255,7 +255,7 @@ export async function GET(request: NextRequest) {
           }}
         >
           <div>Watch live scores &amp; match stats</div>
-          <div>score-board.net</div>
+          <div>skorbrd.com</div>
         </div>
       </div>
     ),

@@ -52,7 +52,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       siteName: "ScoreBoard",
       title,
       description,
-      url: `https://score-board.net/match/${matchId}`,
+      url: `https://skorbrd.com/match/${matchId}`,
       images: [
         {
           url: ogImageUrl,

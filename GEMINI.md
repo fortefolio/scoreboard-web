@@ -56,7 +56,7 @@ This project uses `@supabase/ssr`. Do not regress to the patterns below.
 - `next.config.ts` and `lib/supabase/proxy.ts` must keep `'unsafe-inline'` in `script-src` while `cacheComponents: true` / static prerendering is enabled; removing it blocks Next.js inline RSC hydration scripts (`self.__next_f.push(...)`) on prerendered pages even though `next build` succeeds.
 - After modifying `next.config.ts` headers, `middleware.ts`, or `lib/supabase/proxy.ts`, always run the Playwright production smoke check:
   - Local production build: `PLAYWRIGHT_SERVER_CMD="npm run build && npm run start" npm run test:smoke`
-  - Post-deploy Cloudflare: `PLAYWRIGHT_BASE_URL=https://score-board.net npm run test:smoke`
+  - Post-deploy Cloudflare: `PLAYWRIGHT_BASE_URL=https://skorbrd.com npm run test:smoke`
 
 ---
 

@@ -6,7 +6,7 @@ import { test, expect } from "@playwright/test";
  * CSP violations (`securitypolicyviolation`) or uncaught JS runtime errors.
  *
  * Usage:
- *   PLAYWRIGHT_BASE_URL=https://score-board.net npm run test:smoke
+ *   PLAYWRIGHT_BASE_URL=https://skorbrd.com npm run test:smoke
  *   PLAYWRIGHT_SERVER_CMD="npm run build && npm run start" npm run test:smoke
  */
 test.describe("Production Hydration & CSP Smoke Check", () => {

@@ -51,7 +51,7 @@ describe("MatchDetailsPage generateMetadata", () => {
     expect(meta.openGraph).toMatchObject({
       type: "website",
       siteName: "ScoreBoard",
-      url: "https://score-board.net/match/match-123",
+      url: "https://skorbrd.com/match/match-123",
     });
     expect(meta.twitter).toMatchObject({
       card: "summary_large_image",

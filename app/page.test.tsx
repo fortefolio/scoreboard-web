@@ -184,7 +184,7 @@ describe("Home — happy paths", () => {
     expect(supabaseMock.auth.signUp).toHaveBeenCalledWith({
       email: "alice@example.com",
       password: "Password123!",
-      options: { data: { display_name: "alice" } },
+      options: { data: { display_name: "alice", locale: "en" } },
     });
     await waitFor(() => expect(toastSuccess).toHaveBeenCalled());
   });

@@ -1,23 +1,44 @@
 "use client";
 
 import { Suspense, useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useLanguage } from "@/lib/i18n";
 import { validatePassword } from "@/lib/auth/passwordValidation";
 import { toast } from "sonner";
 
+function isMobileUserAgent(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return (
+    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
+}
+
 function ResetPasswordContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { t, locale } = useLanguage();
+  const langParam = searchParams.get("lang");
+  const effectiveLocale =
+    langParam === "pt" || langParam === "en"
+      ? langParam
+      : locale === "pt"
+      ? "pt"
+      : "en";
+  const isPt = effectiveLocale === "pt";
+
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [isReady, setIsReady] = useState(false);
+  const [isSuccess, setIsSuccess] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
+    setIsMobile(isMobileUserAgent());
     const supabase = getSupabaseBrowserClient();
     supabase.auth.getSession().then((res: any) => {
       const session = res?.data?.session;
@@ -64,16 +85,55 @@ function ResetPasswordContent() {
         setErrorMsg(error.message);
       } else {
         toast.success(t("auth.passwordResetSuccess"));
-        setTimeout(() => {
-          router.push("/");
-        }, 1500);
+        setIsSuccess(true);
+        if (!isMobile) {
+          setTimeout(() => {
+            router.push("/");
+          }, 1500);
+        }
       }
     } catch (err: any) {
-      setErrorMsg(err?.message || (locale === "pt" ? "Erro ao atualizar palavra-passe." : "Error updating password."));
+      setErrorMsg(err?.message || (isPt ? "Erro ao atualizar palavra-passe." : "Error updating password."));
     } finally {
       setLoading(false);
     }
   };
+
+  if (isSuccess && isMobile) {
+    return (
+      <div className="w-full max-w-md bg-surface-container-low border border-outline-variant/10 rounded-[2.5rem] p-8 text-center shadow-2xl animate-in zoom-in-95 duration-200">
+        <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+          <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+
+        <h1 className="font-headline text-2xl font-black uppercase tracking-tight text-on-surface mb-2">
+          {isPt ? "Palavra-Passe Atualizada" : "Password Updated"}
+        </h1>
+        <p className="text-sm text-on-surface-variant/80 mb-8 leading-relaxed">
+          {isPt
+            ? "A tua palavra-passe foi atualizada com sucesso. Podes voltar à aplicação ScoreBoard."
+            : "Your password has been updated. You can now return to the ScoreBoard app."}
+        </p>
+
+        <div className="space-y-3">
+          <a
+            href="scoreboard://"
+            className="block w-full bg-text-primary text-surface-container-lowest hover:bg-white py-3 rounded-xl font-label text-xs font-bold uppercase tracking-wider transition-colors"
+          >
+            {isPt ? "Abrir na App ScoreBoard" : "Open ScoreBoard App"}
+          </a>
+          <Link
+            href="/"
+            className="block w-full bg-surface-container hover:bg-surface-container-high text-text-primary py-3 rounded-xl font-label text-xs font-bold uppercase tracking-wider border border-outline-variant transition-colors"
+          >
+            {isPt ? "Continuar na Web" : "Continue on Web"}
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (!isReady) {
     return (
