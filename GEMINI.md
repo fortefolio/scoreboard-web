@@ -7,6 +7,10 @@ This project uses `@supabase/ssr`. Do not regress to the patterns below.
 - Next 16 deprecates `middleware` in favor of `proxy`, but `proxy` is Node-only and `@opennextjs/cloudflare` requires Edge middleware. The deploy will fail if you rename.
 - The deprecation warning during `next build` is expected — leave it. Revisit only after Next ships Edge-runtime instructions for `proxy` (tracked in the v16 upgrade guide bundled in `node_modules/next/dist/docs/`).
 
+## Never deploy locally with `wrangler`
+- **NEVER run `wrangler deploy` or `opennextjs-cloudflare deploy` from a local machine.** Local `.env.local` overrides `.env.production` during `next build` and can bake dev/test Supabase URLs/keys into the production Worker.
+- Always deploy by pushing to `main` (or triggering `.github/workflows/deploy.yml`), which builds with production GitHub Secrets and runs post-deploy smoke checks against `https://skorbrd.com`.
+
 ## Three Supabase clients, never reach for `createClient`
 - Browser code: `getSupabaseBrowserClient()` from `@/lib/supabase/client` (or `useAuth().supabase`).
 - Server components / Server Actions / Route Handlers: `getSupabaseServerClient()` from `@/lib/supabase/server`.

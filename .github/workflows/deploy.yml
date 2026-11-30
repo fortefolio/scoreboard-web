@@ -60,7 +60,7 @@ jobs:
         run: npx playwright install-deps chromium
       - name: Wait for Cloudflare deployment propagation
         run: sleep 45
-      - name: Verify live https://score-board.net hydration & CSP
+      - name: Verify live https://skorbrd.com hydration & CSP
         env:
-          PLAYWRIGHT_BASE_URL: "https://score-board.net"
+          PLAYWRIGHT_BASE_URL: "https://skorbrd.com"
         run: npm run test:smoke
