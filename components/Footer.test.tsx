@@ -23,11 +23,12 @@ describe("Footer Component", () => {
     mockPathname = "/";
     renderFooter();
 
-    expect(screen.getByText("ScoreBoard")).toBeInTheDocument();
+    expect(screen.getByText("SCORE:BOARD")).toBeInTheDocument();
+    expect(screen.getByText("skorbrd.com")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^Matches$/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^Tournaments$/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Terms & Privacy/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /^Settings$/i })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Settings$/i })).not.toBeInTheDocument();
     expect(screen.getByText(/All rights reserved/i)).toBeInTheDocument();
   });
 
