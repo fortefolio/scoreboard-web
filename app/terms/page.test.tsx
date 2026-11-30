@@ -20,7 +20,7 @@ describe("TermsPage Component", () => {
     expect(screen.getByText(/Introduction & Acceptance of Terms/i)).toBeInTheDocument();
     expect(screen.getByText(/Subscriptions, Billing & Club Vouchers/i)).toBeInTheDocument();
     expect(screen.getByText(/Privacy, Data Retention & GDPR/i)).toBeInTheDocument();
-    expect(screen.getByText("support@scoreboard.app")).toBeInTheDocument();
+    expect(screen.getAllByText("support@skorbrd.com").length).toBeGreaterThanOrEqual(1);
   });
 
   it("renders Portuguese translations when locale is pt", () => {

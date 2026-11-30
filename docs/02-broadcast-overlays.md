@@ -43,5 +43,5 @@ Streamers and tournament organizers can customize the overlay appearance directl
 
 Example OBS Browser Source URL:
 ```text
-https://scoreboard.app/match/550e8400-e29b-41d4-a716-446655440000/overlay?pos=top&scale=md&theme=dark
+https://skorbrd.com/match/550e8400-e29b-41d4-a716-446655440000/overlay?pos=top&scale=md&theme=dark
 ```

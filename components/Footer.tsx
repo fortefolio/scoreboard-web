@@ -23,17 +23,19 @@ export default function Footer() {
     <footer className="w-full mt-auto border-t border-outline-variant bg-surface-container-lowest/60 backdrop-blur-md">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-          {/* Brand & Subtitle */}
-          <div className="flex flex-col items-center md:items-start gap-1.5 text-center md:text-left">
+          {/* Brand Lockup */}
+          <div className="flex flex-col items-center md:items-start">
             <Link
               href="/"
-              className="font-label text-sm font-black tracking-widest text-text-primary uppercase hover:opacity-80 transition-opacity"
+              className="inline-flex flex-col items-end hover:opacity-80 transition-opacity"
             >
-              ScoreBoard
+              <span className="text-2xl font-digital-logo text-text-primary tracking-tighter leading-none">
+                SCORE:BOARD
+              </span>
+              <span className="font-sans text-[10px] font-medium tracking-[0.12em] text-text-muted leading-none mt-1">
+                skorbrd.com
+              </span>
             </Link>
-            <p className="text-xs text-text-muted max-w-sm">
-              {t("footer.tagline")}
-            </p>
           </div>
 
           {/* Quick Nav Links */}
@@ -57,17 +59,13 @@ export default function Footer() {
             >
               {t("footer.terms")}
             </Link>
-            <Link
-              href="/settings"
-              prefetch={false}
-              className="hover:text-text-primary transition-colors"
-            >
-              {t("footer.settings")}
-            </Link>
           </nav>
 
-          {/* Copyright */}
-          <div className="flex flex-col items-center md:items-end text-center md:text-right">
+          {/* Tagline & Copyright */}
+          <div className="flex flex-col items-center md:items-end gap-1 text-center md:text-right">
+            <p className="text-xs text-text-muted">
+              {t("footer.tagline")}
+            </p>
             <p className="font-mono text-[11px] text-text-tertiary">
               © {currentYear} ScoreBoard · {t("footer.allRightsReserved")}
             </p>

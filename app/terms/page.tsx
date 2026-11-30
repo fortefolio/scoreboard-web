@@ -182,8 +182,8 @@ export default function TermsPage() {
               <p>
                 <strong className="text-text-primary">{isPt ? "Obrigação de Reporte de Ocorrências Não Fidedignas:" : "Reporting Inaccurate or Fraudulent Occurrences:"}</strong>{" "}
                 {isPt
-                  ? "Se algum utilizador, participante ou terceiro detetar alguma ocorrência não fidedigna, pontuação fraudulenta, usurpação de identidade ou manipulação de resultados, deve reportar de imediato a ocorrência à plataforma através do email support@scoreboard.app. A plataforma reserva-se o direito de investigar, retificar, ocultar ou remover os dados contestados, bem como suspender ou cancelar as contas infratoras."
-                  : "If any user, player, or third party detects an inaccurate record, fraudulent score, identity impersonation, or match manipulation, they must promptly report the incident to support@scoreboard.app. ScoreBoard reserves the right to investigate, correct, hide, or remove contested entries and suspend offending accounts."}
+                  ? "Se algum utilizador, participante ou terceiro detetar alguma ocorrência não fidedigna, pontuação fraudulenta, usurpação de identidade ou manipulação de resultados, deve reportar de imediato a ocorrência à plataforma através do email support@skorbrd.com. A plataforma reserva-se o direito de investigar, retificar, ocultar ou remover os dados contestados, bem como suspender ou cancelar as contas infratoras."
+                  : "If any user, player, or third party detects an inaccurate record, fraudulent score, identity impersonation, or match manipulation, they must promptly report the incident to support@skorbrd.com. ScoreBoard reserves the right to investigate, correct, hide, or remove contested entries and suspend offending accounts."}
               </p>
             </div>
           </section>
@@ -199,8 +199,8 @@ export default function TermsPage() {
                 : "These Terms are governed by and construed in accordance with the laws of Portugal and the European Union. For support or privacy inquiries, contact us at:"}
             </p>
             <div className="bg-surface-container-high p-3.5 rounded-lg border border-outline-variant text-xs font-mono text-text-muted space-y-1">
-              <p>Email: <span className="text-text-primary">support@scoreboard.app</span></p>
-              <p>Privacy & Data Protection: <span className="text-text-primary">privacy@scoreboard.app</span></p>
+              <p>Email: <span className="text-text-primary">support@skorbrd.com</span></p>
+              <p>Privacy & Data Protection: <span className="text-text-primary">support@skorbrd.com</span></p>
             </div>
           </section>
         </div>

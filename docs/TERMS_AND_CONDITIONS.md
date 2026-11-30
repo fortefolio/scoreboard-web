@@ -75,7 +75,7 @@ Except where mandated by applicable consumer protection laws (such as the EU 14-
 
 1. **Sole User Responsibility:** All match scores, tournament results, fixtures, team rosters, player names, and other sporting information entered onto the platform are the sole and exclusive responsibility of the user, tournament organizer, or appointed referee who submitted the data.
 2. **No Platform Verification or Validation:** ScoreBoard functions purely as a technological platform and infrastructure provider. The platform does not possess any means, mechanism, or legal obligation to monitor, audit, verify, or validate the authenticity, accuracy, or veracity of any scores or match events submitted by users.
-3. **Mandatory Reporting of Inaccurate Occurrences:** If any user, participant, spectator, or third party detects or suspects inaccurate records, fraudulent match scores, bracket manipulation, or identity impersonation, they are required to report the occurrence immediately to the platform at `support@scoreboard.app`. ScoreBoard reserves the right, upon receiving a report or at its sole discretion, to investigate, correct, flag, hide, or remove contested entries, and to restrict, suspend, or terminate the accounts of offending users.
+3. **Mandatory Reporting of Inaccurate Occurrences:** If any user, participant, spectator, or third party detects or suspects inaccurate records, fraudulent match scores, bracket manipulation, or identity impersonation, they are required to report the occurrence immediately to the platform at `support@skorbrd.com`. ScoreBoard reserves the right, upon receiving a report or at its sole discretion, to investigate, correct, flag, hide, or remove contested entries, and to restrict, suspend, or terminate the accounts of offending users.
 4. **User-Generated Content Ownership:** You retain ownership of tournament titles, logos, and descriptions uploaded to ScoreBoard. You grant ScoreBoard a non-exclusive, worldwide, royalty-free license to host, display, and transmit such content to enable the Service.
 5. **Prohibited Content:** You may not upload defamatory, offensive, copyright-infringing, or unlawful content in tournament titles, team names, or user profiles.
 
@@ -86,7 +86,7 @@ Except where mandated by applicable consumer protection laws (such as the EU 14-
 ScoreBoard operates in strict compliance with the **General Data Protection Regulation (EU) 2016/679 ("GDPR")** and relevant international data protection laws.
 
 ### 6.1 Data Controller
-ScoreBoard is the Data Controller responsible for the processing of personal data collected through the Service. Inquiries regarding data privacy may be directed to: `privacy@scoreboard.app`.
+ScoreBoard is the Data Controller responsible for the processing of personal data collected through the Service. Inquiries regarding data privacy may be directed to: `support@skorbrd.com`.
 
 ### 6.2 Information We Collect
 * **Account Credentials:** Email address, username, display name, encrypted password hash (managed via Supabase Auth).
@@ -140,5 +140,5 @@ These Terms shall be governed by and construed in accordance with the laws of Po
 ## 11. Contact Information
 
 If you have questions, feedback, or data privacy requests concerning these Terms, please contact us:
-* **Support Email:** `support@scoreboard.app`
-* **Privacy & GDPR Officer:** `privacy@scoreboard.app`
+* **Support Email:** `support@skorbrd.com`
+* **Privacy & GDPR Officer:** `support@skorbrd.com`
