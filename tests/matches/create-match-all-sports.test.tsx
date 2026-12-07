@@ -76,8 +76,8 @@ describe("Create Match — All Supported Sports", () => {
     fireEvent.change(screen.getByPlaceholderText("Team Alpha"), { target: { value: "Alpha" } });
     fireEvent.change(screen.getByPlaceholderText("Team Beta"), { target: { value: "Beta" } });
 
-    // Open Sport Type SelectField in the modal (last Tennis button, after SportFilterBar)
-    const sportButton = screen.getAllByRole("button", { name: /Tennis/i }).at(-1)!;
+    // Open Sport Type SelectField in the modal (last default-sport button, after SportFilterBar)
+    const sportButton = screen.getAllByRole("button", { name: new RegExp(SUPPORTED_SPORT_VALUES[0], "i") }).at(-1)!;
     fireEvent.click(sportButton);
     const optionButton = screen.getByRole("option", {
       name: new RegExp(`^${sport}`, "i"),
