@@ -70,7 +70,7 @@ function MyMatchesContent() {
   const [showModal, setShowModal] = useState(false);
   const [team1, setTeam1] = useState("");
   const [team2, setTeam2] = useState("");
-  const [sportType, setSportType] = useState("Tennis");
+  const [sportType, setSportType] = useState<string>(SUPPORTED_SPORTS[0].value);
   const [selectedTournamentId, setSelectedTournamentId] = useState("");
   const [matchDate, setMatchDate] = useState("");
   const [matchToDelete, setMatchToDelete] = useState<any | null>(null);

@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { supabaseEnv } from "@/lib/supabase/env";
 import { countSetsWon, extractSetsData } from "@/lib/scoring/sets";
 import { formatTeamOrPlayerName } from "@/lib/utils/formatName";
+import { getMatchEventName } from "@/lib/utils/matchEventName";
 import { DIGITAL_7_BASE64, DIGITAL_7_MONO_BASE64 } from "./fonts";
 
 type OgFont = { name: string; data: ArrayBuffer; style: "normal"; weight: 400 | 700 };
@@ -57,7 +58,7 @@ export async function GET(request: NextRequest) {
       const supabase = createClient(url, anonKey);
       const { data: match } = await supabase
         .from("matches")
-        .select("participants, scores, sport_type, status, tournaments(name)")
+        .select("participants, scores, settings, sport_type, status, tournaments(name)")
         .eq("id", matchId)
         .single();
 
@@ -79,8 +80,7 @@ export async function GET(request: NextRequest) {
           : match.status === "completed" || match.status === "finished"
           ? "FINAL"
           : "SCHEDULED";
-        const t = Array.isArray(match.tournaments) ? match.tournaments[0] : match.tournaments;
-        tournamentName = t?.name || "";
+        tournamentName = getMatchEventName(match) || "";
       }
     } catch {
       // Fall back to generic card values if lookup fails

@@ -76,4 +76,47 @@ describe("FollowButton Component", () => {
     fireEvent.click(btn);
     expect(mockToggleFollow).toHaveBeenCalledWith("match-1", "match");
   });
+
+  it("renders user follow pill with label and toggles user follow", () => {
+    mockToggleFollow.mockResolvedValueOnce(true);
+    render(
+      <FollowButton
+        entityId="user-42"
+        entityType="user"
+        variant="pill"
+        showLabel
+      />
+    );
+
+    const btn = screen.getByRole("button", { name: "Follow" });
+    expect(btn).toHaveTextContent("Follow");
+
+    fireEvent.click(btn);
+    expect(mockToggleFollow).toHaveBeenCalledWith("user-42", "user");
+  });
+
+  it("marks a match as following when its organizer user is followed", () => {
+    render(
+      <FollowButton
+        entityId="match-99"
+        entityType="match"
+        organizerId="org-1"
+        variant="pill"
+        followHook={
+          {
+            isFollowing: (id: string, type: string) => type === "user" && id === "org-1",
+            toggleFollow: mockToggleFollow,
+            updatingIds: new Set<string>(),
+          } as any
+        }
+      />
+    );
+
+    const btn = screen.getByRole("button", { name: "Following" });
+    expect(btn).toBeInTheDocument();
+    expect(screen.getByText("star")).toHaveStyle({ fontVariationSettings: "'FILL' 1" });
+
+    fireEvent.click(btn);
+    expect(mockToggleFollow).not.toHaveBeenCalled();
+  });
 });

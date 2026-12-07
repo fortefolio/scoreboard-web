@@ -7,6 +7,7 @@ import { SportFavoriteButton } from "@/components/FollowButton";
 import { DataTableColumn, EntityStatusCell } from "@/components/DataTable";
 import { extractSetsData, countSetsWon } from "@/lib/scoring/sets";
 import { formatTeamOrPlayerName } from "@/lib/utils/formatName";
+import { getMatchEventName } from "@/lib/utils/matchEventName";
 
 function formatMatchScore(m: any): { score0: number; score1: number } {
   const rawSetData = extractSetsData(m.scores);
@@ -98,6 +99,7 @@ export function getMatchColumns(
               <SportFavoriteButton
                 entityId={m.id}
                 entityType="match"
+                organizerId={m.organizer_id}
                 sport={m.sport_type}
                 size="sm"
               />
@@ -124,7 +126,7 @@ export function getMatchColumns(
       headerClassName: "px-6",
       cellClassName: "px-6",
       render: (m) => {
-        const eventName = m.tournaments?.name || t("home.isolatedMatch");
+        const eventName = getMatchEventName(m) || t("home.isolatedMatch");
         return (
           <div className="font-medium text-text-primary text-xs leading-snug truncate" title={eventName}>
             {eventName}

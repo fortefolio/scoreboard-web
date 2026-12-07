@@ -248,7 +248,7 @@ export const en: Translations = {
     minutesCount: "{count} Minutes",
     twoHalves: "2 Halves ({min} min)",
     totalDuration: "Total Duration",
-    stoppageDuration: "90 min + Stoppage",
+    stoppageDuration: "{min} min + Stoppage",
     advantageRule: "Advantage Rule",
     goldenPoint: "Golden Point (No Ad)",
     standardAd: "Standard Advantage",

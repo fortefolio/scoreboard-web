@@ -8,25 +8,18 @@ import { useAuth } from "@/components/AuthProvider";
 import { useNotifications } from "@/lib/hooks/useNotifications";
 import { formatVersusTitle } from "@/lib/utils/formatName";
 import { useTranslation } from "@/lib/i18n/LanguageContext";
-
-const getRelativeTime = (dateString: string) => {
-  const now = new Date();
-  const date = new Date(dateString);
-  const diffInMinutes = Math.floor((now.getTime() - date.getTime()) / (1000 * 60));
-
-  if (diffInMinutes < 1) return "Just now";
-  if (diffInMinutes < 60) return `${diffInMinutes} mins`;
-  
-  const diffInHours = Math.floor(diffInMinutes / 60);
-  if (diffInHours < 24) return `${diffInHours} hours`;
-  
-  return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
-};
+import {
+  extractNotificationScorePill,
+  formatNotificationRelativeTime,
+  formatNotificationTitle,
+} from "@/lib/notifications/formatNotification";
+import { NotificationScorePill } from "@/components/NotificationScorePill";
+import { NotificationIcon } from "@/components/NotificationIcon";
 
 export default function NotificationBell() {
   const router = useRouter();
   const { user } = useAuth();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const { 
     notifications, 
     unreadCount, 
@@ -94,7 +87,11 @@ export default function NotificationBell() {
                       ? new Date(matchDetails.scheduled_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) 
                       : new Date(n.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
                     )
-                  : getRelativeTime(n.created_at);
+                  : formatNotificationRelativeTime(n.created_at, locale);
+                const scorePill = !isInvitation ? extractNotificationScorePill(n.title, n.body, data) : null;
+                const displayTitle = isInvitation
+                  ? formatVersusTitle(matchDetails.teams || n.title)
+                  : formatNotificationTitle(n.title, data, locale);
 
                 return (
                   <div 
@@ -127,9 +124,12 @@ export default function NotificationBell() {
                     {/* Top Row: Type Icon + Date/Time on left, Actions or Unread Dot on right */}
                     <div className="flex justify-between items-center mb-1.5">
                       <div className="flex items-center gap-1.5 text-[11px] font-medium text-text-muted">
-                        <span className="material-symbols-outlined text-[15px] text-text-secondary leading-none">
-                          {isInvitation ? "sports" : "notifications"}
-                        </span>
+                        <NotificationIcon
+                          title={n.title}
+                          data={data}
+                          isInvitation={isInvitation}
+                          sizeClass="text-[15px]"
+                        />
                         <span>{dateText}</span>
                       </div>
                       
@@ -161,9 +161,11 @@ export default function NotificationBell() {
 
                     {/* Notification Title & Body */}
                     <h4 className={`text-xs font-semibold leading-snug line-clamp-2 ${isUnread ? "text-text-primary group-hover:text-white transition-colors" : "text-text-secondary"}`}>
-                      {isInvitation ? formatVersusTitle(matchDetails.teams || n.title) : n.title}
+                      {displayTitle}
                     </h4>
-                    {n.body ? (
+                    {scorePill ? (
+                      <NotificationScorePill pill={scorePill} />
+                    ) : n.body ? (
                       <p className="text-[11px] text-text-muted mt-0.5 line-clamp-2">
                         {n.body}
                       </p>

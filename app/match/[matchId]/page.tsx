@@ -5,6 +5,7 @@ import { supabaseEnv } from "@/lib/supabase/env";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { countSetsWon, extractSetsData } from "@/lib/scoring/sets";
 import { formatTeamOrPlayerName } from "@/lib/utils/formatName";
+import { getMatchEventName } from "@/lib/utils/matchEventName";
 import MatchDetailClient from "./MatchDetailClient";
 
 type Props = {
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const { data: match } = await supabase
     .from('matches')
-    .select('participants, scores, tournaments(name)')
+    .select('participants, scores, settings, tournaments(name)')
     .eq('id', matchId)
     .single();
 
@@ -37,9 +38,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       ? [countSetsWon(parsedSets, 0), countSetsWon(parsedSets, 1)]
       : [match.scores?.current?.home ?? 0, match.scores?.current?.away ?? 0];
 
-  const tournament = Array.isArray(match.tournaments) ? match.tournaments[0] : match.tournaments;
-  const title = tournament?.name ? `${p1} vs ${p2} | ${tournament.name}` : `${p1} vs ${p2}`;
-  const rawDescription = `Live Score: ${sets[0]} - ${sets[1]} · ${p1} vs ${p2}${tournament?.name ? ` (${tournament.name})` : ""}. Watch live scores on ScoreBoard.`;
+  const eventName = getMatchEventName(match);
+  const title = eventName ? `${p1} vs ${p2} | ${eventName}` : `${p1} vs ${p2}`;
+  const rawDescription = `Live Score: ${sets[0]} - ${sets[1]} · ${p1} vs ${p2}${eventName ? ` (${eventName})` : ""}. Watch live scores on ScoreBoard.`;
   const description =
     rawDescription.length > 120 ? `${rawDescription.slice(0, 117)}...` : rawDescription;
   const ogImageUrl = `/api/og/match?id=${matchId}`;

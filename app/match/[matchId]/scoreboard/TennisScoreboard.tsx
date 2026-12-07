@@ -13,6 +13,7 @@ import {
 } from "@/components/scoreboard/ScoreboardLayout";
 import { formatTeamOrPlayerName } from "@/lib/utils/formatName";
 import { recordMatchEventAtomic } from "@/lib/scoring/atomicScoring";
+import ConfirmationModal from "@/components/ConfirmationModal";
 import { extractSetsData } from "@/lib/scoring/sets";
 import {
   calculateTennisScore,
@@ -34,6 +35,7 @@ export default function TennisScoreboard({
   canEdit?: boolean;
 }) {
   const { t, translations, locale } = useTranslation();
+  const [isFinalizeModalOpen, setIsFinalizeModalOpen] = useState(false);
   const isPadel = matchData?.sport_type === "Padel";
   const defaultMaxSets = rules?.max_sets || 3;
   const setsToWin = Math.ceil(defaultMaxSets / 2);
@@ -323,20 +325,24 @@ export default function TennisScoreboard({
     });
   };
 
-  const handleFinalizeMatch = async () => {
+  const handleFinalizeMatch = () => {
     if (!canEdit) return;
-    if (confirm(`Tens a certeza que queres terminar este jogo de ${isPadel ? "Padel" : "Ténis"}?`)) {
-      const { error } = await recordMatchEventAtomic(supabase, {
-        matchId: matchData.id,
-        newStatus: "completed",
-        eventData: {
-          type: "match_finished",
-        },
-      });
+    setIsFinalizeModalOpen(true);
+  };
 
-      if (!error) {
-        toast.success("Jogo terminado com sucesso!");
-      }
+  const confirmFinalizeMatch = async () => {
+    if (!canEdit) return;
+    setIsFinalizeModalOpen(false);
+    const { error } = await recordMatchEventAtomic(supabase, {
+      matchId: matchData.id,
+      newStatus: "completed",
+      eventData: {
+        type: "match_finished",
+      },
+    });
+
+    if (!error) {
+      toast.success(locale === "pt" ? "Jogo terminado com sucesso!" : "Match finished!");
     }
   };
 
@@ -679,6 +685,21 @@ export default function TennisScoreboard({
       {canEdit && (
         <ScoreboardFinalizeButton onClick={handleFinalizeMatch} label={translations.scoreboard.endMatch} />
       )}
+
+      <ConfirmationModal
+        isOpen={isFinalizeModalOpen}
+        onClose={() => setIsFinalizeModalOpen(false)}
+        onConfirm={confirmFinalizeMatch}
+        title={translations.scoreboard.endMatch}
+        message={
+          locale === "pt"
+            ? `Tens a certeza que queres terminar este jogo de ${isPadel ? "Padel" : "Ténis"}?`
+            : `Are you sure you want to end this ${isPadel ? "Padel" : "Tennis"} match?`
+        }
+        confirmText={translations.scoreboard.endMatch}
+        cancelText={t("common.cancel")}
+        isDanger
+      />
     </div>
   );
 }

@@ -38,8 +38,8 @@ describe("RuleModal", () => {
 
     await user.click(screen.getByRole("button", { name: /save rules/i }));
 
-    // (sets, points, cap, court) — cap=null (no input), court=null (empty trimmed)
-    expect(onSave).toHaveBeenCalledWith(3, 21, null, null);
+    // (sets, points, cap, court, noAd, eventName)
+    expect(onSave).toHaveBeenCalledWith(3, 21, null, null, undefined, undefined);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -70,7 +70,7 @@ describe("RuleModal", () => {
 
     await user.click(screen.getByRole("button", { name: /save rules/i }));
 
-    expect(onSave).toHaveBeenCalledWith(5, 21, 27, "Arena 1");
+    expect(onSave).toHaveBeenCalledWith(5, 21, 27, "Arena 1", undefined, undefined);
   });
 
   it("trims whitespace-only court to null", async () => {
@@ -80,7 +80,7 @@ describe("RuleModal", () => {
 
     await user.click(screen.getByRole("button", { name: /save rules/i }));
     // The court starts with "   " (whitespace-only) → trim → null
-    expect(onSave).toHaveBeenCalledWith(3, 21, null, null);
+    expect(onSave).toHaveBeenCalledWith(3, 21, null, null, undefined, undefined);
   });
 
   it("calls only onClose when Cancel is clicked", async () => {
@@ -93,5 +93,37 @@ describe("RuleModal", () => {
 
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("supports Football tie-breaker selection and extra time half duration", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    render(
+      <RuleModal
+        {...baseProps}
+        sportType="Football"
+        initialRules={{ half_minutes: 40, extra_time_minutes: 15, tie_breaker: "none" }}
+        onSave={onSave}
+      />
+    );
+
+    expect(screen.queryByText(/Extra Time Half Duration/i)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^Extra Time \+ Pen\.$/i }));
+    expect(screen.getByText(/Extra Time Half Duration/i)).toBeInTheDocument();
+
+    const inputs = screen.getAllByRole("spinbutton") as HTMLInputElement[];
+    fireEvent.change(inputs[1], { target: { value: "10" } });
+
+    await user.click(screen.getByRole("button", { name: /save rules/i }));
+
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        half_minutes: 40,
+        tie_breaker: "extra_time_and_penalties",
+        extra_time_minutes: 10,
+      }),
+      null
+    );
   });
 });

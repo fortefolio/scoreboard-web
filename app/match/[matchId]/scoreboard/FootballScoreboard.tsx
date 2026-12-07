@@ -12,22 +12,55 @@ import {
   ScoreboardTeamColumn,
 } from "@/components/scoreboard/ScoreboardLayout";
 import { recordMatchEventAtomic } from "@/lib/scoring/atomicScoring";
+import ConfirmationModal from "@/components/ConfirmationModal";
+import {
+  computeFootballElapsedSeconds,
+  formatFootballClock,
+  getFootballHalfCapSeconds,
+  type FootballTieBreaker,
+} from "@/lib/scoring/footballClock";
+import { getMatchEventName } from "@/lib/utils/matchEventName";
 import { useTranslation, getSportTranslation } from "@/lib/i18n";
+
+function normalizeFootballPeriod(raw: unknown): string {
+  const s = raw != null ? String(raw).trim() : "";
+  if (s === "1" || s === "1st Half") return "1ª Parte";
+  if (s === "2" || s === "2nd Half") return "2ª Parte";
+  if (s === "Fim") return "Fim do Jogo";
+  return s || "1ª Parte";
+}
 
 export default function FootballScoreboard({ 
   matchData, 
-  canEdit 
+  canEdit,
+  supabaseClient,
+  halfMinutes = 45,
+  extraTimeMinutes = 15,
+  tieBreaker = "none",
 }: { 
   matchData: any; 
   canEdit: boolean;
+  supabaseClient?: any;
+  halfMinutes?: number;
+  extraTimeMinutes?: number;
+  tieBreaker?: FootballTieBreaker;
 }) {
+  const activeSupabase = supabaseClient || supabase;
   const { t, translations, locale } = useTranslation();
   // Scoring & Match State
   const [goals, setGoals] = useState({ home: 0, away: 0 });
   const [period, setPeriod] = useState("1ª Parte");
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [isClockRunning, setIsClockRunning] = useState(false);
+  const [clockStartedAt, setClockStartedAt] = useState<number | null>(null);
   const [stoppageMinutes, setStoppageMinutes] = useState(0);
+  const [wentToExtraTime, setWentToExtraTime] = useState<boolean>(
+    Boolean(matchData?.scores?.football?.went_to_extra_time)
+  );
+  const [penalties, setPenalties] = useState<{ home: number; away: number }>(
+    matchData?.scores?.football?.penalties || { home: 0, away: 0 }
+  );
+  const [isFinalizeModalOpen, setIsFinalizeModalOpen] = useState(false);
 
   // Stats
   const [yellowCards, setYellowCards] = useState({ home: 0, away: 0 });
@@ -49,9 +82,41 @@ export default function FootballScoreboard({
       });
 
       const fb = matchData.scores.football || {};
-      if (fb.period) setPeriod(fb.period);
-      if (typeof fb.elapsed_seconds === "number") setElapsedSeconds(fb.elapsed_seconds);
-      if (typeof fb.is_clock_running === "boolean") setIsClockRunning(fb.is_clock_running);
+      const normalizedPeriod = fb.period ? normalizeFootballPeriod(fb.period) : period;
+      if (fb.period) setPeriod(normalizedPeriod);
+      const running = typeof fb.is_clock_running === "boolean" ? fb.is_clock_running : false;
+      const startedAt = typeof fb.clock_started_at === "number" ? fb.clock_started_at : null;
+      if (typeof fb.is_clock_running === "boolean") setIsClockRunning(running);
+      setClockStartedAt(startedAt);
+      const resolvedPeriod = normalizedPeriod;
+      const resolvedStoppage = typeof fb.stoppage_minutes === "number" ? fb.stoppage_minutes : stoppageMinutes;
+      const resolvedWentToExtra =
+        typeof fb.went_to_extra_time === "boolean"
+          ? fb.went_to_extra_time
+          : wentToExtraTime || resolvedPeriod === "Prolongamento";
+      if (typeof fb.went_to_extra_time === "boolean") setWentToExtraTime(fb.went_to_extra_time);
+      if (fb.penalties) setPenalties(fb.penalties);
+      const cap = getFootballHalfCapSeconds(
+        resolvedPeriod,
+        halfMinutes,
+        resolvedStoppage,
+        resolvedWentToExtra || resolvedPeriod === "Prolongamento" ? extraTimeMinutes : 0
+      );
+      if (typeof fb.elapsed_seconds === "number" || (running && startedAt)) {
+        const computed = computeFootballElapsedSeconds(fb, Date.now(), cap);
+        setElapsedSeconds(computed);
+        if (running && cap !== null && computed >= cap) {
+          setIsClockRunning(false);
+          setClockStartedAt(null);
+          if (canEdit) {
+            void persistFootballState({
+              isClockRunning: false,
+              elapsedSeconds: cap,
+              clockStartedAt: null,
+            });
+          }
+        }
+      }
       if (typeof fb.stoppage_minutes === "number") setStoppageMinutes(fb.stoppage_minutes);
       if (fb.yellow_cards) setYellowCards(fb.yellow_cards);
       if (fb.red_cards) setRedCards(fb.red_cards);
@@ -60,7 +125,16 @@ export default function FootballScoreboard({
     }
   }, [matchData?.scores]);
 
-  // Local Clock Logic
+  const effectiveExtraMinutes =
+    wentToExtraTime || period === "Prolongamento" ? extraTimeMinutes : 0;
+  const halfCapSeconds = getFootballHalfCapSeconds(
+    period,
+    halfMinutes,
+    stoppageMinutes,
+    effectiveExtraMinutes
+  );
+
+  // Local Clock Logic: tick every second while running
   useEffect(() => {
     if (isClockRunning) {
       timerRef.current = setInterval(() => {
@@ -74,18 +148,45 @@ export default function FootballScoreboard({
     };
   }, [isClockRunning]);
 
-  const formatTime = (totalSeconds: number) => {
-    const mins = Math.floor(totalSeconds / 60);
-    const secs = totalSeconds % 60;
-    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
-  };
+  // Auto-stop when reaching configured half + stoppage cap
+  useEffect(() => {
+    if (!isClockRunning || halfCapSeconds === null) return;
+    if (elapsedSeconds >= halfCapSeconds) {
+      setIsClockRunning(false);
+      setClockStartedAt(null);
+      if (elapsedSeconds !== halfCapSeconds) {
+        setElapsedSeconds(halfCapSeconds);
+      }
+      if (canEdit) {
+        void persistFootballState({
+          isClockRunning: false,
+          elapsedSeconds: halfCapSeconds,
+          clockStartedAt: null,
+        });
+      }
+    }
+  }, [elapsedSeconds, isClockRunning, halfCapSeconds, canEdit]);
+
+  const formatTime = formatFootballClock;
 
   const persistFootballState = async (updates: any, eventData?: Record<string, any>) => {
     const newGoals = updates.goals || goals;
     const newPeriod = updates.period || period;
     const newElapsed = typeof updates.elapsedSeconds === "number" ? updates.elapsedSeconds : elapsedSeconds;
     const newClockRunning = typeof updates.isClockRunning === "boolean" ? updates.isClockRunning : isClockRunning;
+    const newClockStartedAt =
+      updates.clockStartedAt !== undefined
+        ? updates.clockStartedAt
+        : newClockRunning
+        ? Date.now()
+        : null;
+    if (newClockStartedAt !== clockStartedAt) {
+      setClockStartedAt(newClockStartedAt);
+    }
     const newStoppage = typeof updates.stoppageMinutes === "number" ? updates.stoppageMinutes : stoppageMinutes;
+    const newWentToExtraTime =
+      typeof updates.wentToExtraTime === "boolean" ? updates.wentToExtraTime : wentToExtraTime;
+    const newPenalties = updates.penalties || penalties;
     const newYellow = updates.yellowCards || yellowCards;
     const newRed = updates.redCards || redCards;
     const newCorners = updates.corners || corners;
@@ -100,7 +201,10 @@ export default function FootballScoreboard({
         period: newPeriod,
         elapsed_seconds: newElapsed,
         is_clock_running: newClockRunning,
+        clock_started_at: newClockStartedAt,
         stoppage_minutes: newStoppage,
+        went_to_extra_time: newWentToExtraTime,
+        penalties: newPenalties,
         yellow_cards: newYellow,
         red_cards: newRed,
         corners: newCorners,
@@ -109,19 +213,25 @@ export default function FootballScoreboard({
     };
 
     if (eventData) {
-      await recordMatchEventAtomic(supabase, {
+      const { error } = await recordMatchEventAtomic(activeSupabase, {
         matchId: matchData.id,
         newScores,
         eventData,
       });
+      if (error) {
+        toast.error(error.message || "Failed to save match event");
+      }
     } else {
-      await supabase
+      const { error } = await activeSupabase
         .from("matches")
         .update({
           scores: newScores,
           updated_at: new Date().toISOString(),
         })
         .eq("id", matchData.id);
+      if (error) {
+        toast.error(error.message || "Failed to update match clock");
+      }
     }
   };
 
@@ -159,9 +269,17 @@ export default function FootballScoreboard({
   const toggleClock = async () => {
     if (!canEdit) return;
     const nextRunningState = !isClockRunning;
+    const nextStartedAt = nextRunningState ? Date.now() : null;
     setIsClockRunning(nextRunningState);
+    setClockStartedAt(nextStartedAt);
 
-    await supabase.from("match_events").insert([
+    await persistFootballState({
+      isClockRunning: nextRunningState,
+      elapsedSeconds,
+      clockStartedAt: nextStartedAt,
+    });
+
+    await activeSupabase.from("match_events").insert([
       {
         match_id: matchData.id,
         event_data: { 
@@ -171,39 +289,65 @@ export default function FootballScoreboard({
         },
       },
     ]);
-
-    await persistFootballState({ isClockRunning: nextRunningState, elapsedSeconds });
   };
 
   const changePeriod = async (newPeriod: string) => {
     if (!canEdit) return;
     setPeriod(newPeriod);
 
-    // Auto-adjust default times
+    // Auto-adjust default times and reset stoppage when starting a new half
     let newSeconds = elapsedSeconds;
-    if (newPeriod === "1ª Parte" && elapsedSeconds === 0) newSeconds = 0;
-    if (newPeriod === "2ª Parte" && elapsedSeconds < 45 * 60) newSeconds = 45 * 60;
-    if (newPeriod === "Intervalo") setIsClockRunning(false);
-    if (newPeriod === "Fim do Jogo") setIsClockRunning(false);
+    let nextStoppage = stoppageMinutes;
+    let nextWentToExtraTime = wentToExtraTime;
+    if (newPeriod === "1ª Parte" && elapsedSeconds === 0) {
+      newSeconds = 0;
+      nextStoppage = 0;
+      nextWentToExtraTime = false;
+    }
+    if (newPeriod === "2ª Parte") {
+      if (elapsedSeconds < halfMinutes * 60) newSeconds = halfMinutes * 60;
+      nextStoppage = 0;
+    }
+    if (newPeriod === "Prolongamento") {
+      if (elapsedSeconds < halfMinutes * 2 * 60) newSeconds = halfMinutes * 2 * 60;
+      nextStoppage = 0;
+      nextWentToExtraTime = true;
+    }
+    if (newPeriod === "Intervalo" || newPeriod === "Penáltis" || newPeriod === "Fim do Jogo") {
+      setIsClockRunning(false);
+    }
 
     setElapsedSeconds(newSeconds);
+    if (nextStoppage !== stoppageMinutes) setStoppageMinutes(nextStoppage);
+    if (nextWentToExtraTime !== wentToExtraTime) setWentToExtraTime(nextWentToExtraTime);
 
-    await supabase.from("match_events").insert([
-      {
-        match_id: matchData.id,
-        event_data: { 
-          type: "period_change", 
-          period: newPeriod,
-          elapsed_seconds: newSeconds,
+    const nextRunning =
+      newPeriod === "Intervalo" || newPeriod === "Penáltis" || newPeriod === "Fim do Jogo"
+        ? false
+        : isClockRunning;
+    const nextStartedAt = nextRunning ? Date.now() : null;
+    setClockStartedAt(nextStartedAt);
+
+    await Promise.all([
+      persistFootballState({ 
+        period: newPeriod, 
+        elapsedSeconds: newSeconds,
+        stoppageMinutes: nextStoppage,
+        wentToExtraTime: nextWentToExtraTime,
+        isClockRunning: nextRunning,
+        clockStartedAt: nextStartedAt,
+      }),
+      activeSupabase.from("match_events").insert([
+        {
+          match_id: matchData.id,
+          event_data: { 
+            type: "period_change", 
+            period: newPeriod,
+            elapsed_seconds: newSeconds,
+          },
         },
-      },
+      ]),
     ]);
-
-    await persistFootballState({ 
-      period: newPeriod, 
-      elapsedSeconds: newSeconds,
-      isClockRunning: newPeriod === "Intervalo" || newPeriod === "Fim do Jogo" ? false : isClockRunning,
-    });
     toast.info(`Período: ${newPeriod}`);
   };
 
@@ -222,7 +366,7 @@ export default function FootballScoreboard({
       toast.error(`CARTÃO VERMELHO para ${side === "home" ? teamHome : teamAway}!`);
     }
 
-    await supabase.from("match_events").insert([
+    await activeSupabase.from("match_events").insert([
       {
         match_id: matchData.id,
         event_data: { 
@@ -250,29 +394,62 @@ export default function FootballScoreboard({
     }
   };
 
-  const handleFinalizeMatch = async () => {
+  const handleFinalizeMatch = () => {
     if (!canEdit) return;
-    if (confirm("Tens a certeza que queres terminar este jogo de Futebol?")) {
-      setIsClockRunning(false);
-      setPeriod("Fim do Jogo");
-      const { error } = await recordMatchEventAtomic(supabase, {
-        matchId: matchData.id,
-        newStatus: "completed",
-        eventData: {
-          type: "match_finished",
-        },
-      });
+    setIsFinalizeModalOpen(true);
+  };
 
-      if (!error) {
-        toast.success("Jogo terminado com sucesso!");
-      }
+  const confirmFinalizeMatch = async () => {
+    if (!canEdit) return;
+    setIsFinalizeModalOpen(false);
+    setIsClockRunning(false);
+    setClockStartedAt(null);
+    setPeriod("Fim do Jogo");
+    const finalCap = getFootballHalfCapSeconds(
+      "Fim do Jogo",
+      halfMinutes,
+      stoppageMinutes,
+      wentToExtraTime ? extraTimeMinutes : 0
+    );
+    const finalElapsed = finalCap !== null ? Math.min(elapsedSeconds, finalCap) : elapsedSeconds;
+    setElapsedSeconds(finalElapsed);
+    await persistFootballState({
+      period: "Fim do Jogo",
+      elapsedSeconds: finalElapsed,
+      isClockRunning: false,
+      clockStartedAt: null,
+    });
+    const { error } = await recordMatchEventAtomic(activeSupabase, {
+      matchId: matchData.id,
+      newStatus: "completed",
+      eventData: {
+        type: "match_finished",
+      },
+    });
+
+    if (!error) {
+      toast.success(locale === "pt" ? "Jogo terminado com sucesso!" : "Match finished!");
+    } else {
+      toast.error(error.message || "Failed to finish match");
     }
+  };
+
+  const handlePenaltyShootout = async (side: "home" | "away", delta: number) => {
+    if (!canEdit) return;
+    const nextVal = Math.max(0, penalties[side] + delta);
+    if (nextVal === penalties[side]) return;
+    const updated = { ...penalties, [side]: nextVal };
+    setPenalties(updated);
+    await persistFootballState({ penalties: updated });
   };
 
   const renderTeamColumn = (side: "home" | "away") => {
     const isHome = side === "home";
     const teamName = isHome ? teamHome : teamAway;
     const teamGoals = isHome ? goals.home : goals.away;
+    const teamPenalties = isHome ? penalties.home : penalties.away;
+    const showPenaltiesPill =
+      period === "Penáltis" || penalties.home > 0 || penalties.away > 0;
     const teamYellows = isHome ? yellowCards.home : yellowCards.away;
     const teamReds = isHome ? redCards.home : redCards.away;
     const teamCorners = isHome ? corners.home : corners.away;
@@ -307,6 +484,12 @@ export default function FootballScoreboard({
             <span className="px-2 py-0.5 rounded-md bg-surface-container-high text-text-secondary border border-outline-variant font-medium">
               {translations.scoreboard.foulsShort} <span className="font-digital text-sm compact:text-xs text-text-primary">{teamFouls}</span>
             </span>
+            {showPenaltiesPill && (
+              <span className="px-2 py-0.5 rounded-md bg-surface-container-high text-text-secondary border border-outline-variant font-medium">
+                {locale === "pt" ? "Pen:" : "Pen:"}{" "}
+                <span className="font-digital text-sm compact:text-xs text-text-primary">{teamPenalties}</span>
+              </span>
+            )}
           </>
         }
       />
@@ -338,6 +521,25 @@ export default function FootballScoreboard({
             <span>{translations.scoreboard.undo}</span>
           </ScoreboardActionButton>
         </div>
+
+        {period === "Penáltis" && (
+          <div className="flex items-center gap-2 w-full">
+            <ScoreboardActionButton
+              variant="secondary"
+              onClick={() => handlePenaltyShootout(side, 1)}
+              className="flex-1"
+            >
+              +1 {locale === "pt" ? "Penálti" : "Penalty"}
+            </ScoreboardActionButton>
+            <ScoreboardActionButton
+              variant="secondary"
+              onClick={() => handlePenaltyShootout(side, -1)}
+              disabled={penalties[side] <= 0}
+            >
+              -1
+            </ScoreboardActionButton>
+          </div>
+        )}
 
         <div className="grid grid-cols-4 landscape-compact:grid-cols-1 gap-1.5 landscape-compact:gap-1 w-full landscape-compact:w-auto">
           <ScoreboardActionButton
@@ -383,18 +585,43 @@ export default function FootballScoreboard({
       <ScoreboardHeader
         sportType="Football"
         sportLabel={getSportTranslation("Football", t)}
-        eventName={matchData?.tournaments?.name || (locale === "pt" ? "Jogo Isolado" : "Single Match")}
+        eventName={getMatchEventName(matchData) || (locale === "pt" ? "Jogo Isolado" : "Single Match")}
         teamHome={teamHome}
         teamAway={teamAway}
         rightSlot={
           <div className="flex items-center gap-1 bg-surface-container-high p-1 rounded-lg border border-outline-variant">
-            {["1ª Parte", "Intervalo", "2ª Parte", "Prol.", "Penáltis", "Fim"].map((p) => (
+            {[
+              "1ª Parte",
+              "Intervalo",
+              "2ª Parte",
+              ...(tieBreaker === "extra_time" ||
+              tieBreaker === "extra_time_and_penalties" ||
+              wentToExtraTime ||
+              period === "Prolongamento"
+                ? ["Prol."]
+                : []),
+              ...(tieBreaker === "penalties" ||
+              tieBreaker === "extra_time_and_penalties" ||
+              period === "Penáltis" ||
+              penalties.home > 0 ||
+              penalties.away > 0
+                ? ["Penáltis"]
+                : []),
+              "Fim",
+            ].map((p) => (
               <button
                 key={p}
-                onClick={() => changePeriod(p === "Prol." ? "Prolongamento" : p)}
+                type="button"
+                onClick={() =>
+                  changePeriod(
+                    p === "Prol." ? "Prolongamento" : p === "Fim" ? "Fim do Jogo" : p
+                  )
+                }
                 disabled={!canEdit}
                 className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                  period === p || (p === "Prol." && period === "Prolongamento")
+                  period === p ||
+                  (p === "Prol." && period === "Prolongamento") ||
+                  (p === "Fim" && period === "Fim do Jogo")
                     ? "bg-surface-container text-text-primary shadow-sm border border-outline-variant"
                     : "text-text-muted hover:text-text-primary"
                 } ${!canEdit ? "cursor-default" : "cursor-pointer"}`}
@@ -411,7 +638,7 @@ export default function FootballScoreboard({
         compactHeader={{
           sportType: "Football",
           sportLabel: getSportTranslation("Football", t),
-          eventName: matchData?.tournaments?.name || (locale === "pt" ? "Jogo Isolado" : "Single Match"),
+          eventName: getMatchEventName(matchData) || (locale === "pt" ? "Jogo Isolado" : "Single Match"),
           statusBadge: period,
           onFinish: canEdit ? handleFinalizeMatch : undefined,
         }}
@@ -533,6 +760,21 @@ export default function FootballScoreboard({
       {canEdit && (
         <ScoreboardFinalizeButton onClick={handleFinalizeMatch} label={translations.scoreboard.endMatch} />
       )}
+
+      <ConfirmationModal
+        isOpen={isFinalizeModalOpen}
+        onClose={() => setIsFinalizeModalOpen(false)}
+        onConfirm={confirmFinalizeMatch}
+        title={translations.scoreboard.endMatch}
+        message={
+          locale === "pt"
+            ? "Tens a certeza que queres terminar este jogo de Futebol?"
+            : "Are you sure you want to end this Football match?"
+        }
+        confirmText={translations.scoreboard.endMatch}
+        cancelText={t("common.cancel")}
+        isDanger
+      />
     </div>
   );
 }

@@ -2,15 +2,17 @@
 
 import { useState } from "react";
 import { useTranslation, getSportTranslation } from "@/lib/i18n";
+import type { FootballTieBreaker } from "@/lib/scoring/footballClock";
 
 interface RuleModalProps {
   roundNum: number;
   initialRules: Record<string, any>;
   isOpen: boolean;
   onClose: () => void;
-  onSave: (setsOrRules: any, pointsOrCourt?: any, cap?: any, court?: string | null, noAd?: boolean) => void;
+  onSave: (setsOrRules: any, pointsOrCourt?: any, cap?: any, court?: string | null, noAd?: boolean, eventName?: string | null) => void;
   sportType?: string;
   initialCourt?: string | null;
+  canEditEventName?: boolean;
 }
 
 export default function RuleModal({
@@ -21,8 +23,10 @@ export default function RuleModal({
   onSave,
   sportType,
   initialCourt,
+  canEditEventName = false,
 }: RuleModalProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
+  const isPt = locale === "pt";
   const isBasketball = sportType === "Basketball";
   const isFootball = sportType === "Football";
   const isTennis = sportType === "Tennis";
@@ -31,6 +35,7 @@ export default function RuleModal({
 
   // Shared
   const [court, setCourt] = useState<string>(initialCourt || "");
+  const [eventName, setEventName] = useState<string>(initialRules?.event_name || "");
 
   // Sets-based sports (Volleyball, Tennis, Padel)
   const [sets, setSets] = useState(initialRules?.max_sets || (sportType === "Volleyball" ? 5 : 3));
@@ -46,15 +51,23 @@ export default function RuleModal({
 
   // Football
   const [halfMinutes, setHalfMinutes] = useState(initialRules?.half_minutes || 45);
+  const [tieBreaker, setTieBreaker] = useState<FootballTieBreaker>(
+    initialRules?.tie_breaker || "none"
+  );
+  const [extraTimeMinutes, setExtraTimeMinutes] = useState(
+    initialRules?.extra_time_minutes || 15
+  );
 
   if (!isOpen) return null;
 
   const handleSave = () => {
     const trimmedCourt = court.trim() === "" ? null : court.trim();
+    const trimmedEventName = eventName.trim() === "" ? null : eventName.trim();
 
     if (isBasketball) {
       const savedRules = {
         ...initialRules,
+        ...(canEditEventName ? { event_name: trimmedEventName } : {}),
         quarter_minutes: quarterMinutes,
         quarters_count: 4,
         shot_clock_seconds: shotClockSeconds,
@@ -65,13 +78,16 @@ export default function RuleModal({
     } else if (isFootball) {
       const savedRules = {
         ...initialRules,
+        ...(canEditEventName ? { event_name: trimmedEventName } : {}),
         half_minutes: halfMinutes,
+        tie_breaker: tieBreaker,
+        extra_time_minutes: extraTimeMinutes,
       };
       onSave(savedRules, trimmedCourt);
     } else if (isPadel) {
-      onSave(sets, 6, cap === "" ? null : cap, trimmedCourt, noAd);
+      onSave(sets, 6, cap === "" ? null : cap, trimmedCourt, noAd, canEditEventName ? trimmedEventName : undefined);
     } else {
-      onSave(sets, points, cap === "" ? null : cap, trimmedCourt);
+      onSave(sets, points, cap === "" ? null : cap, trimmedCourt, undefined, canEditEventName ? trimmedEventName : undefined);
     }
 
     onClose();
@@ -86,6 +102,21 @@ export default function RuleModal({
         </p>
 
         <div className="space-y-4">
+          {canEditEventName && (
+            <div className="p-3.5 bg-surface-container-high rounded-xl border border-outline-variant">
+              <label className="block text-[11px] font-medium text-text-muted mb-1.5">
+                {isPt ? "Torneio / Evento (opcional)" : "Tournament / Event Name (optional)"}
+              </label>
+              <input
+                type="text"
+                placeholder={isPt ? "ex. Torneio de Verão" : "e.g. Summer Friendly Cup"}
+                className="w-full bg-transparent text-base font-semibold text-text-primary outline-none placeholder:text-text-muted/40"
+                value={eventName}
+                onChange={(e) => setEventName(e.target.value)}
+              />
+            </div>
+          )}
+
           <div className="p-3.5 bg-surface-container-high rounded-xl border border-outline-variant">
             <label className="block text-[11px] font-medium text-text-muted mb-1.5">
               {isFootball ? t("match.venueStadium") : t("match.venueCourt")}
@@ -165,17 +196,72 @@ export default function RuleModal({
 
           {/* Football Specific Rules */}
           {isFootball && (
-            <div className="p-3.5 bg-surface-container-high rounded-xl border border-outline-variant">
-              <label className="block text-[11px] font-medium text-text-muted mb-1.5">
-                {t("match.halfDurationMinutes")}
-              </label>
-              <input
-                type="number"
-                className="w-full bg-transparent text-base font-semibold text-text-primary outline-none"
-                value={halfMinutes}
-                onChange={(e) => setHalfMinutes(parseInt(e.target.value) || 45)}
-              />
-            </div>
+            <>
+              <div className="p-3.5 bg-surface-container-high rounded-xl border border-outline-variant">
+                <label className="block text-[11px] font-medium text-text-muted mb-1.5">
+                  {t("match.halfDurationMinutes")}
+                </label>
+                <input
+                  type="number"
+                  className="w-full bg-transparent text-base font-semibold text-text-primary outline-none"
+                  value={halfMinutes}
+                  onChange={(e) => setHalfMinutes(parseInt(e.target.value) || 45)}
+                />
+              </div>
+
+              <div className="p-3.5 bg-surface-container-high rounded-xl border border-outline-variant">
+                <label className="block text-[11px] font-medium text-text-muted mb-2">
+                  {isPt ? "Se empatar no fim do tempo regulamentar" : "After Regular Time (if tied)"}
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      { value: "none", label: isPt ? "Termina o jogo" : "End match" },
+                      { value: "extra_time", label: isPt ? "Prolongamento" : "Extra Time" },
+                      { value: "penalties", label: isPt ? "Penáltis" : "Penalties" },
+                      {
+                        value: "extra_time_and_penalties",
+                        label: isPt ? "Prol. + Penáltis" : "Extra Time + Pen.",
+                      },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setTieBreaker(opt.value)}
+                      className={`py-2 px-2.5 rounded-lg text-xs font-medium transition-colors text-center ${
+                        tieBreaker === opt.value
+                          ? "bg-surface-container text-text-primary border border-outline-variant shadow-sm"
+                          : "text-text-muted hover:text-text-primary border border-transparent"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {(tieBreaker === "extra_time" || tieBreaker === "extra_time_and_penalties") && (
+                <div className="p-3.5 bg-surface-container-high rounded-xl border border-outline-variant">
+                  <label className="block text-[11px] font-medium text-text-muted mb-1.5">
+                    {isPt
+                      ? "Duração de cada parte do prolongamento (Min)"
+                      : "Extra Time Half Duration (Minutes)"}
+                  </label>
+                  <div className="flex items-center justify-between gap-3">
+                    <input
+                      type="number"
+                      className="w-full bg-transparent text-base font-semibold text-text-primary outline-none"
+                      value={extraTimeMinutes}
+                      onChange={(e) => setExtraTimeMinutes(parseInt(e.target.value) || 15)}
+                    />
+                    <span className="text-xs text-text-muted whitespace-nowrap">
+                      2 × {extraTimeMinutes} min
+                    </span>
+                  </div>
+                </div>
+              )}
+            </>
           )}
 
           {/* Volleyball & Tennis Rules */}

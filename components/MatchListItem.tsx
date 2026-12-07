@@ -60,6 +60,7 @@ export default function MatchListItem({
         <SportFavoriteButton
           entityId={match.id}
           entityType="match"
+          organizerId={match.organizer_id}
           sport={match.sport_type}
           size="md"
         />

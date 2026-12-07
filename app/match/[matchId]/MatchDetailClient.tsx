@@ -10,7 +10,13 @@ import RuleModal from "@/components/RuleModal";
 import ConfirmationModal from "@/components/ConfirmationModal";
 import SportIcon from "@/components/SportIcon";
 import { countSetsWon, extractSetsData } from "@/lib/scoring/sets";
+import {
+  computeFootballElapsedSeconds,
+  formatFootballClock,
+  getFootballHalfCapSeconds,
+} from "@/lib/scoring/footballClock";
 import { formatTeamOrPlayerName } from "@/lib/utils/formatName";
+import { getMatchEventName } from "@/lib/utils/matchEventName";
 import { SportFavoriteButton } from "@/components/FollowButton";
 import { useTranslation, getSportTranslation } from "@/lib/i18n";
 import MatchAtmosphereBackground from "@/components/match/MatchAtmosphereBackground";
@@ -138,6 +144,7 @@ function resolveMatchRules(mData: any) {
     baseDefaults = {
       half_minutes: 45,
       extra_time_minutes: 15,
+      tie_breaker: "none",
     };
   } else if (isTennis || isPadel) {
     baseDefaults = {
@@ -200,6 +207,50 @@ export default function MatchDetailClient({
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [activeDetailTab, setActiveDetailTab] = useState<"progress" | "rules" | "official">("progress");
   const [prevPath, setPrevPath] = useState<string | null>(null);
+  const [footballClockSeconds, setFootballClockSeconds] = useState<number>(() =>
+    computeFootballElapsedSeconds(initialMatch?.scores?.football)
+  );
+
+  useEffect(() => {
+    if (match?.sport_type !== "Football") return;
+    const fb = match?.scores?.football;
+    const effectivePeriod = match?.status === "completed" ? "Fim do Jogo" : fb?.period;
+    const wentToExtraTime = Boolean(fb?.went_to_extra_time || fb?.period === "Prolongamento");
+    const extraTimeMinutes = wentToExtraTime
+      ? (rules?.extra_time_minutes ?? match?.settings?.extra_time_minutes ?? 15)
+      : 0;
+    const cap = getFootballHalfCapSeconds(
+      effectivePeriod,
+      rules?.half_minutes ?? match?.settings?.half_minutes ?? 45,
+      fb?.stoppage_minutes ?? 0,
+      extraTimeMinutes
+    );
+    const current = computeFootballElapsedSeconds(fb, Date.now(), cap);
+    setFootballClockSeconds(current);
+    if (match?.status === "completed" || !fb?.is_clock_running || typeof fb?.clock_started_at !== "number") return;
+    if (cap !== null && current >= cap) return;
+    const interval = setInterval(() => {
+      const next = computeFootballElapsedSeconds(fb, Date.now(), cap);
+      setFootballClockSeconds(next);
+      if (cap !== null && next >= cap) {
+        clearInterval(interval);
+      }
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [
+    match?.sport_type,
+    match?.status,
+    match?.settings?.half_minutes,
+    rules?.half_minutes,
+    match?.settings?.extra_time_minutes,
+    rules?.extra_time_minutes,
+    match?.scores?.football?.elapsed_seconds,
+    match?.scores?.football?.is_clock_running,
+    match?.scores?.football?.clock_started_at,
+    match?.scores?.football?.period,
+    match?.scores?.football?.stoppage_minutes,
+    match?.scores?.football?.went_to_extra_time,
+  ]);
 
   useEffect(() => {
     try {
@@ -267,10 +318,11 @@ export default function MatchDetailClient({
     if (match?.participants) {
       const p1 = formatTeamOrPlayerName(match.participants[0]?.name) || "TBD";
       const p2 = formatTeamOrPlayerName(match.participants[1]?.name) || "TBD";
-      const tournamentName = match.tournaments?.name ? ` | ${match.tournaments.name}` : " | ScoreBoard";
+      const resolvedEventName = getMatchEventName(match);
+      const tournamentName = resolvedEventName ? ` | ${resolvedEventName}` : " | ScoreBoard";
       document.title = `${p1} vs ${p2}${tournamentName}`;
     }
-  }, [match?.participants, match?.tournaments?.name]);
+  }, [match?.participants, match?.tournaments?.name, match?.settings?.event_name]);
 
   useEffect(() => {
     if (!currentUser?.id) {
@@ -347,9 +399,19 @@ export default function MatchDetailClient({
       setLoading(false);
     };
 
-    if (!initialMatch || initialMatch.id !== matchIdStr) {
-      fetchAll();
-    }
+    fetchAll();
+
+    const handleRefreshOnReturn = () => {
+      if (document.visibilityState === "visible") {
+        void fetchAll();
+      }
+    };
+    const handlePageShow = () => {
+      void fetchAll();
+    };
+    window.addEventListener("pageshow", handlePageShow);
+    window.addEventListener("focus", handlePageShow);
+    document.addEventListener("visibilitychange", handleRefreshOnReturn);
 
     // Set up real-time subscription (High-concurrency broadcast + table changes fallback)
     let channel: any = null;
@@ -423,6 +485,9 @@ export default function MatchDetailClient({
     }
 
     return () => {
+      window.removeEventListener("pageshow", handlePageShow);
+      window.removeEventListener("focus", handlePageShow);
+      document.removeEventListener("visibilitychange", handleRefreshOnReturn);
       if (channel) {
         try { supabase.removeChannel(channel); } catch {}
       }
@@ -487,7 +552,8 @@ export default function MatchDetailClient({
     pointsOrCourt?: any,
     cap?: number | null,
     court?: string | null,
-    noAd?: boolean
+    noAd?: boolean,
+    eventName?: string | null
   ) => {
     let newRules: Record<string, any>;
     let targetCourt: string | null = null;
@@ -501,7 +567,8 @@ export default function MatchDetailClient({
         max_sets: rulesOrSets, 
         points_per_set: pointsOrCourt, 
         point_cap: cap,
-        ...(noAd !== undefined ? { no_ad: noAd } : {})
+        ...(noAd !== undefined ? { no_ad: noAd } : {}),
+        ...(eventName !== undefined ? { event_name: eventName } : {})
       };
       targetCourt = court !== undefined ? court : match.court;
     }
@@ -634,6 +701,7 @@ export default function MatchDetailClient({
               <SportFavoriteButton
                 entityId={matchIdStr}
                 entityType="match"
+                organizerId={match.organizer_id}
                 sport={match.sport_type}
                 size="sm"
               />
@@ -707,30 +775,34 @@ export default function MatchDetailClient({
             </div>
             </div>
 
-            {match.tournaments?.name && (
-              <div className="col-span-2 md:col-span-1 md:col-start-2 md:row-start-1 min-w-0 flex justify-center">
-                {match.tournament_id ? (
-                  <Link
-                    href={`/tournament/${match.tournament_id}`}
-                    className="inline-flex items-center px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant text-text-secondary hover:text-text-primary transition-colors max-w-full sm:max-w-md"
-                    title={match.tournaments.name}
-                  >
-                    <span className="text-xs font-medium truncate">
-                      {match.tournaments.name}
-                    </span>
-                  </Link>
-                ) : (
-                  <div
-                    className="inline-flex items-center px-2.5 py-1 rounded-lg bg-surface-container-high border border-outline-variant text-text-secondary max-w-full sm:max-w-md"
-                    title={match.tournaments.name}
-                  >
-                    <span className="text-xs font-medium truncate">
-                      {match.tournaments.name}
-                    </span>
-                  </div>
-                )}
-              </div>
-            )}
+            {(() => {
+              const eventName = getMatchEventName(match);
+              if (!eventName) return null;
+              return (
+                <div className="col-span-2 md:col-span-1 md:col-start-2 md:row-start-1 min-w-0 flex justify-center">
+                  {match.tournament_id ? (
+                    <Link
+                      href={`/tournament/${match.tournament_id}`}
+                      className="inline-flex items-center px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant text-text-secondary hover:text-text-primary transition-colors max-w-full sm:max-w-md"
+                      title={eventName}
+                    >
+                      <span className="text-xs font-medium truncate">
+                        {eventName}
+                      </span>
+                    </Link>
+                  ) : (
+                    <div
+                      className="inline-flex items-center px-2.5 py-1 rounded-lg bg-surface-container-high border border-outline-variant text-text-secondary max-w-full sm:max-w-md"
+                      title={eventName}
+                    >
+                      <span className="text-xs font-medium truncate">
+                        {eventName}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           <div className="relative flex flex-col items-center">
@@ -773,6 +845,33 @@ export default function MatchDetailClient({
                         {getStatusTranslation(match.status, t)}
                       </span>
                     </div>
+                    {match.sport_type === "Football" && match.scores?.football && (
+                      <>
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-surface-container-high border border-outline-variant text-text-primary tabular-nums">
+                          {!isCompleted && match.scores.football.period && (
+                            <span className="font-sans text-[11px] font-medium text-text-secondary">
+                              {match.scores.football.period} ·
+                            </span>
+                          )}
+                          <span className="font-digital text-sm">
+                            {formatFootballClock(footballClockSeconds)}
+                          </span>
+                          {(match.scores.football.stoppage_minutes ?? 0) > 0 && (
+                            <span className="text-xs font-mono text-amber-400">
+                              +{match.scores.football.stoppage_minutes}&apos;
+                            </span>
+                          )}
+                        </div>
+                        {match.scores.football.penalties &&
+                          (match.scores.football.penalties.home > 0 ||
+                            match.scores.football.penalties.away > 0) && (
+                            <span className="text-[11px] font-medium text-text-secondary tabular-nums">
+                              {locale === "pt" ? "Penáltis:" : "Penalties:"}{" "}
+                              {match.scores.football.penalties.home} - {match.scores.football.penalties.away}
+                            </span>
+                          )}
+                      </>
+                    )}
                   </>
                 )}
                 {(match.scheduled_at || match.created_at) && (
@@ -861,6 +960,59 @@ export default function MatchDetailClient({
                             )}
                             <td className="py-3 px-4 text-center font-digital font-semibold text-lg text-text-primary bg-surface-container-high/40">
                               {totalScore}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : match.sport_type === "Football" ? (
+              <div className="w-full mt-8 pt-6 border-t border-outline-variant">
+                <div className="bg-surface-container-high/30 rounded-xl border border-outline-variant overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead className="bg-surface-container-high/60 border-b border-outline-variant text-[11px] font-medium text-text-muted">
+                      <tr>
+                        <th className="py-2.5 px-4 text-left font-normal">{t("common.team")}</th>
+                        <th className="py-2.5 px-3 text-center font-normal">YC</th>
+                        <th className="py-2.5 px-3 text-center font-normal">RC</th>
+                        <th className="py-2.5 px-4 text-center font-semibold text-text-primary min-w-[60px] bg-surface-container-high/40">
+                          {t("common.total")}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-outline-variant">
+                      {[0, 1].map((pIdx) => {
+                        const sideKey = pIdx === 0 ? "home" : "away";
+                        const pName = formatTeamOrPlayerName(match.participants?.[pIdx]?.name) || t("common.teamDefault", { num: pIdx + 1 });
+                        const goalsCount = match.scores?.current?.[sideKey] ?? 0;
+                        const oppGoals = match.scores?.current?.[pIdx === 0 ? "away" : "home"] ?? 0;
+                        const isWinner = isCompleted && goalsCount > oppGoals;
+                        const fbStats = match.scores?.football || {};
+                        const yc = fbStats.yellow_cards?.[sideKey] ?? 0;
+                        const rc = fbStats.red_cards?.[sideKey] ?? 0;
+
+                        return (
+                          <tr key={pIdx} className={isWinner ? "bg-surface-container-high/20" : ""}>
+                            <td className="py-3 px-4 font-medium text-text-primary flex items-center gap-2">
+                              <span className={isWinner ? "font-semibold text-text-primary" : "text-text-secondary"}>
+                                {pName}
+                              </span>
+                              {isWinner && (
+                                <span className="material-symbols-outlined text-text-primary text-[15px]" title="Winner">
+                                  emoji_events
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-3 px-3 text-center font-mono text-xs text-amber-400">
+                              {yc}
+                            </td>
+                            <td className="py-3 px-3 text-center font-mono text-xs text-rose-400">
+                              {rc}
+                            </td>
+                            <td className="py-3 px-4 text-center font-digital font-semibold text-2xl text-text-primary bg-surface-container-high/40">
+                              {goalsCount}
                             </td>
                           </tr>
                         );
@@ -1653,10 +1805,14 @@ export default function MatchDetailClient({
         {/* FOOTBALL MATCH EVENTS & BREAKDOWN */}
         {match.sport_type === "Football" && (() => {
           const footballGoals: any[] = [];
+          const footballTimeline: any[] = [];
           for (const e of matchEvents || []) {
             const tType = e.event_data?.type;
             if (tType === "goal") {
               footballGoals.push(e);
+              footballTimeline.push(e);
+            } else if (tType === "card") {
+              footballTimeline.push(e);
             } else if (tType === "correct_goal" || tType === "goal_reverted") {
               const revertSide = e.event_data?.side || "home";
               const lastIdx = footballGoals.findLastIndex(
@@ -1665,8 +1821,15 @@ export default function MatchDetailClient({
               if (lastIdx !== -1) {
                 footballGoals.splice(lastIdx, 1);
               }
+              const lastTimelineIdx = footballTimeline.findLastIndex(
+                (g: any) => g.event_data?.type === "goal" && (g.event_data?.side || "home") === revertSide
+              );
+              if (lastTimelineIdx !== -1) {
+                footballTimeline.splice(lastTimelineIdx, 1);
+              }
             }
           }
+          const fbStats = match.scores?.football || {};
 
           return (
             <div className="bg-surface-container rounded-2xl p-5 border border-outline-variant space-y-5">
@@ -1678,83 +1841,74 @@ export default function MatchDetailClient({
                       {t("match.scoreProgress")}
                     </h3>
                     <p className="text-xs text-text-muted">
-                      {footballGoals.length > 0
-                        ? `${footballGoals.length} goal${footballGoals.length > 1 ? "s" : ""} recorded`
-                        : "Goals & Match Events Log"}
+                      {(() => {
+                        const cardCount = footballTimeline.length - footballGoals.length;
+                        if (footballGoals.length === 0 && cardCount === 0) return "Goals & Match Events Log";
+                        const parts: string[] = [];
+                        if (footballGoals.length > 0) {
+                          parts.push(`${footballGoals.length} goal${footballGoals.length > 1 ? "s" : ""} recorded`);
+                        }
+                        if (cardCount > 0) {
+                          parts.push(`${cardCount} card${cardCount > 1 ? "s" : ""}`);
+                        }
+                        return parts.join(" · ");
+                      })()}
                     </p>
                   </div>
                 </div>
               </div>
 
-              {/* Halves Summary Table */}
-              <div className="bg-surface-container-high/30 rounded-xl border border-outline-variant overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-surface-container-high/60 border-b border-outline-variant text-[11px] font-medium text-text-muted">
-                    <tr>
-                      <th className="py-2.5 px-4 text-left font-normal">{t("common.team")}</th>
-                      <th className="py-2.5 px-4 text-center font-semibold text-text-primary min-w-[60px] bg-surface-container-high/40">
-                        {t("common.total")}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-outline-variant">
-                    {[0, 1].map((pIdx) => {
-                      const pName = formatTeamOrPlayerName(match.participants?.[pIdx]?.name) || t("common.teamDefault", { num: pIdx + 1 });
-                      const goalsCount = match.scores?.current?.[pIdx === 0 ? "home" : "away"] ?? 0;
-                      const oppGoals = match.scores?.current?.[pIdx === 0 ? "away" : "home"] ?? 0;
-                      const isWinner = isCompleted && goalsCount > oppGoals;
-
-                      return (
-                        <tr key={pIdx} className={isWinner ? "bg-surface-container-high/20" : ""}>
-                          <td className="py-3 px-4 font-medium text-text-primary flex items-center gap-2">
-                            <span className={isWinner ? "font-semibold text-text-primary" : "text-text-secondary"}>
-                              {pName}
-                            </span>
-                            {isWinner && (
-                              <span className="material-symbols-outlined text-text-primary text-[15px]" title="Winner">
-                                emoji_events
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-3 px-4 text-center font-digital font-semibold text-2xl text-text-primary bg-surface-container-high/40">
-                            {goalsCount}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Goals Chronological Feed */}
-              {footballGoals.length > 0 ? (
+              {/* Goals & Cards Chronological Feed */}
+              {footballTimeline.length > 0 ? (
                 <div className="border border-outline-variant rounded-xl overflow-hidden">
                   <div className="px-3.5 py-2 bg-surface-container-high/50 border-b border-outline-variant text-[11px] font-medium text-text-muted uppercase tracking-wider">
-                    Goals Timeline
+                    Match Events Timeline
                   </div>
                   <div className="divide-y divide-outline-variant font-mono text-xs">
-                    {footballGoals.map((g: any, gIdx: number) => {
-                      const side = g.event_data?.side || "home";
+                    {footballTimeline.map((ev: any, evIdx: number) => {
+                      const side = ev.event_data?.side || "home";
                       const isHome = side === "home";
-                      const minute = g.event_data?.minute ? `${g.event_data.minute}'` : `Goal #${gIdx + 1}`;
+                      const isCard = ev.event_data?.type === "card";
+                      const cardColor = ev.event_data?.card === "red" ? "red" : "yellow";
+                      const minute = ev.event_data?.minute ? `${ev.event_data.minute}'` : `#${evIdx + 1}`;
                       const teamName = formatTeamOrPlayerName(
                         match.participants?.[isHome ? 0 : 1]?.name
                       ) || (isHome ? "Team 1" : "Team 2");
 
                       return (
-                        <div key={g.id || gIdx} className="px-3.5 py-2.5 flex items-center justify-between hover:bg-surface-container-high/30 transition-colors">
+                        <div key={ev.id || evIdx} className="px-3.5 py-2.5 flex items-center justify-between hover:bg-surface-container-high/30 transition-colors">
                           <div className="flex items-center gap-2">
                             <span className="px-1.5 py-0.5 rounded bg-surface-container font-mono text-text-secondary text-[11px] border border-outline-variant">
                               {minute}
                             </span>
-                            <SportIcon sport="Football" className="text-text-muted text-[15px]" />
+                            {isCard ? (
+                              <span
+                                className={`w-2.5 h-3.5 rounded-xs inline-block ${
+                                  cardColor === "red" ? "bg-rose-500" : "bg-amber-400"
+                                }`}
+                              />
+                            ) : (
+                              <SportIcon sport="Football" className="text-text-muted text-[15px]" />
+                            )}
                             <span className="font-sans font-medium text-text-primary">
                               {teamName}
                             </span>
                           </div>
-                          <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-surface-container-high text-text-primary border border-outline-variant">
-                            GOAL
-                          </span>
+                          {isCard ? (
+                            <span
+                              className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border ${
+                                cardColor === "red"
+                                  ? "bg-rose-500/15 text-rose-300 border-rose-500/30"
+                                  : "bg-amber-500/15 text-amber-300 border-amber-500/30"
+                              }`}
+                            >
+                              {cardColor === "red" ? "RED CARD" : "YELLOW CARD"}
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-surface-container-high text-text-primary border border-outline-variant">
+                              GOAL
+                            </span>
+                          )}
                         </div>
                       );
                     })}
@@ -1762,7 +1916,7 @@ export default function MatchDetailClient({
                 </div>
               ) : (
                 <div className="p-4 rounded-xl bg-surface-container-high/20 border border-outline-variant text-center text-xs text-text-muted">
-                  No individual goal events recorded yet. Score tracking is live.
+                  No individual goal or card events recorded yet. Score tracking is live.
                 </div>
               )}
             </div>
@@ -1831,7 +1985,36 @@ export default function MatchDetailClient({
                 </div>
                 <div className="bg-surface-container-high rounded-xl p-3.5 border border-outline-variant">
                   <p className="text-[11px] font-medium text-text-muted mb-1">{t("match.totalDuration")}</p>
-                  <p className="font-semibold text-sm text-text-primary">{t("match.stoppageDuration")}</p>
+                  <p className="font-semibold text-sm text-text-primary">
+                    {t("match.stoppageDuration", { min: (rules?.half_minutes || 45) * 2 })}
+                  </p>
+                </div>
+                <div className="bg-surface-container-high rounded-xl p-3.5 border border-outline-variant col-span-2">
+                  <p className="text-[11px] font-medium text-text-muted mb-1">
+                    {locale === "pt" ? "Desempate" : "Tie-Breaker"}
+                  </p>
+                  <p className="font-semibold text-sm text-text-primary">
+                    {(() => {
+                      const tb = rules?.tie_breaker || "none";
+                      const etMin = rules?.extra_time_minutes || 15;
+                      if (tb === "extra_time") {
+                        return locale === "pt"
+                          ? `Prolongamento (2 × ${etMin} min)`
+                          : `Extra Time (2 × ${etMin} min)`;
+                      }
+                      if (tb === "penalties") {
+                        return locale === "pt" ? "Penáltis" : "Penalties";
+                      }
+                      if (tb === "extra_time_and_penalties") {
+                        return locale === "pt"
+                          ? `Prolongamento (2 × ${etMin} min) + Penáltis`
+                          : `Extra Time (2 × ${etMin} min) + Penalties`;
+                      }
+                      return locale === "pt"
+                        ? "Termina no fim do tempo regulamentar"
+                        : "Ends after regular time";
+                    })()}
+                  </p>
                 </div>
                 <div className="bg-surface-container-high rounded-xl p-3.5 border border-outline-variant col-span-2">
                   <p className="text-[11px] font-medium text-text-muted mb-1">{t("match.venueStadium")}</p>
@@ -1865,6 +2048,14 @@ export default function MatchDetailClient({
                   <p className="text-[11px] font-medium text-text-muted mb-1">{t("match.venueCourt")}</p>
                   <p className="font-semibold text-sm text-text-primary">{match.court || "TBD"}</p>
                 </div>
+              </div>
+            )}
+            {getMatchEventName(match) && (
+              <div className="mt-3 bg-surface-container-high rounded-xl p-3.5 border border-outline-variant">
+                <p className="text-[11px] font-medium text-text-muted mb-1">
+                  {locale === "pt" ? "Torneio / Evento" : "Tournament / Event"}
+                </p>
+                <p className="font-semibold text-sm text-text-primary">{getMatchEventName(match)}</p>
               </div>
             )}
           </div>
@@ -2031,6 +2222,7 @@ export default function MatchDetailClient({
         onSave={handleSaveRules}
         sportType={match.sport_type}
         initialCourt={match.court}
+        canEditEventName={!match.tournament_id}
       />
 
       <ConfirmationModal

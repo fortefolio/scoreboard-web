@@ -14,6 +14,7 @@ import DataTable from "@/components/DataTable";
 import SelectField from "@/components/SelectField";
 import { SUPPORTED_SPORTS } from "@/lib/sports";
 import { getMatchColumns, getTournamentColumns } from "@/components/entityTableColumns";
+import { FollowButton } from "@/components/FollowButton";
 import { useTranslation, getSportTranslation } from "@/lib/i18n";
 
 const MATCHES_PER_PAGE = 12;
@@ -39,7 +40,7 @@ function UserProfileContent({
   const resolvedParams = use(params);
   const rawParam = decodeURIComponent(resolvedParams.username || "");
   const router = useRouter();
-  const { supabase } = useAuth();
+  const { user, supabase } = useAuth();
   const { t, locale } = useTranslation();
 
   const [targetUser, setTargetUser] = useState<any>(null);
@@ -251,14 +252,14 @@ function UserProfileContent({
   const displayName = targetUser?.username || (targetUser?.email ? targetUser.email.split("@")[0] : rawParam);
 
   return (
-    <div className="w-full min-h-screen bg-background text-text-primary py-3 sm:py-6 px-4 sm:px-8 max-w-7xl mx-auto">
+    <div className="w-full min-h-screen bg-background text-text-primary py-2 sm:py-4 px-4 sm:px-8 max-w-7xl mx-auto">
       {/* Top back navigation */}
       <button
         type="button"
         onClick={() => router.back()}
         aria-label={locale === "pt" ? "Voltar" : "Back"}
         title={locale === "pt" ? "Voltar" : "Back"}
-        className="w-8 h-8 rounded-lg bg-surface-container hover:bg-surface-container-high border border-outline-variant text-text-secondary hover:text-text-primary inline-flex items-center justify-center transition-colors mb-3 sm:mb-5 cursor-pointer"
+        className="w-8 h-8 rounded-lg bg-surface-container hover:bg-surface-container-high border border-outline-variant text-text-secondary hover:text-text-primary inline-flex items-center justify-center transition-colors mb-2 sm:mb-3 cursor-pointer"
       >
         <span className="material-symbols-outlined text-[20px]">arrow_back</span>
       </button>
@@ -286,34 +287,49 @@ function UserProfileContent({
         </div>
       ) : (
         <>
-          {/* User Profile Card */}
-          <div className="bg-surface-container rounded-2xl p-4 sm:p-5 border border-outline-variant shadow-sm mb-4 sm:mb-5">
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-              <div className="flex items-center gap-2 flex-wrap">
-                <div
-                  className="h-7 px-2.5 rounded-md bg-surface-container-high border border-outline-variant text-text-primary inline-flex items-center gap-1.5 text-xs font-medium"
-                  title={`@${displayName}`}
-                >
-                  <span className="material-symbols-outlined text-[13px] leading-none text-text-muted">person</span>
-                  <span className="leading-none">@{displayName}</span>
-                </div>
-                <span className="h-7 px-2.5 rounded-md bg-surface-container-high border border-outline-variant text-text-secondary text-[11px] font-medium inline-flex items-center">
-                  {targetUser.subscription_tier === "pro"
-                    ? "Pro"
-                    : locale === "pt"
-                    ? "Organizador"
-                    : "Organizer"}
-                </span>
+          {/* User Profile Header */}
+          <div className="flex items-center justify-between gap-4 pb-4 mb-4 border-b border-outline-variant">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h1 className="text-xl sm:text-2xl font-medium tracking-tight text-text-primary truncate">
+                  @{displayName}
+                </h1>
+                {targetUser.subscription_tier === "pro" ? (
+                  <span className="px-2 py-0.5 rounded bg-text-primary text-surface-container-lowest text-[11px] font-mono font-medium tracking-wide">
+                    Pro
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded bg-surface-container-high border border-outline-variant text-text-secondary text-[11px] font-medium">
+                    {locale === "pt" ? "Organizador" : "Organizer"}
+                  </span>
+                )}
               </div>
 
-              {targetUser.created_at && (
-                <p className="text-text-muted text-xs flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[14px]">calendar_today</span>
-                  {locale === "pt" ? "Membro desde" : "Member since"}{" "}
-                  {new Date(targetUser.created_at).toLocaleDateString(undefined, { month: "short", year: "numeric" })}
-                </p>
-              )}
+              <p className="text-text-muted text-xs mt-1 tabular-nums">
+                {targetUser.created_at && (
+                  <>
+                    {locale === "pt" ? "Membro desde" : "Member since"}{" "}
+                    {new Date(targetUser.created_at).toLocaleDateString(undefined, { month: "short", year: "numeric" })}
+                    {" · "}
+                  </>
+                )}
+                {matches.length} {locale === "pt" ? "jogos" : "matches"}
+                {" · "}
+                {tournaments.length} {locale === "pt" ? "torneios" : "tournaments"}
+              </p>
             </div>
+
+            {targetUser?.id && user?.id !== targetUser.id && (
+              <div className="shrink-0">
+                <FollowButton
+                  entityId={targetUser.id}
+                  entityType="user"
+                  variant="pill"
+                  showLabel
+                  className="h-9 px-3.5"
+                />
+              </div>
+            )}
           </div>
 
           {/* Navigation Tabs */}

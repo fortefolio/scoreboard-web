@@ -74,7 +74,7 @@ function MyTournamentsContent() {
   const [tierLoaded, setTierLoaded] = useState(false);
   const hasHandledCreateParam = useRef(false);
   const [newName, setNewName] = useState("");
-  const [newSport, setNewSport] = useState("Tennis");
+  const [newSport, setNewSport] = useState<string>(SUPPORTED_SPORTS[0].value);
   const [stage1Type, setStage1Type] = useState<'bracket' | 'groups' | 'double_elimination'>('bracket');
   const [maxTeams, setMaxTeams] = useState<number | "">("");
   const [startDate, setStartDate] = useState("");
@@ -83,7 +83,7 @@ function MyTournamentsContent() {
 
   const resetForm = () => {
     setNewName("");
-    setNewSport("Tennis");
+    setNewSport(SUPPORTED_SPORTS[0].value);
     setStage1Type("bracket");
     setMaxTeams("");
     setStartDate("");

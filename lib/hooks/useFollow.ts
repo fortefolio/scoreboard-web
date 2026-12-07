@@ -5,7 +5,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useAuth } from "@/components/AuthProvider";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
-export type EntityType = "match" | "tournament" | "team" | "player" | "competition";
+export type EntityType = "match" | "tournament" | "user" | "team" | "player" | "competition";
+export type FollowTargetType = "match" | "tournament" | "user";
 
 const FOLLOWS_CHANGED_EVENT = "scoreboard:follows-changed";
 
@@ -13,6 +14,7 @@ interface FollowStoreState {
   userId: string | null;
   followedMatchIds: Set<string>;
   followedTournamentIds: Set<string>;
+  followedUserIds: Set<string>;
   loading: boolean;
   updatingIds: Set<string>;
 }
@@ -21,6 +23,7 @@ let storeState: FollowStoreState = {
   userId: null,
   followedMatchIds: new Set(),
   followedTournamentIds: new Set(),
+  followedUserIds: new Set(),
   loading: true,
   updatingIds: new Set(),
 };
@@ -35,7 +38,7 @@ function setStoreState(updater: (prev: FollowStoreState) => FollowStoreState) {
 
 function notifyFollowsChanged(detail: {
   entityId: string;
-  entityType: "match" | "tournament";
+  entityType: FollowTargetType;
   following: boolean;
 }) {
   if (typeof window !== "undefined") {
@@ -55,6 +58,7 @@ async function fetchFollowsForUser(
       userId: null,
       followedMatchIds: new Set(),
       followedTournamentIds: new Set(),
+      followedUserIds: new Set(),
       loading: false,
     }));
     return;
@@ -82,12 +86,15 @@ async function fetchFollowsForUser(
 
       const matchIds = new Set<string>();
       const tournamentIds = new Set<string>();
+      const userIds = new Set<string>();
 
       (data || []).forEach((item: { entity_id: string; entity_type: string }) => {
         if (item.entity_type === "match") {
           matchIds.add(item.entity_id);
         } else if (item.entity_type === "tournament" || item.entity_type === "competition") {
           tournamentIds.add(item.entity_id);
+        } else if (item.entity_type === "user") {
+          userIds.add(item.entity_id);
         }
       });
 
@@ -96,6 +103,7 @@ async function fetchFollowsForUser(
         userId,
         followedMatchIds: matchIds,
         followedTournamentIds: tournamentIds,
+        followedUserIds: userIds,
         loading: false,
       }));
     } catch (err) {
@@ -139,17 +147,20 @@ export function useFollow() {
   }, [user?.id, supabase]);
 
   const isFollowing = useCallback(
-    (entityId: string, entityType: "match" | "tournament"): boolean => {
+    (entityId: string, entityType: FollowTargetType): boolean => {
       if (entityType === "match") {
         return state.followedMatchIds.has(entityId);
       }
+      if (entityType === "user") {
+        return state.followedUserIds.has(entityId);
+      }
       return state.followedTournamentIds.has(entityId);
     },
-    [state.followedMatchIds, state.followedTournamentIds]
+    [state.followedMatchIds, state.followedTournamentIds, state.followedUserIds]
   );
 
   const toggleFollow = useCallback(
-    async (entityId: string, entityType: "match" | "tournament"): Promise<boolean> => {
+    async (entityId: string, entityType: FollowTargetType): Promise<boolean> => {
       if (!user) {
         return false;
       }
@@ -164,6 +175,12 @@ export function useFollow() {
             if (following) next.add(entityId);
             else next.delete(entityId);
             return { ...prev, followedMatchIds: next };
+          }
+          if (entityType === "user") {
+            const next = new Set(prev.followedUserIds);
+            if (following) next.add(entityId);
+            else next.delete(entityId);
+            return { ...prev, followedUserIds: next };
           }
           const next = new Set(prev.followedTournamentIds);
           if (following) next.add(entityId);
@@ -202,7 +219,13 @@ export function useFollow() {
 
         return !currentlyFollowing;
       } catch (err) {
-        console.error(`Error toggling follow for ${entityType} ${entityId}:`, err);
+        const message =
+          err instanceof Error
+            ? err.message
+            : typeof err === "object" && err !== null && "message" in err
+            ? String((err as { message: unknown }).message)
+            : String(err);
+        console.error(`Error toggling follow for ${entityType} ${entityId}:`, message);
         applyFollowState(currentlyFollowing);
         return currentlyFollowing;
       } finally {
@@ -221,6 +244,7 @@ export function useFollow() {
     toggleFollow,
     followedMatchIds: state.followedMatchIds,
     followedTournamentIds: state.followedTournamentIds,
+    followedUserIds: state.followedUserIds,
     loading: state.loading,
     updatingIds: state.updatingIds,
     refreshFollows,

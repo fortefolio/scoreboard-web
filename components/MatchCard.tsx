@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { countSetsWon, extractSetsData } from "@/lib/scoring/sets";
 import { formatTeamOrPlayerName } from "@/lib/utils/formatName";
+import { getMatchEventName } from "@/lib/utils/matchEventName";
 import Link from "next/link";
 import SportIcon from "@/components/SportIcon";
 import { FollowButton } from "@/components/FollowButton";
@@ -105,9 +106,9 @@ export default function MatchCard({ match }: { match: any }) {
             <SportIcon sport={match.sport_type} className="text-text-muted group-hover:text-text-primary text-[15px] shrink-0 transition-colors" />
             <span
               className="text-xs font-medium text-text-secondary truncate block"
-              title={match.tournaments?.name || getSportTranslation(match.sport_type, t)}
+              title={getMatchEventName(match) || getSportTranslation(match.sport_type, t)}
             >
-              {match.tournaments?.name || getSportTranslation(match.sport_type, t)}
+              {getMatchEventName(match) || getSportTranslation(match.sport_type, t)}
             </span>
           </div>
 
@@ -130,7 +131,7 @@ export default function MatchCard({ match }: { match: any }) {
                   : match.status}
               </span>
             )}
-            <FollowButton entityId={match.id} entityType="match" variant="icon" className="text-text-muted hover:text-text-primary" />
+            <FollowButton entityId={match.id} entityType="match" organizerId={match.organizer_id} variant="icon" className="text-text-muted hover:text-text-primary" />
           </div>
         </div>
 

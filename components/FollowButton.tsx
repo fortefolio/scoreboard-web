@@ -2,14 +2,16 @@
 
 import React from "react";
 import { useAuth } from "@/components/AuthProvider";
-import { useFollow } from "@/lib/hooks/useFollow";
+import { useFollow, type FollowTargetType } from "@/lib/hooks/useFollow";
 import { useTranslation } from "@/lib/i18n/LanguageContext";
 import SportIcon from "@/components/SportIcon";
 
 interface FollowButtonProps {
   entityId: string;
-  entityType: "match" | "tournament";
+  entityType: FollowTargetType;
+  organizerId?: string | null;
   variant?: "icon" | "button" | "pill" | "sport-box";
+  showLabel?: boolean;
   icon?: React.ReactNode;
   className?: string;
   onFollowToggle?: (following: boolean) => void;
@@ -20,7 +22,9 @@ interface FollowButtonProps {
 export function FollowButton({
   entityId,
   entityType,
+  organizerId,
   variant = "icon",
+  showLabel = false,
   icon,
   className = "",
   onFollowToggle,
@@ -31,7 +35,12 @@ export function FollowButton({
   const internalHook = useFollow();
   const { isFollowing, toggleFollow, updatingIds } = followHook || internalHook;
 
-  const following = isFollowing(entityId, entityType);
+  const directFollowing = isFollowing(entityId, entityType);
+  const inheritedFollowing =
+    entityType === "match" &&
+    Boolean(organizerId) &&
+    Boolean(isFollowing(organizerId!, "user"));
+  const following = directFollowing || inheritedFollowing;
   const isUpdating = updatingIds.has(`${entityType}:${entityId}`);
 
   const handleClick = async (e: React.MouseEvent) => {
@@ -41,6 +50,10 @@ export function FollowButton({
     if (!user) {
       // Trigger login prompt or redirect if needed
       window.location.href = `/?auth=login&redirect=${encodeURIComponent(window.location.pathname)}`;
+      return;
+    }
+
+    if (!directFollowing && inheritedFollowing) {
       return;
     }
 
@@ -57,20 +70,25 @@ export function FollowButton({
         disabled={isUpdating}
         title={following ? t("common.following") : t("common.follow")}
         aria-label={following ? t("common.following") : t("common.follow")}
-        className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer border ${
+        className={`${showLabel ? "h-8 px-3 gap-1.5 rounded-lg" : "w-8 h-8 rounded-lg justify-center"} flex items-center transition-colors cursor-pointer border ${
           following
             ? "bg-surface-container-highest text-text-primary border-outline shadow-sm"
             : "bg-surface-container-high hover:bg-surface-container-highest text-text-muted hover:text-text-primary border-outline-variant"
         } ${isUpdating ? "opacity-50 cursor-not-allowed" : ""} ${className}`}
       >
         <span
-          className={`material-symbols-outlined text-[18px] transition-transform ${
+          className={`material-symbols-outlined ${showLabel ? "text-[16px]" : "text-[18px]"} transition-transform ${
             following ? "text-text-primary scale-105" : "text-text-muted"
           }`}
           style={following ? { fontVariationSettings: "'FILL' 1" } : undefined}
         >
           star
         </span>
+        {showLabel && (
+          <span className="text-xs font-medium leading-none">
+            {following ? t("common.following") : t("common.follow")}
+          </span>
+        )}
       </button>
     );
   }
@@ -145,6 +163,7 @@ export function FollowButton({
 export function SportFavoriteButton({
   entityId,
   entityType,
+  organizerId,
   sport,
   size = "md",
   className = "",
@@ -152,6 +171,7 @@ export function SportFavoriteButton({
 }: {
   entityId: string;
   entityType: "match" | "tournament";
+  organizerId?: string | null;
   sport?: string | null;
   size?: "sm" | "md";
   className?: string;
@@ -164,6 +184,7 @@ export function SportFavoriteButton({
     <FollowButton
       entityId={entityId}
       entityType={entityType}
+      organizerId={organizerId}
       variant="sport-box"
       followHook={followHook}
       className={`${sizeClass} ${className}`}

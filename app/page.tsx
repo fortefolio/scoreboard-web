@@ -416,8 +416,12 @@ function HomeContent() {
 
   // Followed Items
   const followedMatches = useMemo(() => {
-    return filteredMatches.filter((m) => followHook.followedMatchIds.has(m.id));
-  }, [filteredMatches, followHook.followedMatchIds]);
+    return filteredMatches.filter(
+      (m) =>
+        followHook.followedMatchIds.has(m.id) ||
+        (Boolean(m.organizer_id) && Boolean(followHook.followedUserIds?.has(m.organizer_id)))
+    );
+  }, [filteredMatches, followHook.followedMatchIds, followHook.followedUserIds]);
 
   const followedTournaments = useMemo(() => {
     return filteredTournaments.filter((t) => followHook.followedTournamentIds.has(t.id));
@@ -506,7 +510,8 @@ function HomeContent() {
   const totalMatchesCount = matches.length;
   const totalTournamentsCount = tournaments.length;
   const totalFollowedCount =
-    followHook.followedMatchIds.size + followHook.followedTournamentIds.size;
+    Math.max(followHook.followedMatchIds.size, followedMatches.length) +
+    Math.max(followHook.followedTournamentIds.size, followedTournaments.length);
 
   const currentItemsTotal = isMatchesTab
     ? filteredMatches.length

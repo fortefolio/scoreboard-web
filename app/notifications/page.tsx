@@ -8,24 +8,17 @@ import { useNotifications } from "@/lib/hooks/useNotifications";
 import { formatVersusTitle } from "@/lib/utils/formatName";
 import { useTranslation } from "@/lib/i18n/LanguageContext";
 import { NotificationListSkeleton } from "@/components/Skeleton";
-
-const getRelativeTime = (dateString: string) => {
-  const now = new Date();
-  const date = new Date(dateString);
-  const diffInMinutes = Math.floor((now.getTime() - date.getTime()) / (1000 * 60));
-
-  if (diffInMinutes < 1) return "Just now";
-  if (diffInMinutes < 60) return `${diffInMinutes}m`;
-
-  const diffInHours = Math.floor(diffInMinutes / 60);
-  if (diffInHours < 24) return `${diffInHours}h`;
-
-  return date.toLocaleDateString([], { month: "short", day: "numeric" });
-};
+import {
+  extractNotificationScorePill,
+  formatNotificationRelativeTime,
+  formatNotificationTitle,
+} from "@/lib/notifications/formatNotification";
+import { NotificationScorePill } from "@/components/NotificationScorePill";
+import { NotificationIcon } from "@/components/NotificationIcon";
 
 export default function NotificationsPage() {
   const { user } = useAuth();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const router = useRouter();
   const {
     notifications,
@@ -138,9 +131,12 @@ export default function NotificationsPage() {
                 >
                   {/* Left Icon Pill */}
                   <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border border-outline-variant bg-surface-container-high text-text-muted">
-                    <span className="material-symbols-outlined text-[18px]">
-                      {isInvitation ? "sports" : "notifications"}
-                    </span>
+                    <NotificationIcon
+                      title={n.title}
+                      data={data}
+                      isInvitation={isInvitation}
+                      sizeClass="text-[18px]"
+                    />
                   </div>
 
                   {/* Notification Content */}
@@ -169,7 +165,7 @@ export default function NotificationsPage() {
                               hour: "2-digit",
                               minute: "2-digit",
                             })
-                          : getRelativeTime(n.created_at)}
+                          : formatNotificationRelativeTime(n.created_at, locale)}
                       </span>
 
                       {matchDetails.tournament && (
@@ -185,13 +181,23 @@ export default function NotificationsPage() {
                         isUnread ? "text-text-primary" : "text-text-secondary"
                       }`}
                     >
-                      {formatVersusTitle(isInvitation ? matchDetails.teams || n.title : n.title)}
+                      {isInvitation
+                        ? formatVersusTitle(matchDetails.teams || n.title)
+                        : formatNotificationTitle(n.title, data, locale)}
                     </h3>
 
-                    {/* Body snippet */}
-                    <p className="text-text-muted text-xs leading-relaxed line-clamp-2">
-                      {n.body}
-                    </p>
+                    {/* Score Pill or Body snippet */}
+                    {(() => {
+                      const scorePill = !isInvitation
+                        ? extractNotificationScorePill(n.title, n.body, data)
+                        : null;
+                      if (scorePill) return <NotificationScorePill pill={scorePill} />;
+                      return (
+                        <p className="text-text-muted text-xs leading-relaxed line-clamp-2">
+                          {n.body}
+                        </p>
+                      );
+                    })()}
                   </div>
 
                   {/* Right Side: Unread Dot + 3-Dot Action Menu Button */}

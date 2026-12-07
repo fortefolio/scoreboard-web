@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import FootballScoreboard from "./FootballScoreboard";
 
@@ -229,6 +229,155 @@ describe("FootballScoreboard UI Interaction & Real Stats Tests", () => {
           scores: expect.objectContaining({
             football: expect.objectContaining({
               stoppage_minutes: 1,
+            }),
+          }),
+        })
+      );
+    });
+  });
+
+  it("auto-stops the clock when reaching configured halfMinutes (40m)", async () => {
+    vi.useFakeTimers();
+    const nearEndMatch = {
+      ...mockFootballMatch,
+      scores: {
+        current: { home: 0, away: 0 },
+        football: {
+          ...mockFootballMatch.scores.football,
+          elapsed_seconds: 2399,
+          is_clock_running: true,
+          clock_started_at: Date.now(),
+        },
+      },
+    };
+
+    render(<FootballScoreboard matchData={nearEndMatch} canEdit={true} halfMinutes={40} />);
+    expect(screen.getByText("39:59")).toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+
+    expect(screen.getByText("40:00")).toBeInTheDocument();
+    expect(updateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scores: expect.objectContaining({
+          football: expect.objectContaining({
+            elapsed_seconds: 2400,
+            is_clock_running: false,
+            clock_started_at: null,
+          }),
+        }),
+      })
+    );
+    vi.useRealTimers();
+  });
+
+  it("shows Prol. and Penáltis period buttons according to tieBreaker and tracks penalty shootout", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <FootballScoreboard matchData={mockFootballMatch} canEdit={true} tieBreaker="none" />
+    );
+    expect(screen.queryByRole("button", { name: "Prol." })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Penáltis" })).not.toBeInTheDocument();
+
+    rerender(
+      <FootballScoreboard
+        matchData={mockFootballMatch}
+        canEdit={true}
+        halfMinutes={40}
+        extraTimeMinutes={10}
+        tieBreaker="extra_time_and_penalties"
+      />
+    );
+    const prolBtn = screen.getByRole("button", { name: "Prol." });
+    const penBtn = screen.getByRole("button", { name: "Penáltis" });
+    expect(prolBtn).toBeInTheDocument();
+    expect(penBtn).toBeInTheDocument();
+
+    await user.click(prolBtn);
+    await waitFor(() => {
+      expect(updateMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          scores: expect.objectContaining({
+            football: expect.objectContaining({
+              period: "Prolongamento",
+              went_to_extra_time: true,
+              elapsed_seconds: 4800,
+            }),
+          }),
+        })
+      );
+    });
+
+    await user.click(penBtn);
+    const plusPenBtn = screen.getAllByRole("button", { name: /\+1 Penalty/i })[0];
+    await user.click(plusPenBtn);
+
+    await waitFor(() => {
+      expect(updateMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          scores: expect.objectContaining({
+            football: expect.objectContaining({
+              penalties: { home: 1, away: 0 },
+            }),
+          }),
+        })
+      );
+    });
+  });
+
+  it("normalizes numeric period '1' to '1ª Parte' and allows switching to '2ª Parte' and starting clock at 45:00", async () => {
+    const user = userEvent.setup();
+    const numericPeriodMatch = {
+      ...mockFootballMatch,
+      scores: {
+        current: { home: 1, away: 0 },
+        football: {
+          ...mockFootballMatch.scores.football,
+          period: "1",
+          elapsed_seconds: 2700,
+          is_clock_running: false,
+        },
+      },
+    };
+
+    render(<FootballScoreboard matchData={numericPeriodMatch} canEdit={true} halfMinutes={45} />);
+
+    // Normalized to 1ª Parte and highlighted
+    const firstHalfBtn = screen.getByRole("button", { name: "1ª Parte" });
+    expect(firstHalfBtn.className).toContain("bg-surface-container");
+    expect(screen.getByText("45:00")).toBeInTheDocument();
+
+    // Switch to 2ª Parte
+    const secondHalfBtn = screen.getByRole("button", { name: "2ª Parte" });
+    await user.click(secondHalfBtn);
+
+    expect(secondHalfBtn.className).toContain("bg-surface-container");
+    await waitFor(() => {
+      expect(updateMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          scores: expect.objectContaining({
+            football: expect.objectContaining({
+              period: "2ª Parte",
+              elapsed_seconds: 2700,
+            }),
+          }),
+        })
+      );
+    });
+
+    // Click Start — should start running in 2ª Parte instead of auto-stopping at 45:00
+    const startBtn = screen.getByRole("button", { name: /play_arrow\s*Start/i });
+    await user.click(startBtn);
+
+    await waitFor(() => {
+      expect(updateMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          scores: expect.objectContaining({
+            football: expect.objectContaining({
+              period: "2ª Parte",
+              is_clock_running: true,
             }),
           }),
         })

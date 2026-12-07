@@ -202,12 +202,15 @@ export default function GroupedMatchList({
                   ))}
                 </div>
 
-                {/* Desktop Table Rows (no redundant Event or Organizer columns) */}
+                {/* Desktop Table Rows (show Organizer column only for standalone matches) */}
                 <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left border-collapse table-fixed">
                     <thead>
                       <tr className="border-b border-outline-variant text-text-muted text-[11px] font-medium bg-surface-container-high/20">
                         <th className="py-2.5 px-6">{t("common.teamsOrPlayers")}</th>
+                        {!group.tournamentId && (
+                          <th className="py-2.5 px-4 text-left w-36">{isPt ? "Organizador" : "Organizer"}</th>
+                        )}
                         <th className="py-2.5 px-4 text-center w-24">{t("common.score")}</th>
                         <th className="py-2.5 px-4 text-center w-28">{t("common.status")}</th>
                         <th className="py-2.5 px-6 text-right w-36">{t("common.date")}</th>
@@ -243,6 +246,7 @@ export default function GroupedMatchList({
                                 <SportFavoriteButton
                                   entityId={m.id}
                                   entityType="match"
+                                  organizerId={m.organizer_id}
                                   sport={m.sport_type}
                                   size="sm"
                                 />
@@ -262,6 +266,21 @@ export default function GroupedMatchList({
                                 </div>
                               </div>
                             </td>
+                            {!group.tournamentId && (
+                              <td className="py-3.5 px-4 text-xs text-text-muted truncate w-36">
+                                {m.organizer?.username ? (
+                                  <Link
+                                    href={`/user/${m.organizer.username}`}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="hover:text-text-primary transition-colors"
+                                  >
+                                    @{m.organizer.username}
+                                  </Link>
+                                ) : (
+                                  "—"
+                                )}
+                              </td>
+                            )}
                             <td className="py-3.5 px-4 text-center w-24">
                               <div className="inline-flex flex-col items-center justify-center gap-1 leading-tight font-digital tabular-nums text-base font-semibold text-text-primary">
                                 <span>{score0}</span>

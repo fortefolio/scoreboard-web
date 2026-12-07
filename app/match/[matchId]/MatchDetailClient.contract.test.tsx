@@ -165,4 +165,106 @@ describe("Web MatchDetailClient Contract Tests", () => {
     expect(screen.getByText("1'")).toBeInTheDocument();
     expect(screen.queryByText("2'")).not.toBeInTheDocument();
   });
+
+  it("renders Football yellow card timeline and live clock on Overview", async () => {
+    mockMatchData = {
+      id: "contract-web-2",
+      sport_type: "Football",
+      status: "ongoing",
+      organizer_id: "org-1",
+      tournament_id: null,
+      participants: [{ name: "SC Ribeirense" }, { name: "AD Briosa" }],
+      scores: {
+        current: { home: 0, away: 0 },
+        football: {
+          goals: [0, 0],
+          period: "1ª Parte",
+          elapsed_seconds: 60,
+          is_clock_running: true,
+          clock_started_at: Date.now() - 25_000,
+          yellow_cards: { home: 1, away: 0 },
+          red_cards: { home: 0, away: 0 },
+        },
+      },
+      settings: { half_minutes: 40 },
+    };
+    mockEventsData = [
+      {
+        id: "c1",
+        created_at: "2026-11-30T11:00:00Z",
+        event_data: { type: "card", card: "yellow", side: "home", minute: 2 },
+      },
+    ];
+
+    render(<MatchDetailClient />);
+
+    await waitFor(() => {
+      expect(screen.getByText("YELLOW CARD")).toBeInTheDocument();
+      expect(screen.getByText(/1ª Parte/)).toBeInTheDocument();
+      expect(screen.getByText("01:25")).toBeInTheDocument();
+    });
+  });
+
+  it("hides period indicator and caps completed Football match clock at regular time (80:00)", async () => {
+    mockMatchData = {
+      id: "contract-web-3",
+      sport_type: "Football",
+      status: "completed",
+      organizer_id: "org-1",
+      tournament_id: null,
+      participants: [{ name: "SC Ribeirense" }, { name: "AD Briosa" }],
+      scores: {
+        current: { home: 1, away: 1 },
+        football: {
+          goals: [1, 1],
+          period: "1",
+          elapsed_seconds: 15897,
+          is_clock_running: false,
+          stoppage_minutes: 0,
+        },
+      },
+      settings: { half_minutes: 40 },
+    };
+    mockEventsData = [];
+
+    render(<MatchDetailClient />);
+
+    await waitFor(() => {
+      expect(screen.getByText("80:00")).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/1\s*·/)).not.toBeInTheDocument();
+    expect(screen.queryByText("264:57")).not.toBeInTheDocument();
+  });
+
+  it("caps completed Football match at extra time (110:00) and displays penalty shootout score", async () => {
+    mockMatchData = {
+      id: "contract-web-4",
+      sport_type: "Football",
+      status: "completed",
+      organizer_id: "org-1",
+      tournament_id: null,
+      participants: [{ name: "SC Ribeirense" }, { name: "AD Briosa" }],
+      scores: {
+        current: { home: 2, away: 2 },
+        football: {
+          goals: [2, 2],
+          period: "Fim do Jogo",
+          elapsed_seconds: 7000,
+          is_clock_running: false,
+          stoppage_minutes: 0,
+          went_to_extra_time: true,
+          penalties: { home: 4, away: 3 },
+        },
+      },
+      settings: { half_minutes: 40, extra_time_minutes: 15, tie_breaker: "extra_time_and_penalties" },
+    };
+    mockEventsData = [];
+
+    render(<MatchDetailClient />);
+
+    await waitFor(() => {
+      expect(screen.getByText("110:00")).toBeInTheDocument();
+      expect(screen.getByText(/Penalties:\s*4 - 3/i)).toBeInTheDocument();
+    });
+  });
 });
