@@ -53,6 +53,12 @@ export default function Footer() {
               {t("footer.tournaments")}
             </Link>
             <Link
+              href="/pricing"
+              className="hover:text-text-primary transition-colors"
+            >
+              {t("footer.pricing")}
+            </Link>
+            <Link
               href="/terms"
               prefetch={false}
               className="hover:text-text-primary transition-colors"

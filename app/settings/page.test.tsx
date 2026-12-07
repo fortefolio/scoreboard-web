@@ -30,6 +30,9 @@ const mockSignOut = vi.fn();
 const mockSupabase = {
   from: vi.fn(),
   rpc: vi.fn(),
+  functions: {
+    invoke: vi.fn(),
+  },
   auth: {
     updateUser: vi.fn(),
   },
@@ -97,8 +100,12 @@ describe("SettingsPage Component", () => {
           error: null,
         });
       }
-      if (fn === "delete_user_account") {
-        return Promise.resolve({ data: true, error: null });
+      return Promise.resolve({ data: null, error: null });
+    });
+
+    mockSupabase.functions.invoke.mockImplementation((fn: string) => {
+      if (fn === "delete-account") {
+        return Promise.resolve({ data: { deleted: true }, error: null });
       }
       return Promise.resolve({ data: null, error: null });
     });
@@ -230,7 +237,7 @@ describe("SettingsPage Component", () => {
     fireEvent.click(deleteButton);
 
     await waitFor(() => {
-      expect(mockSupabase.rpc).toHaveBeenCalledWith("delete_user_account");
+      expect(mockSupabase.functions.invoke).toHaveBeenCalledWith("delete-account");
       expect(mockSignOut).toHaveBeenCalled();
       expect(mockPush).toHaveBeenCalledWith("/");
     });

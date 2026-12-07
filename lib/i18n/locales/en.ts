@@ -473,6 +473,7 @@ export const en: Translations = {
     tagline: "Live scoring & tournament platform built for competitive play.",
     matches: "Matches",
     tournaments: "Tournaments",
+    pricing: "Pricing",
     terms: "Terms & Privacy",
     settings: "Settings",
     statusOnline: "SYSTEM OPERATIONAL",

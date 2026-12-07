@@ -473,6 +473,7 @@ export const pt: Translations = {
     tagline: "Plataforma de resultados ao vivo e torneios para desporto competitivo.",
     matches: "Jogos",
     tournaments: "Torneios",
+    pricing: "Preços",
     terms: "Termos & Privacidade",
     settings: "Definições",
     statusOnline: "SISTEMA OPERACIONAL",

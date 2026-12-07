@@ -384,4 +384,48 @@ describe("FootballScoreboard UI Interaction & Real Stats Tests", () => {
       );
     });
   });
+
+  it("recovers true wall-clock elapsed time and auto-stops after background-tab throttling", async () => {
+    const startMs = 1_700_000_000_000;
+    const dateNowSpy = vi.spyOn(Date, "now").mockReturnValue(startMs);
+    const secondHalfMatch = {
+      ...mockFootballMatch,
+      scores: {
+        current: { home: 1, away: 0 },
+        football: {
+          ...mockFootballMatch.scores.football,
+          period: "2ª Parte",
+          elapsed_seconds: 2700,
+          is_clock_running: true,
+          clock_started_at: startMs,
+        },
+      },
+    };
+
+    try {
+      render(<FootballScoreboard matchData={secondHalfMatch} canEdit={true} halfMinutes={45} />);
+      expect(screen.getByText("45:00")).toBeInTheDocument();
+
+      // Simulate 50 minutes passing while browser throttled intervals in a background tab
+      dateNowSpy.mockReturnValue(startMs + 50 * 60 * 1000);
+      await act(async () => {
+        window.dispatchEvent(new Event("focus"));
+      });
+
+      expect(screen.getByText("90:00")).toBeInTheDocument();
+      expect(updateMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          scores: expect.objectContaining({
+            football: expect.objectContaining({
+              elapsed_seconds: 5400,
+              is_clock_running: false,
+              clock_started_at: null,
+            }),
+          }),
+        })
+      );
+    } finally {
+      dateNowSpy.mockRestore();
+    }
+  });
 });

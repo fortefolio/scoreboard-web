@@ -69,6 +69,11 @@ export default function FootballScoreboard({
   const [fouls, setFouls] = useState({ home: 0, away: 0 });
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const clockBaseElapsedRef = useRef<number>(
+    typeof matchData?.scores?.football?.elapsed_seconds === "number"
+      ? matchData.scores.football.elapsed_seconds
+      : 0
+  );
 
   const teamHome = matchData?.participants?.[0]?.name || "Home";
   const teamAway = matchData?.participants?.[1]?.name || "Away";
@@ -103,6 +108,7 @@ export default function FootballScoreboard({
         resolvedWentToExtra || resolvedPeriod === "Prolongamento" ? extraTimeMinutes : 0
       );
       if (typeof fb.elapsed_seconds === "number" || (running && startedAt)) {
+        clockBaseElapsedRef.current = typeof fb.elapsed_seconds === "number" ? fb.elapsed_seconds : 0;
         const computed = computeFootballElapsedSeconds(fb, Date.now(), cap);
         setElapsedSeconds(computed);
         if (running && cap !== null && computed >= cap) {
@@ -134,19 +140,46 @@ export default function FootballScoreboard({
     effectiveExtraMinutes
   );
 
-  // Local Clock Logic: tick every second while running
+  // Local Clock Logic: compute from wall-clock clockStartedAt so background-tab throttling never drifts
   useEffect(() => {
-    if (isClockRunning) {
-      timerRef.current = setInterval(() => {
-        setElapsedSeconds((prev) => prev + 1);
-      }, 1000);
-    } else {
+    if (!isClockRunning) {
       if (timerRef.current) clearInterval(timerRef.current);
+      return;
     }
+
+    const syncFromWallClock = () => {
+      if (typeof clockStartedAt !== "number") {
+        setElapsedSeconds((prev) => prev + 1);
+        return;
+      }
+      const next = computeFootballElapsedSeconds(
+        {
+          elapsed_seconds: clockBaseElapsedRef.current,
+          is_clock_running: true,
+          clock_started_at: clockStartedAt,
+        },
+        Date.now(),
+        halfCapSeconds
+      );
+      setElapsedSeconds(next);
+    };
+
+    syncFromWallClock();
+    timerRef.current = setInterval(syncFromWallClock, 1000);
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        syncFromWallClock();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("focus", syncFromWallClock);
+
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("focus", syncFromWallClock);
     };
-  }, [isClockRunning]);
+  }, [isClockRunning, clockStartedAt, halfCapSeconds]);
 
   // Auto-stop when reaching configured half + stoppage cap
   useEffect(() => {
@@ -270,6 +303,7 @@ export default function FootballScoreboard({
     if (!canEdit) return;
     const nextRunningState = !isClockRunning;
     const nextStartedAt = nextRunningState ? Date.now() : null;
+    clockBaseElapsedRef.current = elapsedSeconds;
     setIsClockRunning(nextRunningState);
     setClockStartedAt(nextStartedAt);
 
@@ -317,6 +351,7 @@ export default function FootballScoreboard({
       setIsClockRunning(false);
     }
 
+    clockBaseElapsedRef.current = newSeconds;
     setElapsedSeconds(newSeconds);
     if (nextStoppage !== stoppageMinutes) setStoppageMinutes(nextStoppage);
     if (nextWentToExtraTime !== wentToExtraTime) setWentToExtraTime(nextWentToExtraTime);
@@ -699,9 +734,15 @@ export default function FootballScoreboard({
 
                 <button
                   onClick={() => {
-                    const baseSecs = period === "2ª Parte" ? 45 * 60 : 0;
+                    const baseSecs = period === "2ª Parte" ? halfMinutes * 60 : 0;
+                    const nextStartedAt = isClockRunning ? Date.now() : null;
+                    clockBaseElapsedRef.current = baseSecs;
                     setElapsedSeconds(baseSecs);
-                    persistFootballState({ elapsedSeconds: baseSecs });
+                    setClockStartedAt(nextStartedAt);
+                    persistFootballState({
+                      elapsedSeconds: baseSecs,
+                      clockStartedAt: nextStartedAt,
+                    });
                   }}
                   className="h-8 px-2.5 bg-surface-container-high hover:bg-surface-container-highest text-text-secondary hover:text-text-primary rounded-lg border border-outline-variant transition-colors cursor-pointer flex items-center justify-center"
                   title="Repor Tempo Base"

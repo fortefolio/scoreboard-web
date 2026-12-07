@@ -80,8 +80,8 @@ export async function updateSession(request: NextRequest) {
     .getAll()
     .some((cookie) => cookie.name.startsWith("sb-"));
 
-  // Skip the server-side auth round-trip for unauthenticated guests on public landing/match routes.
-  if (!hasSupabaseAuthCookie && (pathname === "/" || pathname.startsWith("/match/"))) {
+  // Skip the server-side auth round-trip for unauthenticated guests on public landing/match/pricing routes.
+  if (!hasSupabaseAuthCookie && (pathname === "/" || pathname === "/pricing" || pathname.startsWith("/match/"))) {
     if (!response.headers.has("Cache-Control")) {
       response.headers.set("Cache-Control", "private, no-cache, no-store, must-revalidate");
     }

@@ -16,6 +16,7 @@ import { SportFavoriteButton } from "@/components/FollowButton";
 import MatchAtmosphereBackground from "@/components/match/MatchAtmosphereBackground";
 import { useTranslation, getSportTranslation } from "@/lib/i18n";
 import SelectField from "@/components/SelectField";
+import ShareQrModal from "@/components/ShareQrModal";
 import { buildCsvTemplate, buildParticipantsCsv, parseTeamCsv } from "@/lib/csvTeams";
 
 function TournamentContent() {
@@ -30,6 +31,7 @@ function TournamentContent() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [selectedParticipant, setSelectedParticipant] = useState<any>(null);
   const [participants, setParticipants] = useState<any[]>([]);
   const [draftTeamNames, setDraftTeamNames] = useState<Record<string, string>>({});
@@ -786,6 +788,15 @@ function TournamentContent() {
                 sport={tournament?.sport_type}
                 size="sm"
               />
+              <button
+                type="button"
+                onClick={() => setIsQrModalOpen(true)}
+                aria-label="Show QR code"
+                title="QR Code"
+                className="w-8 h-8 rounded-lg bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant text-text-secondary hover:text-text-primary inline-flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[18px]">qr_code_2</span>
+              </button>
               <button
                 type="button"
                 onClick={handleShareTournament}
@@ -1867,6 +1878,14 @@ function TournamentContent() {
           </div>
         </div>
       )}
+
+      <ShareQrModal
+        isOpen={isQrModalOpen}
+        onClose={() => setIsQrModalOpen(false)}
+        url={typeof window !== "undefined" ? window.location.href : `https://skorbrd.com/tournament/${tournamentId}`}
+        title={tournament?.name || "ScoreBoard Tournament"}
+        onNativeShare={handleShareTournament}
+      />
     </div>
   );
 }

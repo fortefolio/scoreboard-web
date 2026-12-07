@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import { useTranslation } from "@/lib/i18n/LanguageContext";
 import { Locale } from "@/lib/i18n/types";
-import { isValidStripeRedirectUrl } from "@/lib/stripe/validateRedirect";
+import { openStripeBillingPortal } from "@/lib/stripe/billing";
 import SelectField from "@/components/SelectField";
 import { SUPPORTED_SPORTS } from "@/lib/sports";
 import { toast } from "sonner";
@@ -235,31 +235,13 @@ export default function SettingsPage() {
   const handleOpenBillingPortal = async () => {
     try {
       setOpeningPortal(true);
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
+      const url = await openStripeBillingPortal(supabase);
+      window.location.href = url;
+    } catch (err: any) {
+      if (err?.message === "AUTH_REQUIRED") {
         toast.error(locale === "pt" ? "Inicie sessão primeiro" : "Please log in first");
         return;
       }
-
-      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-      const res = await fetch(`${supabaseUrl}/functions/v1/create-portal-session`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({
-          returnUrl: window.location.origin,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data?.url || !isValidStripeRedirectUrl(data.url)) {
-        throw new Error(data?.error || "Failed to load billing portal");
-      }
-
-      window.location.href = data.url;
-    } catch (err: any) {
       console.error("Portal error:", err);
       toast.error(err.message || (locale === "pt" ? "Erro ao abrir portal de pagamentos" : "Error opening billing portal"));
     } finally {
@@ -387,19 +369,24 @@ export default function SettingsPage() {
     }
   };
 
+  const hasPasswordIdentity =
+    !user?.identities ||
+    user.identities.length === 0 ||
+    user.identities.some((id) => id.provider === "email");
+
   // Tab 3: Handle Password Update
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
 
-    if (!currentPassword) {
+    if (hasPasswordIdentity && !currentPassword) {
       toast.error(t("settings.security.currentPasswordRequired"));
       return;
     }
 
     setSavingPassword(true);
     try {
-      if (user.email) {
+      if (hasPasswordIdentity && user.email) {
         const { error: authError } = await supabase.auth.signInWithPassword({
           email: user.email,
           password: currentPassword,
@@ -484,11 +471,18 @@ export default function SettingsPage() {
 
     setIsDeleting(true);
     try {
-      const { error } = await supabase.rpc("delete_user_account");
+      const { error } = await supabase.functions.invoke("delete-account");
 
       if (error) {
-        setDeleteErrorMessage(error.message);
-        toast.error(error.message);
+        let message = error.message;
+        try {
+          const body = await (error as { context?: { json?: () => Promise<{ error?: string }> } }).context?.json?.();
+          if (body?.error) message = body.error;
+        } catch {
+          // keep default error.message
+        }
+        setDeleteErrorMessage(message);
+        toast.error(message);
         setIsDeleting(false);
         return;
       }
@@ -1184,19 +1178,21 @@ export default function SettingsPage() {
               </p>
 
               <form onSubmit={handleUpdatePassword} className="space-y-4 max-w-md">
-                <div>
-                  <label className="block text-xs font-medium text-text-secondary mb-1.5">
-                    {t("settings.security.currentPassword")}
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
-                    placeholder="••••••••••••"
-                    className="w-full px-3.5 py-2.5 bg-surface-container-high rounded-lg border border-outline-variant text-text-primary font-medium text-xs outline-none focus:border-outline transition-colors"
-                  />
-                </div>
+                {hasPasswordIdentity && (
+                  <div>
+                    <label className="block text-xs font-medium text-text-secondary mb-1.5">
+                      {t("settings.security.currentPassword")}
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      placeholder="••••••••••••"
+                      className="w-full px-3.5 py-2.5 bg-surface-container-high rounded-lg border border-outline-variant text-text-primary font-medium text-xs outline-none focus:border-outline transition-colors"
+                    />
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-xs font-medium text-text-secondary mb-1.5">

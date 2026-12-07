@@ -469,6 +469,7 @@ export interface Translations {
     tagline: string;
     matches: string;
     tournaments: string;
+    pricing: string;
     terms: string;
     settings: string;
     statusOnline: string;

@@ -45,6 +45,7 @@ flowchart TD
 | **[`03-sports-engine.md`](file:///Users/goncaloforte/Sandbox/ScoreBoard/scoreboard-web/docs/03-sports-engine.md)** | **Frontend Scoring Engine** | Rules resolution, score calculations, tiebreaks, Golden Points for Tennis, Padel, Volleyball, Basketball, Football. |
 | **[`04-backend-integration.md`](file:///Users/goncaloforte/Sandbox/ScoreBoard/scoreboard-web/docs/04-backend-integration.md)** | **Supabase & Billing Contracts** | SSR cookies, client subscriptions, Realtime channel patterns, Stripe checkout, and voucher redemption. |
 | **[`TERMS_AND_CONDITIONS.md`](file:///Users/goncaloforte/Sandbox/ScoreBoard/scoreboard-web/docs/TERMS_AND_CONDITIONS.md)** | **Terms of Service & GDPR** | End-user terms, pricing tiers (€3.99/mo, €34.99/yr), and GDPR user rights rendered on `/terms`. |
+| **[`SOCIAL_MEDIA_WORKFLOW.md`](file:///Users/goncaloforte/Sandbox/ScoreBoard/docs/SOCIAL_MEDIA_WORKFLOW.md)** | **Social Media & Reels** | Automated `3:4` carousel & `9:16` Reels compositor (`social-post` skill) plus diverse real-life video scenarios. |
 
 ---
 

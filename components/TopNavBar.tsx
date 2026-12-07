@@ -134,6 +134,17 @@ export default function TopNavBar() {
               >
                 {t("home.followingTab")}
               </Link>
+
+              <Link
+                href="/pricing"
+                className={`text-sm font-medium transition-colors ${
+                  pathname === "/pricing"
+                    ? "text-text-primary font-semibold"
+                    : "text-text-secondary hover:text-text-primary"
+                }`}
+              >
+                {t("footer.pricing")}
+              </Link>
             </>
           )}
         </div>

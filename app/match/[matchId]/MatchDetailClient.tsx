@@ -22,6 +22,7 @@ import { useTranslation, getSportTranslation } from "@/lib/i18n";
 import MatchAtmosphereBackground from "@/components/match/MatchAtmosphereBackground";
 import StreamOverlayModal from "@/components/match/StreamOverlayModal";
 import UpgradeModal from "@/components/subscription/UpgradeModal";
+import ShareQrModal from "@/components/ShareQrModal";
 
 const getStatusTranslation = (status: string, t: (key: string, p?: any) => string) => {
   switch (status) {
@@ -264,6 +265,7 @@ export default function MatchDetailClient({
   }, [matchIdStr]);
   const [isChangingUmpire, setIsChangingUmpire] = useState(false);
   const [isStreamModalOpen, setIsStreamModalOpen] = useState(false);
+  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const [subscriptionTier, setSubscriptionTier] = useState<string>("free");
   const menuRef = useRef<HTMLDivElement>(null);
@@ -705,6 +707,16 @@ export default function MatchDetailClient({
                 sport={match.sport_type}
                 size="sm"
               />
+
+              <button
+                type="button"
+                onClick={() => setIsQrModalOpen(true)}
+                aria-label="Show QR code"
+                title="QR Code"
+                className="w-8 h-8 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-text-secondary hover:text-text-primary border border-outline-variant transition-colors flex items-center justify-center cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[18px]">qr_code_2</span>
+              </button>
 
               <div className="relative shrink-0" ref={menuRef}>
                 <button
@@ -2246,6 +2258,14 @@ export default function MatchDetailClient({
         onClose={() => setIsUpgradeModalOpen(false)}
         isAlreadyPro={subscriptionTier === "pro"}
         source="stream_overlay"
+      />
+
+      <ShareQrModal
+        isOpen={isQrModalOpen}
+        onClose={() => setIsQrModalOpen(false)}
+        url={typeof window !== "undefined" ? window.location.href : `https://skorbrd.com/match/${matchIdStr}`}
+        title={`${match?.participants?.[0]?.name || "Team 1"} vs ${match?.participants?.[1]?.name || "Team 2"}`}
+        onNativeShare={handleShare}
       />
     </div>
   );
