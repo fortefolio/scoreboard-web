@@ -164,7 +164,9 @@ export default function FootballScoreboard({
       setElapsedSeconds(next);
     };
 
-    syncFromWallClock();
+    if (typeof clockStartedAt === "number") {
+      syncFromWallClock();
+    }
     timerRef.current = setInterval(syncFromWallClock, 1000);
     const handleVisibility = () => {
       if (document.visibilityState === "visible") {
