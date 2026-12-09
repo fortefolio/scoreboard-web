@@ -5,6 +5,7 @@ import RosterModal from "@/components/RosterModal";
 import {
   ScoreAttributionBar,
   SubstitutionModal,
+  EventAttributionModal,
 } from "@/components/scoreboard/ScoreAttributionBar";
 
 const rpcMock = vi.fn().mockResolvedValue({ error: null });
@@ -67,6 +68,33 @@ describe("Web RosterModal, ScoreAttributionBar & SubstitutionModal", () => {
         { id: "7-diogo", name: "Diogo", number: 7 },
       ]);
       expect(onClose).toHaveBeenCalled();
+    });
+  });
+
+  it("RosterModal imports players from an uploaded CSV file", async () => {
+    const user = userEvent.setup();
+    render(
+      <RosterModal
+        isOpen={true}
+        onClose={vi.fn()}
+        matchId="match-csv"
+        teamNames={["Sporting CP", "FC Porto"]}
+        initialRosters={[[], []]}
+      />
+    );
+
+    const fileInput = screen.getByLabelText(/importar csv ou txt|import csv or txt/i) as HTMLInputElement;
+    const csvContent = "\uFEFFNumber;Name\n10;Gyokeres\nQuenda;57";
+    const file = new File([csvContent], "roster.csv", { type: "text/csv" });
+    if (typeof (file as any).text !== "function") {
+      (file as any).text = async () => csvContent;
+    }
+
+    await user.upload(fileInput, file);
+
+    await waitFor(() => {
+      expect(screen.getByText("Gyokeres")).toBeTruthy();
+      expect(screen.getByText("Quenda")).toBeTruthy();
     });
   });
 
@@ -157,8 +185,8 @@ describe("Web RosterModal, ScoreAttributionBar & SubstitutionModal", () => {
         teamNames={["Sporting CP", "FC Porto"]}
         rosters={[
           [
-            { id: "10-pedro", name: "Pedro", number: 10 },
-            { id: "11-tiago", name: "Tiago", number: 11 },
+            { id: "10-pedro", name: "Pedro", number: 10, role: "starter" },
+            { id: "11-tiago", name: "Tiago", number: 11, role: "sub" },
           ],
           [],
         ]}
@@ -166,13 +194,114 @@ describe("Web RosterModal, ScoreAttributionBar & SubstitutionModal", () => {
       />
     );
 
-    await user.click(screen.getAllByRole("button", { name: "#10 Pedro" })[0]);
-    await user.click(screen.getAllByRole("button", { name: "#11 Tiago" })[1]);
+    await user.click(screen.getByRole("button", { name: "#10 Pedro" }));
+    await user.click(screen.getByRole("button", { name: "#11 Tiago" }));
     await user.click(screen.getByRole("button", { name: /confirmar|confirm/i }));
 
     await waitFor(() => {
       expect(onSubmit).toHaveBeenCalledWith("home", "Pedro", "Tiago");
       expect(onClose).toHaveBeenCalled();
     });
+  });
+
+  it("SubstitutionModal shows substitution counter and limit warning", () => {
+    render(
+      <SubstitutionModal
+        isOpen={true}
+        onClose={vi.fn()}
+        teamNames={["Sporting CP", "FC Porto"]}
+        rosters={[[], []]}
+        maxSubstitutions={5}
+        substitutionsUsed={{ home: 5, away: 2 }}
+        onSubmit={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("5/5")).toBeTruthy();
+    expect(screen.getByText(/5 substituições atingido|limit \(5\) reached/i)).toBeTruthy();
+  });
+
+  it("EventAttributionModal updates scorer and assist by p_event_id", async () => {
+    const user = userEvent.setup();
+    const onSaved = vi.fn();
+    const onClose = vi.fn();
+
+    render(
+      <EventAttributionModal
+        isOpen={true}
+        onClose={onClose}
+        matchId="match-1"
+        sportType="Football"
+        event={{ id: "ev-99", side: "home", minute: 42 }}
+        teamName="Benfica"
+        players={[
+          { id: "14-pavlidis", name: "Pavlidis", number: 14 },
+          { id: "11-dimaria", name: "Di María", number: 11 },
+        ]}
+        onSaved={onSaved}
+      />
+    );
+
+    await user.click(screen.getAllByRole("button", { name: "#14 Pavlidis" })[0]);
+    await user.click(screen.getAllByRole("button", { name: "#11 Di María" })[1]);
+    await user.click(screen.getByRole("button", { name: /guardar|save/i }));
+
+    await waitFor(() => {
+      expect(rpcMock).toHaveBeenCalledWith("update_match_event_attribution", {
+        p_match_id: "match-1",
+        p_event_id: "ev-99",
+        p_attribution: {
+          scorer_name: "Pavlidis",
+          assist_name: "Di María",
+        },
+      });
+      expect(onSaved).toHaveBeenCalledWith("ev-99", {
+        scorer_name: "Pavlidis",
+        assist_name: "Di María",
+      });
+      expect(onClose).toHaveBeenCalled();
+    });
+  });
+
+  it("SubstitutionModal enforces FIVB Volleyball return pairing and locked players", async () => {
+    const user = userEvent.setup();
+    render(
+      <SubstitutionModal
+        isOpen={true}
+        onClose={vi.fn()}
+        teamNames={["Home", "Away"]}
+        rosters={[
+          [
+            { id: "1-alice", name: "Alice", number: 1, role: "starter" },
+            { id: "2-bruno", name: "Bruno", number: 2, role: "sub" },
+            { id: "3-carla", name: "Carla", number: 3, role: "starter" },
+            { id: "4-diogo", name: "Diogo", number: 4, role: "sub" },
+          ],
+          [],
+        ]}
+        maxSubstitutions={6}
+        substitutionsUsed={{ home: 2, away: 0 }}
+        volleyballSetSubs={{
+          home: [
+            { player_out: "Alice", player_in: "Bruno" },
+            { player_out: "Carla", player_in: "Diogo" },
+            { player_out: "Diogo", player_in: "Carla" },
+          ],
+          away: [],
+        }}
+        onSubmit={vi.fn()}
+      />
+    );
+
+    // Carla completed return swap with Diogo, so Carla is locked in Step 1
+    await user.click(screen.getByRole("button", { name: /show all|mostrar todos/i }));
+    const carlaBtn = screen.getByRole("button", { name: "#3 Carla" }) as HTMLButtonElement;
+    expect(carlaBtn.disabled).toBe(true);
+
+    // Bruno is currently on court for Alice, so picking Bruno forces Alice as Player In
+    await user.click(screen.getByRole("button", { name: "#2 Bruno" }));
+    expect(screen.getByText(/FIVB rule: Bruno may only be replaced by Alice|Regra FIVB: Bruno só pode ser substituído por Alice/i)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "#1 Alice" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "#4 Diogo" })).toBeNull();
   });
 });

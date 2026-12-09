@@ -25,7 +25,8 @@ import UpgradeModal from "@/components/subscription/UpgradeModal";
 import ShareQrModal from "@/components/ShareQrModal";
 import ReportModal from "@/components/ReportModal";
 import RosterModal from "@/components/RosterModal";
-import { isTeamRosterSport, type RosterPlayer } from "@/lib/rosters/roster";
+import { EventAttributionModal, type EditableGoalEvent } from "@/components/scoreboard/ScoreAttributionBar";
+import { isTeamRosterSport, splitRosterByRole, getDefaultMaxSubstitutions, type RosterPlayer } from "@/lib/rosters/roster";
 import { isGoalBasedSport } from "@/lib/sports";
 
 const getStatusTranslation = (status: string, t: (key: string, p?: any) => string) => {
@@ -150,6 +151,7 @@ function resolveMatchRules(mData: any) {
       half_minutes: 45,
       extra_time_minutes: 15,
       tie_breaker: "none",
+      max_substitutions: getDefaultMaxSubstitutions(mData.sport_type),
     };
   } else if (isTennis || isPadel) {
     baseDefaults = {
@@ -164,6 +166,7 @@ function resolveMatchRules(mData: any) {
       max_sets: isVolleyball ? 5 : 3,
       points_per_set: isVolleyball ? 25 : 21,
       point_cap: null,
+      ...(isVolleyball ? { max_substitutions: 6 } : {}),
     };
   }
 
@@ -210,7 +213,7 @@ export default function MatchDetailClient({
   const [expandedSets, setExpandedSets] = useState<Record<number, boolean>>({ 1: true });
   const [matchEvents, setMatchEvents] = useState<any[]>(initialEvents);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [activeDetailTab, setActiveDetailTab] = useState<"progress" | "rules" | "official">("progress");
+  const [activeDetailTab, setActiveDetailTab] = useState<"progress" | "lineups" | "rules" | "official">("progress");
   const [prevPath, setPrevPath] = useState<string | null>(null);
   const [footballClockSeconds, setFootballClockSeconds] = useState<number>(() =>
     computeFootballElapsedSeconds(initialMatch?.scores?.football)
@@ -272,6 +275,7 @@ export default function MatchDetailClient({
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isRosterModalOpen, setIsRosterModalOpen] = useState(false);
+  const [editingGoalEvent, setEditingGoalEvent] = useState<EditableGoalEvent | null>(null);
   const [isWalkoverModalOpen, setIsWalkoverModalOpen] = useState(false);
   const [walkoverWinnerIdx, setWalkoverWinnerIdx] = useState<0 | 1>(0);
   const [submittingWalkover, setSubmittingWalkover] = useState(false);
@@ -1243,6 +1247,20 @@ export default function MatchDetailClient({
               <span className="material-symbols-outlined text-[15px]">analytics</span>
               <span>{t("match.scoreProgress")}</span>
             </button>
+            {isTeamRosterSport(match.sport_type) && (
+              <button
+                type="button"
+                onClick={() => setActiveDetailTab("lineups")}
+                className={`px-3 sm:px-4 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 ${
+                  activeDetailTab === "lineups"
+                    ? "bg-surface-container-high text-text-primary shadow-sm"
+                    : "text-text-muted hover:text-text-secondary"
+                }`}
+              >
+                <span className="material-symbols-outlined text-[15px]">groups</span>
+                <span>{locale === "pt" ? "Plantéis" : "Lineups"}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setActiveDetailTab("rules")}
@@ -1935,14 +1953,34 @@ export default function MatchDetailClient({
                     </h3>
                     <p className="text-xs text-text-muted">
                       {(() => {
-                        const cardCount = footballTimeline.length - footballGoals.length;
-                        if (footballGoals.length === 0 && cardCount === 0) return "Goals & Match Events Log";
+                        const isPt = locale === "pt";
+                        const cardCount = footballTimeline.filter((e: any) => e.event_data?.type === "card").length;
+                        const subCount = footballTimeline.filter((e: any) => e.event_data?.type === "substitution").length;
+                        const goalCount = footballGoals.length;
+                        if (goalCount === 0 && cardCount === 0 && subCount === 0) {
+                          return isPt ? "Sem eventos registados" : "No events recorded yet";
+                        }
                         const parts: string[] = [];
-                        if (footballGoals.length > 0) {
-                          parts.push(`${footballGoals.length} goal${footballGoals.length > 1 ? "s" : ""} recorded`);
+                        if (goalCount > 0) {
+                          parts.push(
+                            isPt
+                              ? `${goalCount} ${goalCount === 1 ? "golo" : "golos"}`
+                              : `${goalCount} ${goalCount === 1 ? "goal" : "goals"}`
+                          );
                         }
                         if (cardCount > 0) {
-                          parts.push(`${cardCount} card${cardCount > 1 ? "s" : ""}`);
+                          parts.push(
+                            isPt
+                              ? `${cardCount} ${cardCount === 1 ? "cartão" : "cartões"}`
+                              : `${cardCount} ${cardCount === 1 ? "card" : "cards"}`
+                          );
+                        }
+                        if (subCount > 0) {
+                          parts.push(
+                            isPt
+                              ? `${subCount} ${subCount === 1 ? "substituição" : "substituições"}`
+                              : `${subCount} ${subCount === 1 ? "substitution" : "substitutions"}`
+                          );
                         }
                         return parts.join(" · ");
                       })()}
@@ -1951,14 +1989,15 @@ export default function MatchDetailClient({
                 </div>
               </div>
 
-              {/* Goals & Cards Chronological Feed */}
+              {/* Goals, Cards & Substitutions Chronological Feed */}
               {footballTimeline.length > 0 ? (
                 <div className="border border-outline-variant rounded-xl overflow-hidden">
-                  <div className="px-3.5 py-2 bg-surface-container-high/50 border-b border-outline-variant text-[11px] font-medium text-text-muted uppercase tracking-wider">
-                    Match Events Timeline
+                  <div className="px-4 py-2.5 bg-surface-container-high/40 border-b border-outline-variant text-xs font-medium text-text-secondary">
+                    {locale === "pt" ? "Cronologia do jogo" : "Match timeline"}
                   </div>
-                  <div className="divide-y divide-outline-variant font-mono text-xs">
+                  <div className="divide-y divide-outline-variant text-xs">
                     {footballTimeline.map((ev: any, evIdx: number) => {
+                      const isPt = locale === "pt";
                       const side = ev.event_data?.side || "home";
                       const isHome = side === "home";
                       const isCard = ev.event_data?.type === "card";
@@ -1973,60 +2012,109 @@ export default function MatchDetailClient({
                       const playerOut = ev.event_data?.player_out;
                       const playerIn = ev.event_data?.player_in;
 
+                      const eventLabel = isCard
+                        ? cardColor === "red"
+                          ? isPt ? "Vermelho" : "Red card"
+                          : isPt ? "Amarelo" : "Yellow card"
+                        : isSub
+                        ? isPt ? "Substituição" : "Substitution"
+                        : isPt ? "Golo" : "Goal";
+
+                      const canEditGoal = Boolean(canManageOfficial && !isCard && !isSub && ev.id);
+
                       return (
-                        <div key={ev.id || evIdx} className="px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-surface-container-high/30 transition-colors">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="px-1.5 py-0.5 rounded bg-surface-container font-mono text-text-secondary text-[11px] border border-outline-variant shrink-0">
+                        <div
+                          key={ev.id || evIdx}
+                          onClick={
+                            canEditGoal
+                              ? () =>
+                                  setEditingGoalEvent({
+                                    id: ev.id,
+                                    side: side === "away" ? "away" : "home",
+                                    minute: ev.event_data?.minute,
+                                    scorer_name: scorerName,
+                                    assist_name: assistName,
+                                  })
+                              : undefined
+                          }
+                          role={canEditGoal ? "button" : undefined}
+                          tabIndex={canEditGoal ? 0 : undefined}
+                          onKeyDown={
+                            canEditGoal
+                              ? (e) => {
+                                  if (e.key === "Enter" || e.key === " ") {
+                                    e.preventDefault();
+                                    setEditingGoalEvent({
+                                      id: ev.id,
+                                      side: side === "away" ? "away" : "home",
+                                      minute: ev.event_data?.minute,
+                                      scorer_name: scorerName,
+                                      assist_name: assistName,
+                                    });
+                                  }
+                                }
+                              : undefined
+                          }
+                          className={`group px-4 py-3 flex items-center justify-between gap-3 hover:bg-surface-container-high/30 transition-colors ${
+                            canEditGoal ? "cursor-pointer" : ""
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className="w-8 font-mono tabular-nums text-text-muted text-[11px] shrink-0">
                               {minute}
                             </span>
                             {isCard ? (
                               <span
-                                className={`w-2.5 h-3.5 rounded-xs inline-block shrink-0 ${
+                                className={`w-2.5 h-3.5 rounded-[2px] inline-block shrink-0 ${
                                   cardColor === "red" ? "bg-rose-500" : "bg-amber-400"
                                 }`}
                               />
                             ) : isSub ? (
-                              <span className="material-symbols-outlined text-[15px] text-sky-400 shrink-0">swap_horiz</span>
+                              <span className="material-symbols-outlined text-[16px] text-text-muted shrink-0">swap_horiz</span>
                             ) : (
-                              <SportIcon sport="Football" className="text-text-muted text-[15px] shrink-0" />
+                              <SportIcon sport={match.sport_type || "Football"} className="text-text-secondary text-[15px] shrink-0" />
                             )}
                             <div className="min-w-0 truncate">
-                              <span className="font-sans font-medium text-text-primary">
+                              <span className="font-medium text-text-primary">
                                 {teamName}
                               </span>
                               {!isCard && !isSub && scorerName && (
-                                <span className="font-sans text-text-secondary ml-1.5">
+                                <span className="text-text-secondary ml-1.5">
                                   · {scorerName}
                                   {assistName ? ` (ast. ${assistName})` : ""}
                                 </span>
                               )}
+                              {canEditGoal && !scorerName && (
+                                <span className="text-text-muted/70 ml-1.5 group-hover:text-text-secondary transition-colors">
+                                  · {isPt ? "Atribuir marcador" : "Add scorer"}
+                                </span>
+                              )}
                               {isSub && (playerIn || playerOut) && (
-                                <span className="font-sans text-text-secondary ml-1.5">
+                                <span className="text-text-secondary ml-1.5">
                                   · {playerIn ? `↑ ${playerIn}` : ""}
                                   {playerOut ? ` ↓ ${playerOut}` : ""}
                                 </span>
                               )}
                             </div>
                           </div>
-                          {isCard ? (
+                          <div className="flex items-center gap-2 shrink-0">
+                            {canEditGoal && scorerName && (
+                              <span className="material-symbols-outlined text-[14px] text-text-muted opacity-0 group-hover:opacity-100 transition-opacity">
+                                edit
+                              </span>
+                            )}
                             <span
-                              className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border shrink-0 ${
-                                cardColor === "red"
-                                  ? "bg-rose-500/15 text-rose-300 border-rose-500/30"
-                                  : "bg-amber-500/15 text-amber-300 border-amber-500/30"
+                              className={`text-[11px] font-medium ${
+                                isCard
+                                  ? cardColor === "red"
+                                    ? "text-rose-400"
+                                    : "text-amber-300"
+                                  : "text-text-muted"
                               }`}
                             >
-                              {cardColor === "red" ? "RED CARD" : "YELLOW CARD"}
+                              {eventLabel}
                             </span>
-                          ) : isSub ? (
-                            <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30 shrink-0">
-                              SUB
-                            </span>
-                          ) : (
-                            <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-surface-container-high text-text-primary border border-outline-variant shrink-0">
-                              GOAL
-                            </span>
-                          )}
+                          </div>
                         </div>
                       );
                     })}
@@ -2034,14 +2122,128 @@ export default function MatchDetailClient({
                 </div>
               ) : (
                 <div className="p-4 rounded-xl bg-surface-container-high/20 border border-outline-variant text-center text-xs text-text-muted">
-                  No individual goal or card events recorded yet. Score tracking is live.
+                  {locale === "pt"
+                    ? "Ainda sem eventos registados. O marcador está em direto."
+                    : "No match events recorded yet. Score tracking is live."}
                 </div>
               )}
             </div>
           );
         })()}
+
           </div>
         )}
+
+        {/* TAB 2: TEAM LINEUPS */}
+        {activeDetailTab === "lineups" && isTeamRosterSport(match.sport_type) && (() => {
+          const homeRoster: RosterPlayer[] = Array.isArray(match.participants?.[0]?.players)
+            ? match.participants[0].players
+            : [];
+          const awayRoster: RosterPlayer[] = Array.isArray(match.participants?.[1]?.players)
+            ? match.participants[1].players
+            : [];
+          const isPt = locale === "pt";
+          const teams = [
+            {
+              name: formatTeamOrPlayerName(match.participants?.[0]?.name) || (isPt ? "Equipa 1" : "Team 1"),
+              players: homeRoster,
+            },
+            {
+              name: formatTeamOrPlayerName(match.participants?.[1]?.name) || (isPt ? "Equipa 2" : "Team 2"),
+              players: awayRoster,
+            },
+          ];
+
+          return (
+            <div className="bg-surface-container rounded-2xl p-5 border border-outline-variant space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="material-symbols-outlined text-text-muted text-[18px]">groups</span>
+                  <h3 className="font-semibold text-sm text-text-primary">
+                    {isPt ? "Plantéis" : "Team Lineups"}
+                  </h3>
+                </div>
+                {canManageOfficial && (
+                  <button
+                    type="button"
+                    onClick={() => setIsRosterModalOpen(true)}
+                    className="text-xs font-medium text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+                  >
+                    {homeRoster.length === 0 && awayRoster.length === 0
+                      ? isPt ? "Adicionar plantel" : "Add roster"
+                      : isPt ? "Editar" : "Edit"}
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {teams.map((team, idx) => {
+                  const { starters, subs, hasRoles } = splitRosterByRole(team.players);
+                  const renderRows = (list: RosterPlayer[]) => (
+                    <div className="divide-y divide-outline-variant border border-outline-variant rounded-lg overflow-hidden bg-surface-container/60">
+                      {list.map((p, pIdx) => (
+                        <div
+                          key={p.id || `${p.name}-${pIdx}`}
+                          className="flex items-center gap-3 px-3 py-2 text-xs"
+                        >
+                          <span className="w-7 font-mono tabular-nums text-[11px] text-text-muted shrink-0">
+                            {p.number !== undefined ? p.number : "–"}
+                          </span>
+                          <span className="text-text-primary truncate">{p.name}</span>
+                        </div>
+                      ))}
+                    </div>
+                  );
+
+                  return (
+                    <div
+                      key={idx}
+                      className="rounded-xl bg-surface-container-low/60 border border-outline-variant p-4 space-y-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-text-primary truncate">
+                          {team.name}
+                        </span>
+                        <span className="text-[11px] font-mono tabular-nums text-text-muted">
+                          {team.players.length}
+                        </span>
+                      </div>
+
+                      {team.players.length === 0 ? (
+                        <p className="text-xs text-text-muted py-2">
+                          {isPt ? "Sem jogadores adicionados" : "No players added"}
+                        </p>
+                      ) : hasRoles ? (
+                        <div className="space-y-3">
+                          {starters.length > 0 && (
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between text-[11px] text-text-muted">
+                                <span>{isPt ? "Titulares" : "Starters"}</span>
+                                <span className="font-mono tabular-nums">{starters.length}</span>
+                              </div>
+                              {renderRows(starters)}
+                            </div>
+                          )}
+                          {subs.length > 0 && (
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between text-[11px] text-text-muted">
+                                <span>{isPt ? "Suplentes" : "Substitutes"}</span>
+                                <span className="font-mono tabular-nums">{subs.length}</span>
+                              </div>
+                              {renderRows(subs)}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        renderRows(team.players)
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* TAB 2: MATCH RULES */}
         {activeDetailTab === "rules" && (
@@ -2088,12 +2290,24 @@ export default function MatchDetailClient({
                     {t("match.foulsPerQuarter", { count: rules?.fouls_bonus || 5 })}
                   </p>
                 </div>
+                {(match.sport_type === "Volleyball") && (
+                  <div className="bg-surface-container-high rounded-xl p-3.5 border border-outline-variant col-span-2">
+                    <p className="text-[11px] font-medium text-text-muted mb-1">
+                      {locale === "pt" ? "Substituições por equipa (por set)" : "Substitutions per team (per set)"}
+                    </p>
+                    <p className="font-semibold text-sm text-text-primary">
+                      {typeof rules?.max_substitutions === "number" && rules.max_substitutions > 0
+                        ? rules.max_substitutions
+                        : locale === "pt" ? "Ilimitadas" : "Unlimited"}
+                    </p>
+                  </div>
+                )}
                 <div className="bg-surface-container-high rounded-xl p-3.5 border border-outline-variant col-span-2">
                   <p className="text-[11px] font-medium text-text-muted mb-1">{t("match.venueCourt")}</p>
                   <p className="font-semibold text-sm text-text-primary">{match.court || "TBD"}</p>
                 </div>
               </div>
-            ) : match.sport_type === "Football" ? (
+            ) : isGoalBasedSport(match.sport_type) ? (
               <div className="grid grid-cols-2 gap-3">
                 <div className="bg-surface-container-high rounded-xl p-3.5 border border-outline-variant">
                   <p className="text-[11px] font-medium text-text-muted mb-1">{t("common.format")}</p>
@@ -2135,6 +2349,16 @@ export default function MatchDetailClient({
                   </p>
                 </div>
                 <div className="bg-surface-container-high rounded-xl p-3.5 border border-outline-variant col-span-2">
+                  <p className="text-[11px] font-medium text-text-muted mb-1">
+                    {locale === "pt" ? "Substituições por equipa" : "Substitutions per team"}
+                  </p>
+                  <p className="font-semibold text-sm text-text-primary">
+                    {typeof rules?.max_substitutions === "number" && rules.max_substitutions > 0
+                      ? rules.max_substitutions
+                      : locale === "pt" ? "Ilimitadas" : "Unlimited"}
+                  </p>
+                </div>
+                <div className="bg-surface-container-high rounded-xl p-3.5 border border-outline-variant col-span-2">
                   <p className="text-[11px] font-medium text-text-muted mb-1">{t("match.venueStadium")}</p>
                   <p className="font-semibold text-sm text-text-primary">{match.court || "TBD"}</p>
                 </div>
@@ -2159,6 +2383,18 @@ export default function MatchDetailClient({
                     <p className="font-semibold text-sm text-text-primary flex items-center gap-1.5">
                       <span className="material-symbols-outlined text-text-muted text-[16px]">stars</span>
                       {rules?.no_ad ? t("match.goldenPoint") : t("match.standardAd")}
+                    </p>
+                  </div>
+                )}
+                {(match.sport_type === "Volleyball") && (
+                  <div className="bg-surface-container-high rounded-xl p-3.5 border border-outline-variant col-span-2">
+                    <p className="text-[11px] font-medium text-text-muted mb-1">
+                      {locale === "pt" ? "Substituições por equipa (por set)" : "Substitutions per team (per set)"}
+                    </p>
+                    <p className="font-semibold text-sm text-text-primary">
+                      {typeof rules?.max_substitutions === "number" && rules.max_substitutions > 0
+                        ? rules.max_substitutions
+                        : locale === "pt" ? "Ilimitadas" : "Unlimited"}
                     </p>
                   </div>
                 )}
@@ -2404,6 +2640,35 @@ export default function MatchDetailClient({
             );
             return { ...prev, participants: nextParticipants };
           });
+        }}
+      />
+
+      <EventAttributionModal
+        isOpen={Boolean(editingGoalEvent)}
+        onClose={() => setEditingGoalEvent(null)}
+        matchId={matchIdStr}
+        sportType={match?.sport_type}
+        event={editingGoalEvent}
+        teamName={
+          editingGoalEvent
+            ? formatTeamOrPlayerName(
+                match?.participants?.[editingGoalEvent.side === "home" ? 0 : 1]?.name
+              ) || (editingGoalEvent.side === "home" ? "Team 1" : "Team 2")
+            : ""
+        }
+        players={
+          editingGoalEvent
+            ? ((match?.participants?.[editingGoalEvent.side === "home" ? 0 : 1]?.players as RosterPlayer[]) || [])
+            : []
+        }
+        onSaved={(eventId, attribution) => {
+          setMatchEvents((prev) =>
+            prev.map((ev) =>
+              ev.id === eventId
+                ? { ...ev, event_data: { ...(ev.event_data || {}), ...attribution } }
+                : ev
+            )
+          );
         }}
       />
 

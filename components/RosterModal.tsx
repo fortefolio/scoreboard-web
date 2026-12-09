@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/AuthProvider";
 import { useTranslation } from "@/lib/i18n";
 import {
   formatRosterPlayerLabel,
   parseBulkRosterText,
+  serializeRosterPlayers,
   type RosterPlayer,
 } from "@/lib/rosters/roster";
 
@@ -34,18 +35,37 @@ export default function RosterModal({
   const [activeTeam, setActiveTeam] = useState<0 | 1>(0);
   const [bulkText, setBulkText] = useState("");
   const [saving, setSaving] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
     const list = initialRosters[activeTeam] || [];
-    setBulkText(
-      list.map((p) => (p.number !== undefined ? `${p.number} ${p.name}` : p.name)).join("\n")
-    );
+    setBulkText(serializeRosterPlayers(list));
   }, [isOpen, activeTeam, initialRosters]);
 
   if (!isOpen) return null;
 
   const previewPlayers = parseBulkRosterText(bulkText);
+
+  const handleFileImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.size > 100 * 1024) {
+      toast.error(
+        isPt
+          ? "Ficheiro demasiado grande (máx. 100 KB)."
+          : "File too large (max 100 KB)."
+      );
+      return;
+    }
+    try {
+      const content = await file.text();
+      setBulkText(content.replace(/^\uFEFF/, ""));
+    } catch {
+      toast.error(isPt ? "Não foi possível ler o ficheiro." : "Could not read file.");
+    }
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -98,8 +118,8 @@ export default function RosterModal({
         </h2>
         <p className="text-xs text-text-muted mt-1 mb-4">
           {isPt
-            ? "Cole um jogador por linha (ex: 10 João Silva). Não inclua emails ou telefones."
-            : "Paste one player per line (e.g. 10 João Silva). Do not include emails or phone numbers."}
+            ? "Cole uma lista, tabela Excel/Sheets ou importe .csv/.txt (ex: 10 João Silva). Não inclua emails ou telefones."
+            : "Paste a list, Excel/Sheets columns, or import .csv/.txt (e.g. 10 João Silva). Do not include emails or phone numbers."}
         </p>
 
         {/* Team Switcher */}
@@ -134,18 +154,60 @@ export default function RosterModal({
               ? `${previewPlayers.length} / 30 jogadores detetados`
               : `${previewPlayers.length} / 30 players parsed`}
           </span>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv,.txt,text/csv,text/plain"
+            onChange={handleFileImport}
+            className="hidden"
+            aria-label={isPt ? "Importar CSV ou TXT" : "Import CSV or TXT"}
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-text-secondary hover:text-text-primary border border-outline-variant text-[11px] font-medium transition-colors cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[14px]">upload_file</span>
+            {isPt ? "Importar .csv / .txt" : "Import .csv / .txt"}
+          </button>
         </div>
 
         {previewPlayers.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto mb-4 p-2 rounded-xl bg-surface-container-low border border-outline-variant">
-            {previewPlayers.map((p) => (
-              <span
-                key={p.id}
-                className="text-[11px] px-2 py-0.5 rounded-md bg-surface-container-high border border-outline-variant text-text-secondary"
-              >
-                {formatRosterPlayerLabel(p)}
-              </span>
-            ))}
+          <div className="max-h-36 overflow-y-auto mb-4 rounded-xl bg-surface-container-low border border-outline-variant divide-y divide-outline-variant">
+            {previewPlayers.map((p, idx) => {
+              const isSub = p.role === "sub";
+              return (
+                <div
+                  key={p.id}
+                  className="flex items-center justify-between gap-2 px-3 py-1.5 text-xs"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-6 font-mono tabular-nums text-[11px] text-text-muted shrink-0">
+                      {p.number !== undefined ? `#${p.number}` : "–"}
+                    </span>
+                    <span className="text-text-primary truncate">{p.name}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const updated = previewPlayers.map((item, i) =>
+                        i === idx
+                          ? { ...item, role: (isSub ? "starter" : "sub") as "starter" | "sub" }
+                          : item
+                      );
+                      setBulkText(serializeRosterPlayers(updated));
+                    }}
+                    className={`px-2 py-0.5 rounded text-[11px] font-medium border transition-colors cursor-pointer shrink-0 ${
+                      isSub
+                        ? "bg-surface-container-high border-outline-variant text-text-muted"
+                        : "bg-surface-container border-outline text-text-primary"
+                    }`}
+                  >
+                    {isSub ? (isPt ? "Suplente" : "Sub") : (isPt ? "Titular" : "Starter")}
+                  </button>
+                </div>
+              );
+            })}
           </div>
         )}
 

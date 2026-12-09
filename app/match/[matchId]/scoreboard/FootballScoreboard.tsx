@@ -79,6 +79,9 @@ export default function FootballScoreboard({
   ]);
   const [pendingAttribution, setPendingAttribution] = useState<PendingAttribution | null>(null);
   const [isSubModalOpen, setIsSubModalOpen] = useState(false);
+  const [substitutionsUsed, setSubstitutionsUsed] = useState<{ home: number; away: number }>(
+    matchData?.scores?.football?.substitutions_used || { home: 0, away: 0 }
+  );
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const clockBaseElapsedRef = useRef<number>(
@@ -880,10 +883,18 @@ export default function FootballScoreboard({
         onClose={() => setIsSubModalOpen(false)}
         teamNames={[teamHome, teamAway]}
         rosters={rosters}
+        maxSubstitutions={
+          matchData?.settings?.max_substitutions ??
+          matchData?.tournaments?.settings?.default?.max_substitutions ??
+          null
+        }
+        substitutionsUsed={substitutionsUsed}
         onSubmit={(side, playerOut, playerIn) => {
           const minute = Math.floor(elapsedSeconds / 60) + 1;
+          const nextSubs = { ...substitutionsUsed, [side]: substitutionsUsed[side] + 1 };
+          setSubstitutionsUsed(nextSubs);
           void persistFootballState(
-            {},
+            { substitutions_used: nextSubs },
             {
               type: "substitution",
               side,

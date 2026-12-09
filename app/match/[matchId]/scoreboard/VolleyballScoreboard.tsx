@@ -15,6 +15,8 @@ import { recordMatchEventAtomic } from "@/lib/scoring/atomicScoring";
 import ConfirmationModal from "@/components/ConfirmationModal";
 import { useTranslation, getSportTranslation } from "@/lib/i18n";
 import { getDefaultTournamentRules } from "@/lib/sports";
+import { SubstitutionModal } from "@/components/scoreboard/ScoreAttributionBar";
+import type { RosterPlayer, SetSubstitutionEntry } from "@/lib/rosters/roster";
 
 export default function VolleyballScoreboard({ 
   matchData, 
@@ -41,6 +43,14 @@ export default function VolleyballScoreboard({
   const [timeouts, setTimeouts] = useState({ home: 2, away: 2 });
   const [isTossing, setIsTossing] = useState(false);
   const [isFinalizeModalOpen, setIsFinalizeModalOpen] = useState(false);
+  const [isSubModalOpen, setIsSubModalOpen] = useState(false);
+  const [rosters] = useState<[RosterPlayer[], RosterPlayer[]]>([
+    (matchData?.participants?.[0]?.players as RosterPlayer[]) || [],
+    (matchData?.participants?.[1]?.players as RosterPlayer[]) || [],
+  ]);
+  const [setSubsHistory, setSetSubsHistory] = useState<
+    Record<number, { home: SetSubstitutionEntry[]; away: SetSubstitutionEntry[] }>
+  >(matchData?.scores?.volleyball?.set_subs || {});
 
   const teamHome = matchData?.participants?.[0]?.name || "Equipa A";
   const teamAway = matchData?.participants?.[1]?.name || "Equipa B";
@@ -350,31 +360,44 @@ export default function VolleyballScoreboard({
         teamHome={teamHome}
         teamAway={teamAway}
         rightSlot={
-          <div className="flex items-center gap-1 bg-surface-container-high p-1 rounded-lg border border-outline-variant">
-            {Array.from({ length: defaultMaxSets }).map((_, idx) => {
-              const setNum = idx + 1;
-              const isCurrent = setNum === currentSetNum;
-              const isCompleted = setNum < currentSetNum;
-              return (
-                <span
-                  key={setNum}
-                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                    isCurrent
-                      ? "bg-surface-container text-text-primary shadow-sm border border-outline-variant"
-                      : isCompleted
-                      ? "text-text-secondary"
-                      : "text-text-muted/50"
-                  }`}
-                >
-                  Set {setNum}
-                  {isCompleted && setHistory[idx] && (
-                    <span className="ml-1.5 font-digital text-xs text-text-muted">
-                      {setHistory[idx].home}-{setHistory[idx].away}
-                    </span>
-                  )}
-                </span>
-              );
-            })}
+          <div className="flex items-center gap-2">
+            {canEdit && !isBeachVolleyball && (
+              <button
+                type="button"
+                onClick={() => setIsSubModalOpen(true)}
+                className="px-2.5 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-text-secondary hover:text-text-primary border border-outline-variant text-xs font-medium flex items-center gap-1 cursor-pointer"
+                title={locale === "pt" ? "Substituição" : "Substitution"}
+              >
+                <span className="material-symbols-outlined text-[15px]">swap_horiz</span>
+                <span>Sub</span>
+              </button>
+            )}
+            <div className="flex items-center gap-1 bg-surface-container-high p-1 rounded-lg border border-outline-variant">
+              {Array.from({ length: defaultMaxSets }).map((_, idx) => {
+                const setNum = idx + 1;
+                const isCurrent = setNum === currentSetNum;
+                const isCompleted = setNum < currentSetNum;
+                return (
+                  <span
+                    key={setNum}
+                    className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                      isCurrent
+                        ? "bg-surface-container text-text-primary shadow-sm border border-outline-variant"
+                        : isCompleted
+                        ? "text-text-secondary"
+                        : "text-text-muted/50"
+                    }`}
+                  >
+                    Set {setNum}
+                    {isCompleted && setHistory[idx] && (
+                      <span className="ml-1.5 font-digital text-xs text-text-muted">
+                        {setHistory[idx].home}-{setHistory[idx].away}
+                      </span>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
           </div>
         }
       />
@@ -533,6 +556,55 @@ export default function VolleyballScoreboard({
         cancelText={t("common.cancel")}
         isDanger
       />
+
+      {!isBeachVolleyball && (
+        <SubstitutionModal
+          isOpen={isSubModalOpen}
+          onClose={() => setIsSubModalOpen(false)}
+          teamNames={[teamHome, teamAway]}
+          rosters={rosters}
+          maxSubstitutions={
+            rules && "max_substitutions" in rules
+              ? rules.max_substitutions
+              : matchData?.settings && "max_substitutions" in matchData.settings
+              ? matchData.settings.max_substitutions
+              : 6
+          }
+          substitutionsUsed={{
+            home: setSubsHistory[currentSetNum]?.home?.length || 0,
+            away: setSubsHistory[currentSetNum]?.away?.length || 0,
+          }}
+          volleyballSetSubs={
+            setSubsHistory[currentSetNum] || { home: [], away: [] }
+          }
+          onSubmit={(side, playerOut, playerIn) => {
+            const currentSetEntry = setSubsHistory[currentSetNum] || { home: [], away: [] };
+            const nextSetEntry = {
+              ...currentSetEntry,
+              [side]: [...currentSetEntry[side], { player_out: playerOut, player_in: playerIn }],
+            };
+            const nextHistory = { ...setSubsHistory, [currentSetNum]: nextSetEntry };
+            setSetSubsHistory(nextHistory);
+            void recordMatchEventAtomic(supabase, {
+              matchId: matchData.id,
+              newScores: {
+                ...matchData.scores,
+                volleyball: {
+                  ...(matchData.scores?.volleyball || {}),
+                  set_subs: nextHistory,
+                },
+              },
+              eventData: {
+                type: "substitution",
+                side,
+                set: currentSetNum,
+                player_out: playerOut,
+                player_in: playerIn,
+              },
+            });
+          }}
+        />
+      )}
     </div>
   );
 }

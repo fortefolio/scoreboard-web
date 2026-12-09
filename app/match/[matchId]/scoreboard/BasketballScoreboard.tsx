@@ -63,6 +63,9 @@ export default function BasketballScoreboard({
   ]);
   const [pendingAttribution, setPendingAttribution] = useState<PendingAttribution | null>(null);
   const [isSubModalOpen, setIsSubModalOpen] = useState(false);
+  const [substitutionsUsed, setSubstitutionsUsed] = useState<{ home: number; away: number }>(
+    matchData?.scores?.basketball?.substitutions_used || { home: 0, away: 0 }
+  );
 
   const clockTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -671,7 +674,11 @@ export default function BasketballScoreboard({
         onClose={() => setIsSubModalOpen(false)}
         teamNames={[teamHome, teamAway]}
         rosters={rosters}
+        maxSubstitutions={rules?.max_substitutions ?? matchData?.settings?.max_substitutions ?? null}
+        substitutionsUsed={substitutionsUsed}
         onSubmit={(side, playerOut, playerIn) => {
+          const nextSubs = { ...substitutionsUsed, [side]: substitutionsUsed[side] + 1 };
+          setSubstitutionsUsed(nextSubs);
           void recordMatchEventAtomic(supabase, {
             matchId: matchData.id,
             newScores: {
@@ -684,6 +691,7 @@ export default function BasketballScoreboard({
                 timeouts,
                 quarter_seconds: quarterSeconds,
                 is_clock_running: isClockRunning,
+                substitutions_used: nextSubs,
               },
             },
             eventData: {

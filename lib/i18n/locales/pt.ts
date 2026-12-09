@@ -212,7 +212,7 @@ export const pt: Translations = {
     deleteMatch: "Eliminar Jogo",
     deleteMatchConfirm: "Tens a certeza de que pretendes eliminar este jogo permanentemente? Todas as pontuações registadas, histórico de sets e eventos serão removidos.",
     lockedTournamentMatch: "Jogos pertencentes a um torneio não podem ser eliminados individualmente",
-    scoreProgress: "Evolução do Marcador",
+    scoreProgress: "Progresso do Jogo",
     matchRules: "Regras do Jogo",
     matchOfficial: "Equipa de Arbitragem",
     quarterBreakdown: "Evolução por Quarto e Pontos",

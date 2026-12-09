@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation, getSportTranslation } from "@/lib/i18n";
 import type { FootballTieBreaker } from "@/lib/scoring/footballClock";
 import { getDefaultTournamentRules, isGoalBasedSport, isRacketGameSport } from "@/lib/sports";
+import { getDefaultMaxSubstitutions } from "@/lib/rosters/roster";
 
 interface RuleModalProps {
   roundNum: number;
@@ -31,6 +32,8 @@ export default function RuleModal({
   const sportDefaults = getDefaultTournamentRules(sportType || "Volleyball");
   const isBasketball = sportType === "Basketball";
   const isFootball = isGoalBasedSport(sportType);
+  const isStrictFootball = sportType === "Football";
+  const isVolleyball = sportType === "Volleyball";
   const isTennis = sportType === "Tennis";
   const isPadel = sportType === "Padel";
   const isRacketSport = isRacketGameSport(sportType);
@@ -59,6 +62,11 @@ export default function RuleModal({
   const [extraTimeMinutes, setExtraTimeMinutes] = useState(
     initialRules?.extra_time_minutes || 15
   );
+  const [maxSubstitutions, setMaxSubstitutions] = useState<number | null>(
+    initialRules && "max_substitutions" in initialRules
+      ? (initialRules.max_substitutions ?? null)
+      : getDefaultMaxSubstitutions(sportType)
+  );
 
   if (!isOpen) return null;
 
@@ -75,6 +83,7 @@ export default function RuleModal({
         shot_clock_seconds: shotClockSeconds,
         overtime_minutes: overtimeMinutes,
         fouls_bonus: foulsBonus,
+        max_substitutions: null,
       };
       onSave(savedRules, trimmedCourt);
     } else if (isFootball) {
@@ -84,10 +93,23 @@ export default function RuleModal({
         half_minutes: halfMinutes,
         tie_breaker: tieBreaker,
         extra_time_minutes: extraTimeMinutes,
+        max_substitutions: isStrictFootball ? maxSubstitutions : null,
       };
       onSave(savedRules, trimmedCourt);
     } else if (isPadel) {
       onSave(sets, 6, cap === "" ? null : cap, trimmedCourt, noAd, canEditEventName ? trimmedEventName : undefined);
+    } else if (isVolleyball) {
+      onSave(
+        {
+          ...initialRules,
+          ...(canEditEventName ? { event_name: trimmedEventName } : {}),
+          max_sets: sets,
+          points_per_set: points,
+          point_cap: cap === "" ? null : cap,
+          max_substitutions: maxSubstitutions,
+        },
+        trimmedCourt
+      );
     } else {
       onSave(sets, points, cap === "" ? null : cap, trimmedCourt, undefined, canEditEventName ? trimmedEventName : undefined);
     }
@@ -266,6 +288,37 @@ export default function RuleModal({
             </>
           )}
 
+          {isStrictFootball && (
+            <div className="p-3.5 bg-surface-container-high rounded-xl border border-outline-variant">
+              <label className="block text-[11px] font-medium text-text-muted mb-2">
+                {isPt ? "Substituições por equipa" : "Substitutions per team"}
+              </label>
+              <div className="grid grid-cols-4 gap-2">
+                {(
+                  [
+                    { value: null, label: isPt ? "Ilimitadas" : "Unlimited" },
+                    { value: 3, label: "3" },
+                    { value: 5, label: "5" },
+                    { value: 6, label: "6" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={String(opt.value)}
+                    type="button"
+                    onClick={() => setMaxSubstitutions(opt.value)}
+                    className={`py-2 px-2 rounded-lg text-xs font-medium transition-colors text-center cursor-pointer ${
+                      maxSubstitutions === opt.value
+                        ? "bg-surface-container text-text-primary border border-outline-variant shadow-sm"
+                        : "text-text-muted hover:text-text-primary border border-transparent"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Volleyball & Tennis Rules */}
           {!isBasketball && !isFootball && (
             <>
@@ -331,6 +384,36 @@ export default function RuleModal({
                       onChange={(e) => setCap(e.target.value === "" ? "" : parseInt(e.target.value))}
                     />
                   </div>
+
+                  {isVolleyball && (
+                    <div className="p-3.5 bg-surface-container-high rounded-xl border border-outline-variant">
+                      <label className="block text-[11px] font-medium text-text-muted mb-2">
+                        {isPt ? "Substituições por equipa (por set)" : "Substitutions per team (per set)"}
+                      </label>
+                      <div className="grid grid-cols-3 gap-2">
+                        {(
+                          [
+                            { value: null, label: isPt ? "Ilimitadas" : "Unlimited" },
+                            { value: 6, label: "6" },
+                            { value: 12, label: "12" },
+                          ] as const
+                        ).map((opt) => (
+                          <button
+                            key={String(opt.value)}
+                            type="button"
+                            onClick={() => setMaxSubstitutions(opt.value)}
+                            className={`py-2 px-2 rounded-lg text-xs font-medium transition-colors text-center cursor-pointer ${
+                              maxSubstitutions === opt.value
+                                ? "bg-surface-container text-text-primary border border-outline-variant shadow-sm"
+                                : "text-text-muted hover:text-text-primary border border-transparent"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </>
               )}
             </>
