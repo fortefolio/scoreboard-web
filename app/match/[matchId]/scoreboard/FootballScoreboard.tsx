@@ -21,6 +21,12 @@ import {
 } from "@/lib/scoring/footballClock";
 import { getMatchEventName } from "@/lib/utils/matchEventName";
 import { useTranslation, getSportTranslation } from "@/lib/i18n";
+import {
+  ScoreAttributionBar,
+  SubstitutionModal,
+  type PendingAttribution,
+} from "@/components/scoreboard/ScoreAttributionBar";
+import type { RosterPlayer } from "@/lib/rosters/roster";
 
 function normalizeFootballPeriod(raw: unknown): string {
   const s = raw != null ? String(raw).trim() : "";
@@ -67,6 +73,12 @@ export default function FootballScoreboard({
   const [redCards, setRedCards] = useState({ home: 0, away: 0 });
   const [corners, setCorners] = useState({ home: 0, away: 0 });
   const [fouls, setFouls] = useState({ home: 0, away: 0 });
+  const [rosters, setRosters] = useState<[RosterPlayer[], RosterPlayer[]]>([
+    (matchData?.participants?.[0]?.players as RosterPlayer[]) || [],
+    (matchData?.participants?.[1]?.players as RosterPlayer[]) || [],
+  ]);
+  const [pendingAttribution, setPendingAttribution] = useState<PendingAttribution | null>(null);
+  const [isSubModalOpen, setIsSubModalOpen] = useState(false);
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const clockBaseElapsedRef = useRef<number>(
@@ -204,7 +216,11 @@ export default function FootballScoreboard({
 
   const formatTime = formatFootballClock;
 
-  const persistFootballState = async (updates: any, eventData?: Record<string, any>) => {
+  const persistFootballState = async (
+    updates: any,
+    eventData?: Record<string, any>,
+    idempotencyKey?: string
+  ) => {
     const newGoals = updates.goals || goals;
     const newPeriod = updates.period || period;
     const newElapsed = typeof updates.elapsedSeconds === "number" ? updates.elapsedSeconds : elapsedSeconds;
@@ -252,6 +268,7 @@ export default function FootballScoreboard({
         matchId: matchData.id,
         newScores,
         eventData,
+        ...(idempotencyKey ? { idempotencyKey } : {}),
       });
       if (error) {
         toast.error(error.message || "Failed to save match event");
@@ -286,8 +303,16 @@ export default function FootballScoreboard({
         period,
         minute: Math.floor(elapsedSeconds / 60) + 1,
       };
+      const eventKey = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : undefined;
       toast.success(`GOLO! ${side === "home" ? teamHome : teamAway}`);
-      await persistFootballState({ goals: newGoals }, eventData);
+      if (eventKey) {
+        setPendingAttribution({
+          idempotencyKey: eventKey,
+          side,
+          label: `GOLO! ${side === "home" ? teamHome : teamAway}`,
+        });
+      }
+      await persistFootballState({ goals: newGoals }, eventData, eventKey);
     } else if (goals[side] > 0) {
       const eventData = {
         type: "correct_goal",
@@ -670,6 +695,27 @@ export default function FootballScoreboard({
         }
       />
 
+      {/* Non-blocking Goal Scorer / Assist Bar */}
+      {canEdit && (
+        <ScoreAttributionBar
+          matchId={matchData.id}
+          sportType={matchData?.sport_type || "Football"}
+          pending={pendingAttribution}
+          players={pendingAttribution ? rosters[pendingAttribution.side === "home" ? 0 : 1] : []}
+          onDismiss={() => setPendingAttribution(null)}
+          onPlayerAdded={(side, player) => {
+            const teamIdx = side === "home" ? 0 : 1;
+            const nextList = [...rosters[teamIdx], player].slice(0, 30);
+            setRosters((prev) => (teamIdx === 0 ? [nextList, prev[1]] : [prev[0], nextList]));
+            activeSupabase.rpc("update_match_rosters", {
+              p_match_id: matchData.id,
+              p_team_index: teamIdx,
+              p_players: nextList,
+            });
+          }}
+        />
+      )}
+
       {/* Main Scoreboard Display (3 Columns) */}
       <ScoreboardMainCard
         compactHeader={{
@@ -751,6 +797,16 @@ export default function FootballScoreboard({
                 >
                   <span className="material-symbols-outlined text-[15px]">restart_alt</span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsSubModalOpen(true)}
+                  className="h-8 px-2.5 bg-surface-container-high hover:bg-surface-container-highest text-text-secondary hover:text-text-primary rounded-lg border border-outline-variant transition-colors cursor-pointer flex items-center gap-1 text-xs font-medium"
+                  title={locale === "pt" ? "Registar Substituição" : "Log Substitution"}
+                >
+                  <span className="material-symbols-outlined text-[15px]">swap_horiz</span>
+                  <span>Sub</span>
+                </button>
               </div>
             )}
           </div>
@@ -817,6 +873,27 @@ export default function FootballScoreboard({
         confirmText={translations.scoreboard.endMatch}
         cancelText={t("common.cancel")}
         isDanger
+      />
+
+      <SubstitutionModal
+        isOpen={isSubModalOpen}
+        onClose={() => setIsSubModalOpen(false)}
+        teamNames={[teamHome, teamAway]}
+        rosters={rosters}
+        onSubmit={(side, playerOut, playerIn) => {
+          const minute = Math.floor(elapsedSeconds / 60) + 1;
+          void persistFootballState(
+            {},
+            {
+              type: "substitution",
+              side,
+              period,
+              minute,
+              player_out: playerOut,
+              player_in: playerIn,
+            }
+          );
+        }}
       />
     </div>
   );

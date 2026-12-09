@@ -15,7 +15,7 @@ import {
   formatFootballClock,
   getFootballHalfCapSeconds,
 } from "@/lib/scoring/footballClock";
-import { formatTeamOrPlayerName } from "@/lib/utils/formatName";
+import { formatTeamOrPlayerName, formatVersusTitle } from "@/lib/utils/formatName";
 import { getMatchEventName } from "@/lib/utils/matchEventName";
 import { SportFavoriteButton } from "@/components/FollowButton";
 import { useTranslation, getSportTranslation } from "@/lib/i18n";
@@ -24,6 +24,8 @@ import StreamOverlayModal from "@/components/match/StreamOverlayModal";
 import UpgradeModal from "@/components/subscription/UpgradeModal";
 import ShareQrModal from "@/components/ShareQrModal";
 import ReportModal from "@/components/ReportModal";
+import RosterModal from "@/components/RosterModal";
+import { isTeamRosterSport, type RosterPlayer } from "@/lib/rosters/roster";
 import { isGoalBasedSport } from "@/lib/sports";
 
 const getStatusTranslation = (status: string, t: (key: string, p?: any) => string) => {
@@ -215,7 +217,7 @@ export default function MatchDetailClient({
   );
 
   useEffect(() => {
-    if (match?.sport_type !== "Football") return;
+    if (!isGoalBasedSport(match?.sport_type)) return;
     const fb = match?.scores?.football;
     const effectivePeriod = match?.status === "completed" ? "Fim do Jogo" : fb?.period;
     const wentToExtraTime = Boolean(fb?.went_to_extra_time || fb?.period === "Prolongamento");
@@ -269,6 +271,7 @@ export default function MatchDetailClient({
   const [isStreamModalOpen, setIsStreamModalOpen] = useState(false);
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+  const [isRosterModalOpen, setIsRosterModalOpen] = useState(false);
   const [isWalkoverModalOpen, setIsWalkoverModalOpen] = useState(false);
   const [walkoverWinnerIdx, setWalkoverWinnerIdx] = useState<0 | 1>(0);
   const [submittingWalkover, setSubmittingWalkover] = useState(false);
@@ -759,16 +762,6 @@ export default function MatchDetailClient({
                 size="sm"
               />
 
-              <button
-                type="button"
-                onClick={() => setIsQrModalOpen(true)}
-                aria-label="Show QR code"
-                title="QR Code"
-                className="w-8 h-8 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-text-secondary hover:text-text-primary border border-outline-variant transition-colors flex items-center justify-center cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[18px]">qr_code_2</span>
-              </button>
-
               <div className="relative shrink-0" ref={menuRef}>
                 <button
                   onClick={() => setIsMenuOpen((prev) => !prev)}
@@ -785,7 +778,7 @@ export default function MatchDetailClient({
                   <button
                     onClick={() => {
                       setIsMenuOpen(false);
-                      handleShare();
+                      setIsQrModalOpen(true);
                     }}
                     className="w-full px-3.5 py-2 text-left text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface-container flex items-center gap-2 transition-colors cursor-pointer"
                   >
@@ -819,6 +812,19 @@ export default function MatchDetailClient({
                     <span className="material-symbols-outlined text-[16px] text-text-muted">flag</span>
                     {locale === "pt" ? "Denunciar" : "Report"}
                   </button>
+
+                  {canManageOfficial && isTeamRosterSport(match?.sport_type) && (
+                    <button
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        setIsRosterModalOpen(true);
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface-container flex items-center gap-2 transition-colors cursor-pointer border-t border-outline-variant"
+                    >
+                      <span className="material-symbols-outlined text-[16px] text-text-muted">groups</span>
+                      {locale === "pt" ? "Plantéis das Equipas" : "Team Rosters"}
+                    </button>
+                  )}
 
                   {canManageOfficial && !isCompleted && match.status !== "cancelled" && (
                     <button
@@ -1890,7 +1896,7 @@ export default function MatchDetailClient({
         })()}
 
         {/* FOOTBALL MATCH EVENTS & BREAKDOWN */}
-        {match.sport_type === "Football" && (() => {
+        {isGoalBasedSport(match.sport_type) && (() => {
           const footballGoals: any[] = [];
           const footballTimeline: any[] = [];
           for (const e of matchEvents || []) {
@@ -1898,7 +1904,7 @@ export default function MatchDetailClient({
             if (tType === "goal") {
               footballGoals.push(e);
               footballTimeline.push(e);
-            } else if (tType === "card") {
+            } else if (tType === "card" || tType === "substitution") {
               footballTimeline.push(e);
             } else if (tType === "correct_goal" || tType === "goal_reverted") {
               const revertSide = e.event_data?.side || "home";
@@ -1956,34 +1962,55 @@ export default function MatchDetailClient({
                       const side = ev.event_data?.side || "home";
                       const isHome = side === "home";
                       const isCard = ev.event_data?.type === "card";
+                      const isSub = ev.event_data?.type === "substitution";
                       const cardColor = ev.event_data?.card === "red" ? "red" : "yellow";
                       const minute = ev.event_data?.minute ? `${ev.event_data.minute}'` : `#${evIdx + 1}`;
                       const teamName = formatTeamOrPlayerName(
                         match.participants?.[isHome ? 0 : 1]?.name
                       ) || (isHome ? "Team 1" : "Team 2");
+                      const scorerName = ev.event_data?.scorer_name;
+                      const assistName = ev.event_data?.assist_name;
+                      const playerOut = ev.event_data?.player_out;
+                      const playerIn = ev.event_data?.player_in;
 
                       return (
-                        <div key={ev.id || evIdx} className="px-3.5 py-2.5 flex items-center justify-between hover:bg-surface-container-high/30 transition-colors">
-                          <div className="flex items-center gap-2">
-                            <span className="px-1.5 py-0.5 rounded bg-surface-container font-mono text-text-secondary text-[11px] border border-outline-variant">
+                        <div key={ev.id || evIdx} className="px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-surface-container-high/30 transition-colors">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="px-1.5 py-0.5 rounded bg-surface-container font-mono text-text-secondary text-[11px] border border-outline-variant shrink-0">
                               {minute}
                             </span>
                             {isCard ? (
                               <span
-                                className={`w-2.5 h-3.5 rounded-xs inline-block ${
+                                className={`w-2.5 h-3.5 rounded-xs inline-block shrink-0 ${
                                   cardColor === "red" ? "bg-rose-500" : "bg-amber-400"
                                 }`}
                               />
+                            ) : isSub ? (
+                              <span className="material-symbols-outlined text-[15px] text-sky-400 shrink-0">swap_horiz</span>
                             ) : (
-                              <SportIcon sport="Football" className="text-text-muted text-[15px]" />
+                              <SportIcon sport="Football" className="text-text-muted text-[15px] shrink-0" />
                             )}
-                            <span className="font-sans font-medium text-text-primary">
-                              {teamName}
-                            </span>
+                            <div className="min-w-0 truncate">
+                              <span className="font-sans font-medium text-text-primary">
+                                {teamName}
+                              </span>
+                              {!isCard && !isSub && scorerName && (
+                                <span className="font-sans text-text-secondary ml-1.5">
+                                  · {scorerName}
+                                  {assistName ? ` (ast. ${assistName})` : ""}
+                                </span>
+                              )}
+                              {isSub && (playerIn || playerOut) && (
+                                <span className="font-sans text-text-secondary ml-1.5">
+                                  · {playerIn ? `↑ ${playerIn}` : ""}
+                                  {playerOut ? ` ↓ ${playerOut}` : ""}
+                                </span>
+                              )}
+                            </div>
                           </div>
                           {isCard ? (
                             <span
-                              className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border ${
+                              className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border shrink-0 ${
                                 cardColor === "red"
                                   ? "bg-rose-500/15 text-rose-300 border-rose-500/30"
                                   : "bg-amber-500/15 text-amber-300 border-amber-500/30"
@@ -1991,8 +2018,12 @@ export default function MatchDetailClient({
                             >
                               {cardColor === "red" ? "RED CARD" : "YELLOW CARD"}
                             </span>
+                          ) : isSub ? (
+                            <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30 shrink-0">
+                              SUB
+                            </span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-surface-container-high text-text-primary border border-outline-variant">
+                            <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-surface-container-high text-text-primary border border-outline-variant shrink-0">
                               GOAL
                             </span>
                           )}
@@ -2339,7 +2370,9 @@ export default function MatchDetailClient({
         isOpen={isQrModalOpen}
         onClose={() => setIsQrModalOpen(false)}
         url={typeof window !== "undefined" ? window.location.href : `https://skorbrd.com/match/${matchIdStr}`}
-        title={`${match?.participants?.[0]?.name || "Team 1"} vs ${match?.participants?.[1]?.name || "Team 2"}`}
+        title={formatVersusTitle(
+          `${match?.participants?.[0]?.name || "Team 1"} vs ${match?.participants?.[1]?.name || "Team 2"}`
+        )}
         onNativeShare={handleShare}
       />
 
@@ -2349,6 +2382,29 @@ export default function MatchDetailClient({
         entityType="match"
         entityId={matchIdStr}
         entityLabel={`${match?.participants?.[0]?.name || "Team 1"} vs ${match?.participants?.[1]?.name || "Team 2"}`}
+      />
+
+      <RosterModal
+        isOpen={isRosterModalOpen}
+        onClose={() => setIsRosterModalOpen(false)}
+        matchId={matchIdStr}
+        teamNames={[
+          match?.participants?.[0]?.name || "Team 1",
+          match?.participants?.[1]?.name || "Team 2",
+        ]}
+        initialRosters={[
+          (match?.participants?.[0]?.players as RosterPlayer[]) || [],
+          (match?.participants?.[1]?.players as RosterPlayer[]) || [],
+        ]}
+        onSaved={(teamIndex, players) => {
+          setMatch((prev: any) => {
+            if (!prev?.participants) return prev;
+            const nextParticipants = prev.participants.map((p: any, idx: number) =>
+              idx === teamIndex ? { ...p, players } : p
+            );
+            return { ...prev, participants: nextParticipants };
+          });
+        }}
       />
 
       {isWalkoverModalOpen && (

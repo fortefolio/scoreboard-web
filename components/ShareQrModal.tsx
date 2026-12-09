@@ -75,7 +75,7 @@ export default function ShareQrModal({
           <span className="material-symbols-outlined text-[18px] leading-none">close</span>
         </button>
 
-        <h2 className="text-base font-semibold text-text-primary tracking-tight pr-6 pl-6 truncate">
+        <h2 className="text-base font-semibold text-text-primary tracking-tight pr-6 pl-6 line-clamp-2 leading-snug">
           {title}
         </h2>
         <p className="text-xs text-text-muted mt-1 mb-5">

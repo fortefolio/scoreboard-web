@@ -14,6 +14,12 @@ import {
 import { recordMatchEventAtomic } from "@/lib/scoring/atomicScoring";
 import ConfirmationModal from "@/components/ConfirmationModal";
 import { useTranslation, getSportTranslation } from "@/lib/i18n";
+import {
+  ScoreAttributionBar,
+  SubstitutionModal,
+  type PendingAttribution,
+} from "@/components/scoreboard/ScoreAttributionBar";
+import type { RosterPlayer } from "@/lib/rosters/roster";
 
 interface QuarterScore {
   home: number;
@@ -51,6 +57,12 @@ export default function BasketballScoreboard({
   const [isClockRunning, setIsClockRunning] = useState(false);
   const [shotClock, setShotClock] = useState(defaultShotClock);
   const [isShotClockRunning, setIsShotClockRunning] = useState(false);
+  const [rosters, setRosters] = useState<[RosterPlayer[], RosterPlayer[]]>([
+    (matchData?.participants?.[0]?.players as RosterPlayer[]) || [],
+    (matchData?.participants?.[1]?.players as RosterPlayer[]) || [],
+  ]);
+  const [pendingAttribution, setPendingAttribution] = useState<PendingAttribution | null>(null);
+  const [isSubModalOpen, setIsSubModalOpen] = useState(false);
 
   const clockTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -159,10 +171,16 @@ export default function BasketballScoreboard({
       },
     };
 
+    const idempotencyKey =
+      points > 0 && typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : undefined;
+
     // Save event & score atomically
     const { error } = await recordMatchEventAtomic(supabase, {
       matchId: matchData.id,
       newScores: updatedScores,
+      idempotencyKey,
       eventData: {
         type: "point_scored",
         side,
@@ -174,6 +192,15 @@ export default function BasketballScoreboard({
     if (error) {
       console.error("Error updating score:", error);
       toast.error("Erro ao gravar pontuação");
+      return;
+    }
+
+    if (points > 0 && idempotencyKey) {
+      setPendingAttribution({
+        idempotencyKey,
+        side,
+        label: `+${points} (${side === "home" ? teamHome : teamAway})`,
+      });
     }
   };
 
@@ -427,21 +454,34 @@ export default function BasketballScoreboard({
         teamHome={teamHome}
         teamAway={teamAway}
         rightSlot={
-          <div className="flex items-center gap-1 bg-surface-container-high p-1 rounded-lg border border-outline-variant">
-            {["Q1", "Q2", "Q3", "Q4", "OT"].map((p) => (
+          <div className="flex items-center gap-2">
+            {canEdit && (
               <button
-                key={p}
-                onClick={() => changePeriod(p)}
-                disabled={!canEdit}
-                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                  currentPeriod === p
-                    ? "bg-surface-container text-text-primary shadow-sm border border-outline-variant"
-                    : "text-text-muted hover:text-text-primary"
-                } ${!canEdit ? "cursor-default" : "cursor-pointer"}`}
+                type="button"
+                onClick={() => setIsSubModalOpen(true)}
+                className="px-2.5 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-text-secondary hover:text-text-primary border border-outline-variant text-xs font-medium flex items-center gap-1 cursor-pointer"
+                title={locale === "pt" ? "Substituição" : "Substitution"}
               >
-                {p}
+                <span className="material-symbols-outlined text-[15px]">swap_horiz</span>
+                <span>Sub</span>
               </button>
-            ))}
+            )}
+            <div className="flex items-center gap-1 bg-surface-container-high p-1 rounded-lg border border-outline-variant">
+              {["Q1", "Q2", "Q3", "Q4", "OT"].map((p) => (
+                <button
+                  key={p}
+                  onClick={() => changePeriod(p)}
+                  disabled={!canEdit}
+                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                    currentPeriod === p
+                      ? "bg-surface-container text-text-primary shadow-sm border border-outline-variant"
+                      : "text-text-muted hover:text-text-primary"
+                  } ${!canEdit ? "cursor-default" : "cursor-pointer"}`}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
           </div>
         }
       />
@@ -539,6 +579,30 @@ export default function BasketballScoreboard({
         rightActions={canEdit ? renderTeamActions("away") : undefined}
       />
 
+      {canEdit && (
+        <ScoreAttributionBar
+          matchId={matchData.id}
+          sportType={matchData?.sport_type || "Basketball"}
+          pending={pendingAttribution}
+          players={
+            pendingAttribution
+              ? rosters[pendingAttribution.side === "home" ? 0 : 1]
+              : []
+          }
+          onDismiss={() => setPendingAttribution(null)}
+          onPlayerAdded={(side, player) => {
+            const idx = side === "home" ? 0 : 1;
+            setRosters((prev) => {
+              const next: [RosterPlayer[], RosterPlayer[]] = [prev[0], prev[1]];
+              if (!next[idx].some((p) => p.name.toLowerCase() === player.name.toLowerCase())) {
+                next[idx] = [...next[idx], player];
+              }
+              return next;
+            });
+          }}
+        />
+      )}
+
       {/* Quarter by Quarter Breakdown Table */}
       <ScoreboardSummaryCard title="Resumo por Período">
         <div className="overflow-x-auto">
@@ -600,6 +664,37 @@ export default function BasketballScoreboard({
         confirmText={translations.scoreboard.endMatch}
         cancelText={t("common.cancel")}
         isDanger
+      />
+
+      <SubstitutionModal
+        isOpen={isSubModalOpen}
+        onClose={() => setIsSubModalOpen(false)}
+        teamNames={[teamHome, teamAway]}
+        rosters={rosters}
+        onSubmit={(side, playerOut, playerIn) => {
+          void recordMatchEventAtomic(supabase, {
+            matchId: matchData.id,
+            newScores: {
+              ...matchData.scores,
+              current: { home: scores.home, away: scores.away },
+              basketball: {
+                period: currentPeriod,
+                quarters,
+                fouls: teamFouls,
+                timeouts,
+                quarter_seconds: quarterSeconds,
+                is_clock_running: isClockRunning,
+              },
+            },
+            eventData: {
+              type: "substitution",
+              side,
+              period: currentPeriod,
+              player_out: playerOut,
+              player_in: playerIn,
+            },
+          });
+        }}
       />
     </div>
   );
