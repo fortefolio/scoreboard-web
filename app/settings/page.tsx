@@ -417,6 +417,7 @@ export default function SettingsPage() {
       if (error) {
         toast.error(error.message);
       } else {
+        await supabase.auth.signOut({ scope: "others" });
         toast.success(t("settings.security.passwordUpdated"));
         setCurrentPassword("");
         setNewPassword("");

@@ -414,6 +414,9 @@ export default function FootballScoreboard({
       ]),
     ]);
     toast.info(`Período: ${newPeriod}`);
+    if (newPeriod === "Fim do Jogo") {
+      setIsFinalizeModalOpen(true);
+    }
   };
 
   const handleCard = async (side: "home" | "away", cardType: "yellow" | "red") => {

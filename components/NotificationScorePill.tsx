@@ -17,8 +17,8 @@ export function NotificationScorePill({ pill }: { pill: NotificationScorePillDat
         <span
           className={
             pill.updatedSide === "home"
-              ? "px-1.5 py-0.5 rounded bg-text-primary text-surface-container-lowest font-bold"
-              : "text-text-muted"
+              ? "inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded bg-text-primary text-surface-container-lowest font-bold"
+              : "inline-flex items-center justify-center min-w-[16px] text-text-muted"
           }
         >
           {pill.score1}
@@ -27,8 +27,8 @@ export function NotificationScorePill({ pill }: { pill: NotificationScorePillDat
         <span
           className={
             pill.updatedSide === "away"
-              ? "px-1.5 py-0.5 rounded bg-text-primary text-surface-container-lowest font-bold"
-              : "text-text-muted"
+              ? "inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded bg-text-primary text-surface-container-lowest font-bold"
+              : "inline-flex items-center justify-center min-w-[16px] text-text-muted"
           }
         >
           {pill.score2}

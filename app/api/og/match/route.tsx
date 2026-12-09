@@ -40,6 +40,8 @@ function loadLocalFonts(): OgFont[] {
   return cachedFonts;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function GET(request: NextRequest) {
   const matchId = request.nextUrl.searchParams.get("id");
 
@@ -52,7 +54,7 @@ export async function GET(request: NextRequest) {
   let isLive = false;
   let tournamentName = "";
 
-  if (matchId) {
+  if (matchId && UUID_RE.test(matchId)) {
     try {
       const { url, anonKey } = supabaseEnv();
       const supabase = createClient(url, anonKey);

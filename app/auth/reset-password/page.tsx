@@ -84,6 +84,7 @@ function ResetPasswordContent() {
       if (error) {
         setErrorMsg(error.message);
       } else {
+        await supabase.auth.signOut({ scope: "others" });
         toast.success(t("auth.passwordResetSuccess"));
         setIsSuccess(true);
         if (!isMobile) {
