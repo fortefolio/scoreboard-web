@@ -316,6 +316,11 @@ describe.skipIf(!hasBackend)("fcm-notifications webhook & token routing", () => 
         newScores: { current: { home: 43, away: 38 } },
         body: "Team A 43 - 38 Team B",
       },
+      Badminton: {
+        oldScores: { current: { home: 12, away: 10 }, set_scores: [] },
+        newScores: { current: { home: 13, away: 10 }, set_scores: [] },
+        body: "Team A 13 - 10 Team B",
+      },
       "Beach Volleyball": {
         oldScores: { current: { home: 12, away: 10 }, set_scores: [] },
         newScores: { current: { home: 13, away: 10 }, set_scores: [] },
@@ -326,10 +331,25 @@ describe.skipIf(!hasBackend)("fcm-notifications webhook & token routing", () => 
         newScores: { current: { home: 1, away: 1 } },
         body: "Team A 1 - 1 Team B",
       },
+      Futsal: {
+        oldScores: { current: { home: 1, away: 0 } },
+        newScores: { current: { home: 1, away: 1 } },
+        body: "Team A 1 - 1 Team B",
+      },
       Padel: {
         oldScores: { padel: { sets: [{ home: 6, away: 4 }] }, current: { home: 30, away: 15 } },
         newScores: { padel: { sets: [{ home: 6, away: 4 }] }, current: { home: 40, away: 15 } },
         body: "Team A vs Team B · Sets: 6-4 (40-15)",
+      },
+      Pickleball: {
+        oldScores: { current: { home: 7, away: 5 }, set_scores: [] },
+        newScores: { current: { home: 8, away: 5 }, set_scores: [] },
+        body: "Team A 8 - 5 Team B",
+      },
+      "Table Tennis": {
+        oldScores: { current: { home: 7, away: 5 }, set_scores: [] },
+        newScores: { current: { home: 8, away: 5 }, set_scores: [] },
+        body: "Team A 8 - 5 Team B",
       },
       Tennis: {
         oldScores: { tennis: { sets: [{ home: 6, away: 3 }] }, current: { home: 15, away: 0 } },

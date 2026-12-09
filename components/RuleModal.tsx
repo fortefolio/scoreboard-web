@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslation, getSportTranslation } from "@/lib/i18n";
 import type { FootballTieBreaker } from "@/lib/scoring/footballClock";
+import { getDefaultTournamentRules, isGoalBasedSport, isRacketGameSport } from "@/lib/sports";
 
 interface RuleModalProps {
   roundNum: number;
@@ -27,20 +28,21 @@ export default function RuleModal({
 }: RuleModalProps) {
   const { t, locale } = useTranslation();
   const isPt = locale === "pt";
+  const sportDefaults = getDefaultTournamentRules(sportType || "Volleyball");
   const isBasketball = sportType === "Basketball";
-  const isFootball = sportType === "Football";
+  const isFootball = isGoalBasedSport(sportType);
   const isTennis = sportType === "Tennis";
   const isPadel = sportType === "Padel";
-  const isRacketSport = isTennis || isPadel;
+  const isRacketSport = isRacketGameSport(sportType);
 
   // Shared
   const [court, setCourt] = useState<string>(initialCourt || "");
   const [eventName, setEventName] = useState<string>(initialRules?.event_name || "");
 
-  // Sets-based sports (Volleyball, Tennis, Padel)
-  const [sets, setSets] = useState(initialRules?.max_sets || (sportType === "Volleyball" ? 5 : 3));
-  const [points, setPoints] = useState(initialRules?.points_per_set || (sportType === "Volleyball" ? 25 : isRacketSport ? 6 : 21));
-  const [cap, setCap] = useState<number | "">(initialRules?.point_cap || "");
+  // Sets-based sports (Volleyball, Tennis, Padel, Pickleball, Badminton, Table Tennis)
+  const [sets, setSets] = useState(initialRules?.max_sets || sportDefaults.max_sets || 3);
+  const [points, setPoints] = useState(initialRules?.points_per_set || sportDefaults.points_per_set || (isRacketSport ? 6 : 21));
+  const [cap, setCap] = useState<number | "">(initialRules?.point_cap ?? sportDefaults.point_cap ?? "");
   const [noAd, setNoAd] = useState<boolean>(initialRules?.no_ad ?? true);
 
   // Basketball
@@ -49,8 +51,8 @@ export default function RuleModal({
   const [overtimeMinutes, setOvertimeMinutes] = useState(initialRules?.overtime_minutes || 5);
   const [foulsBonus, setFoulsBonus] = useState(initialRules?.fouls_bonus || 5);
 
-  // Football
-  const [halfMinutes, setHalfMinutes] = useState(initialRules?.half_minutes || 45);
+  // Football / Futsal
+  const [halfMinutes, setHalfMinutes] = useState(initialRules?.half_minutes || sportDefaults.half_minutes || 45);
   const [tieBreaker, setTieBreaker] = useState<FootballTieBreaker>(
     initialRules?.tie_breaker || "none"
   );

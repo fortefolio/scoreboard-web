@@ -1,28 +1,63 @@
 import type { Translations } from "@/lib/i18n/types";
 
+export type SportScoringModel = "racket_games" | "rally_sets" | "goals" | "basketball";
+
 export interface SportDefinition {
   /** Canonical sport_type value stored in Supabase (matches & tournaments). */
-  value: "Basketball" | "Beach Volleyball" | "Football" | "Padel" | "Tennis" | "Volleyball";
-  /** Lowercase snake_case slug used for background assets and user preferences. */
-  slug: "basketball" | "beach_volleyball" | "football" | "padel" | "tennis" | "volleyball";
+  value:
+    | "Badminton"
+    | "Basketball"
+    | "Beach Volleyball"
+    | "Football"
+    | "Futsal"
+    | "Padel"
+    | "Pickleball"
+    | "Table Tennis"
+    | "Tennis"
+    | "Volleyball";
+  /** Lowercase snake_case slug used for preferences and identifiers. */
+  slug:
+    | "badminton"
+    | "basketball"
+    | "beach_volleyball"
+    | "football"
+    | "futsal"
+    | "padel"
+    | "pickleball"
+    | "table_tennis"
+    | "tennis"
+    | "volleyball";
   /** Key under `t("sports.<key>")`. */
   i18nKey: Exclude<keyof Translations["sports"], "all">;
+  /** Shared scoring engine family. */
+  scoringModel: SportScoringModel;
 }
 
 /**
  * Single source of truth for all supported sports, ordered alphabetically.
  */
 export const SUPPORTED_SPORTS: readonly SportDefinition[] = [
-  { value: "Basketball", slug: "basketball", i18nKey: "basketball" },
-  { value: "Beach Volleyball", slug: "beach_volleyball", i18nKey: "beachVolleyball" },
-  { value: "Football", slug: "football", i18nKey: "football" },
-  { value: "Padel", slug: "padel", i18nKey: "padel" },
-  { value: "Tennis", slug: "tennis", i18nKey: "tennis" },
-  { value: "Volleyball", slug: "volleyball", i18nKey: "volleyball" },
+  { value: "Badminton", slug: "badminton", i18nKey: "badminton", scoringModel: "rally_sets" },
+  { value: "Basketball", slug: "basketball", i18nKey: "basketball", scoringModel: "basketball" },
+  { value: "Beach Volleyball", slug: "beach_volleyball", i18nKey: "beachVolleyball", scoringModel: "rally_sets" },
+  { value: "Football", slug: "football", i18nKey: "football", scoringModel: "goals" },
+  { value: "Futsal", slug: "futsal", i18nKey: "futsal", scoringModel: "goals" },
+  { value: "Padel", slug: "padel", i18nKey: "padel", scoringModel: "racket_games" },
+  { value: "Pickleball", slug: "pickleball", i18nKey: "pickleball", scoringModel: "rally_sets" },
+  { value: "Table Tennis", slug: "table_tennis", i18nKey: "tableTennis", scoringModel: "rally_sets" },
+  { value: "Tennis", slug: "tennis", i18nKey: "tennis", scoringModel: "racket_games" },
+  { value: "Volleyball", slug: "volleyball", i18nKey: "volleyball", scoringModel: "rally_sets" },
 ] as const;
 
 export type SportValue = (typeof SUPPORTED_SPORTS)[number]["value"];
 export type SportSlug = (typeof SUPPORTED_SPORTS)[number]["slug"];
+export type BackgroundSportSlug =
+  | "basketball"
+  | "beach_volleyball"
+  | "football"
+  | "padel"
+  | "tennis"
+  | "volleyball";
 
 export const SUPPORTED_SPORT_VALUES: SportValue[] = SUPPORTED_SPORTS.map((s) => s.value);
 export const SUPPORTED_SPORT_SLUGS: SportSlug[] = SUPPORTED_SPORTS.map((s) => s.slug);
@@ -35,13 +70,42 @@ export function findSport(input?: string | null): SportDefinition | undefined {
   );
 }
 
+export function getSportScoringModel(sport?: string | null): SportScoringModel {
+  const found = findSport(sport);
+  if (found) return found.scoringModel;
+  const s = (sport || "").toLowerCase();
+  if (s.includes("futsal") || s.includes("football") || s.includes("soccer")) return "goals";
+  if (s.includes("basket")) return "basketball";
+  if (s.includes("tennis") && !s.includes("table")) return "racket_games";
+  if (s.includes("padel")) return "racket_games";
+  return "rally_sets";
+}
+
+export function isGoalBasedSport(sport?: string | null): boolean {
+  return getSportScoringModel(sport) === "goals";
+}
+
+export function isRacketGameSport(sport?: string | null): boolean {
+  return getSportScoringModel(sport) === "racket_games";
+}
+
+export function isRallySetSport(sport?: string | null): boolean {
+  return getSportScoringModel(sport) === "rally_sets";
+}
+
 /**
- * Normalizes a free-form sport label into a canonical background asset slug.
+ * Normalizes a free-form sport label into a canonical sport slug.
  */
 export function normalizeSportType(sport?: string | null): SportSlug {
   const s = (sport || "").toLowerCase().trim();
 
   if (s.includes("padel")) return "padel";
+  if (s.includes("pickleball")) return "pickleball";
+  if (s.includes("badminton")) return "badminton";
+  if (s.includes("table tennis") || s.includes("table_tennis") || s.includes("ténis de mesa")) {
+    return "table_tennis";
+  }
+  if (s.includes("futsal")) return "futsal";
   if (
     s.includes("beach volleyball") ||
     s.includes("beach_volleyball") ||
@@ -59,35 +123,58 @@ export function normalizeSportType(sport?: string | null): SportSlug {
   return "tennis";
 }
 
+/**
+ * Maps any supported sport slug to one of the 6 existing background `.webp` assets.
+ */
+export function getBackgroundSportSlug(sport?: string | null): BackgroundSportSlug {
+  const slug = normalizeSportType(sport);
+  switch (slug) {
+    case "futsal":
+      return "football";
+    case "pickleball":
+    case "table_tennis":
+      return "padel";
+    case "badminton":
+      return "tennis";
+    default:
+      return slug;
+  }
+}
+
 export function normalizeSportSlug(input?: string | null): SportSlug {
   const matched = findSport(input);
   if (matched) return matched.slug;
-  const lower = (input ?? "").toLowerCase();
-  if (lower.includes("beach")) return "beach_volleyball";
-  if (lower.includes("volley")) return "volleyball";
-  if (lower.includes("padel")) return "padel";
-  if (lower.includes("tennis")) return "tennis";
-  if (lower.includes("basket")) return "basketball";
-  return "football";
+  return normalizeSportType(input);
 }
 
 export function getDefaultTournamentRules(sport: string): {
   max_sets?: number;
   points_per_set?: number;
+  deciding_set_points?: number;
+  point_cap?: number;
   no_ad?: boolean;
   period_duration?: number;
+  half_minutes?: number;
 } {
   switch (findSport(sport)?.value ?? sport) {
     case "Tennis":
       return { max_sets: 3, points_per_set: 6 };
     case "Volleyball":
-      return { max_sets: 5, points_per_set: 25 };
+      return { max_sets: 5, points_per_set: 25, deciding_set_points: 15 };
     case "Beach Volleyball":
-      return { max_sets: 3, points_per_set: 21 };
+      return { max_sets: 3, points_per_set: 21, deciding_set_points: 15 };
+    case "Pickleball":
+      return { max_sets: 3, points_per_set: 11, deciding_set_points: 11 };
+    case "Badminton":
+      return { max_sets: 3, points_per_set: 21, deciding_set_points: 21, point_cap: 30 };
+    case "Table Tennis":
+      return { max_sets: 5, points_per_set: 11, deciding_set_points: 11 };
     case "Padel":
       return { max_sets: 3, points_per_set: 6, no_ad: true };
     case "Football":
-      return { period_duration: 45 };
+      return { period_duration: 45, half_minutes: 45 };
+    case "Futsal":
+      return { period_duration: 20, half_minutes: 20 };
     case "Basketball":
       return { period_duration: 10 };
     default:

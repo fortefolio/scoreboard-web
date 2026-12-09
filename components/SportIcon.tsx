@@ -16,8 +16,13 @@ export default function SportIcon({
     ? { width: size, height: size }
     : { width: "1em", height: "1em" };
 
-  // 1. Padel: MaterialCommunityIcons "racquetball" (matches mobile)
-  if (normalized.includes("padel")) {
+  // 1. Padel, Pickleball, Table Tennis: racket/paddle icon
+  if (
+    normalized.includes("padel") ||
+    normalized.includes("pickleball") ||
+    normalized.includes("table tennis") ||
+    normalized.includes("table_tennis")
+  ) {
     return (
       <svg
         viewBox="0 0 24 24"
@@ -31,8 +36,8 @@ export default function SportIcon({
     );
   }
 
-  // 2. Tennis: Ionicons "tennisball" (matches mobile)
-  if (normalized.includes("tennis")) {
+  // 2. Tennis & Badminton
+  if (normalized.includes("tennis") || normalized.includes("badminton")) {
     return (
       <svg
         viewBox="0 0 512 512"
@@ -67,8 +72,8 @@ export default function SportIcon({
     );
   }
 
-  // 4. Football / Soccer: Ionicons "football" (matches mobile)
-  if (normalized.includes("football") || normalized.includes("soccer")) {
+  // 4. Football / Futsal / Soccer: Ionicons "football" (matches mobile)
+  if (normalized.includes("football") || normalized.includes("futsal") || normalized.includes("soccer")) {
     return (
       <svg
         viewBox="0 0 512 512"

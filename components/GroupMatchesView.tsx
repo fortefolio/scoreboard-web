@@ -5,6 +5,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import RuleModal from "./RuleModal";
 import { countSetsWon, extractSetsData } from "@/lib/scoring/sets";
+import { isGoalBasedSport } from "@/lib/sports";
 import { formatTeamOrPlayerName } from "@/lib/utils/formatName";
 import { useTranslation } from "@/lib/i18n";
 
@@ -154,8 +155,16 @@ export default function GroupMatchesView({
                           const side = i === 0 ? 'home' : 'away';
                           let livePoints: string | number = 0;
                           let games: number | null = null;
+                          const isPointsSport =
+                            isGoalBasedSport(match.sport_type) || match.sport_type === "Basketball";
                           const setsList = extractSetsData(match.scores);
-                          const sets = countSetsWon(setsList, i as 0 | 1);
+                          const sets = match.scores?.walkover
+                            ? match.scores.winner_index === i
+                              ? "W.O."
+                              : "–"
+                            : isPointsSport
+                            ? match.scores?.current?.[side] ?? 0
+                            : countSetsWon(setsList, i as 0 | 1);
 
                           if (match.status === 'ongoing' && match.scores) {
                             if (match.sport_type === 'Tennis' && match.scores.tennis) {

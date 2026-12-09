@@ -17,6 +17,7 @@ import MatchAtmosphereBackground from "@/components/match/MatchAtmosphereBackgro
 import { useTranslation, getSportTranslation } from "@/lib/i18n";
 import SelectField from "@/components/SelectField";
 import ShareQrModal from "@/components/ShareQrModal";
+import ReportModal from "@/components/ReportModal";
 import { buildCsvTemplate, buildParticipantsCsv, parseTeamCsv } from "@/lib/csvTeams";
 
 function TournamentContent() {
@@ -32,6 +33,7 @@ function TournamentContent() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [selectedParticipant, setSelectedParticipant] = useState<any>(null);
   const [participants, setParticipants] = useState<any[]>([]);
   const [draftTeamNames, setDraftTeamNames] = useState<Record<string, string>>({});
@@ -806,6 +808,15 @@ function TournamentContent() {
               >
                 <span className="material-symbols-outlined text-[18px]">share</span>
               </button>
+              <button
+                type="button"
+                onClick={() => setIsReportModalOpen(true)}
+                aria-label="Report tournament"
+                title="Report tournament"
+                className="w-8 h-8 rounded-lg bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant text-text-secondary hover:text-text-primary inline-flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[18px]">flag</span>
+              </button>
             </div>
 
             <h1 className="col-span-2 md:col-span-1 md:col-start-2 md:row-start-1 font-sans text-xl sm:text-2xl font-semibold tracking-tight text-text-primary leading-tight text-center">
@@ -847,7 +858,7 @@ function TournamentContent() {
               <span className="material-symbols-outlined text-[16px] leading-none">groups</span>
               {t("tournament.teamsTab")}
             </button>
-            {tournament?.settings?.stage_1?.type === 'groups' && tournament?.status !== 'pending' && (
+            {(tournament?.settings?.stage_1?.type === 'groups' || tournament?.settings?.stage_1?.type === 'league') && tournament?.status !== 'pending' && (
               <>
                 <button 
                   onClick={() => handleTabChange('standings')}
@@ -873,7 +884,7 @@ function TournamentContent() {
                 </button>
               </>
             )}
-            {tournament?.status !== 'pending' && (
+            {tournament?.status !== 'pending' && tournament?.settings?.stage_1?.type !== 'league' && (
               <button 
                 onClick={() => handleTabChange('bracket')}
                 className={`px-4 sm:px-6 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors flex items-center gap-1.5 shrink-0 ${
@@ -1153,11 +1164,15 @@ function TournamentContent() {
                 </div>
               </div>
             </div>
-          ) : activeTab === 'standings' && tournament?.settings?.stage_1?.type === 'groups' ? (
+          ) : activeTab === 'standings' && (tournament?.settings?.stage_1?.type === 'groups' || tournament?.settings?.stage_1?.type === 'league') ? (
             <div className="max-w-6xl mx-auto">
-               <GroupStandingsView tournamentId={tournamentId} />
+               <GroupStandingsView
+                 tournamentId={tournamentId}
+                 isLeague={tournament?.settings?.stage_1?.type === 'league'}
+                 sportType={tournament?.sport_type}
+               />
             </div>
-          ) : activeTab === 'group_matches' && tournament?.settings?.stage_1?.type === 'groups' ? (
+          ) : activeTab === 'group_matches' && (tournament?.settings?.stage_1?.type === 'groups' || tournament?.settings?.stage_1?.type === 'league') ? (
             <div className="max-w-6xl mx-auto">
                <GroupMatchesView tournamentId={tournamentId} tournament={tournament} onSaveOverride={saveOverride} onSaveScheduledDate={saveRoundDate} />
             </div>
@@ -1885,6 +1900,14 @@ function TournamentContent() {
         url={typeof window !== "undefined" ? window.location.href : `https://skorbrd.com/tournament/${tournamentId}`}
         title={tournament?.name || "ScoreBoard Tournament"}
         onNativeShare={handleShareTournament}
+      />
+
+      <ReportModal
+        isOpen={isReportModalOpen}
+        onClose={() => setIsReportModalOpen(false)}
+        entityType="tournament"
+        entityId={tournamentId}
+        entityLabel={tournament?.name || "ScoreBoard Tournament"}
       />
     </div>
   );

@@ -8,7 +8,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { useTranslation, getSportTranslation } from "@/lib/i18n";
 import SelectField from "@/components/SelectField";
 import { TournamentListSkeleton } from "@/components/Skeleton";
-import { SUPPORTED_SPORTS } from "@/lib/sports";
+import { getDefaultTournamentRules, SUPPORTED_SPORTS } from "@/lib/sports";
 import UpgradeModal from "@/components/subscription/UpgradeModal";
 import SportIcon from "@/components/SportIcon";
 import DataTable from "@/components/DataTable";
@@ -75,7 +75,7 @@ function MyTournamentsContent() {
   const hasHandledCreateParam = useRef(false);
   const [newName, setNewName] = useState("");
   const [newSport, setNewSport] = useState<string>(SUPPORTED_SPORTS[0].value);
-  const [stage1Type, setStage1Type] = useState<'bracket' | 'groups' | 'double_elimination'>('bracket');
+  const [stage1Type, setStage1Type] = useState<'bracket' | 'groups' | 'double_elimination' | 'league'>('bracket');
   const [maxTeams, setMaxTeams] = useState<number | "">("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -161,30 +161,18 @@ function MyTournamentsContent() {
       return;
     }
 
-    const defaultSettings: any = {};
-    if (newSport === 'Tennis' || newSport === 'Volleyball' || newSport === 'Beach Volleyball' || newSport === 'Padel') {
-      defaultSettings.max_sets = 3;
+    const defaultSettings: any = { ...getDefaultTournamentRules(newSport) };
+    if (newSport === "Padel") {
+      defaultSettings.set_type = "tiebreak";
     }
-    if (newSport === 'Padel') {
-      defaultSettings.points_per_set = 6;
-      defaultSettings.set_type = 'tiebreak';
-      defaultSettings.no_ad = true;
+    if (newSport === "Football" || newSport === "Futsal") {
+      defaultSettings.duration = newSport === "Futsal" ? 40 : 90;
+      defaultSettings.format = "halves";
     }
-    if (newSport === 'Volleyball') {
-      defaultSettings.points_per_set = 25;
-      defaultSettings.deciding_set_points = 15;
-    }
-    if (newSport === 'Beach Volleyball') {
-      defaultSettings.points_per_set = 21;
-      defaultSettings.deciding_set_points = 15;
-    }
-    if (newSport === 'Football') {
-      defaultSettings.duration = 90;
-      defaultSettings.format = 'halves';
-    }
+    const resolvedMaxTeams = stage1Type === "league" ? Math.min(Number(maxTeams || 16), 32) : (maxTeams || 16);
 
     const settings = {
-      max_teams: maxTeams || 16,
+      max_teams: resolvedMaxTeams,
       default: defaultSettings,
       stage_1: {
         type: stage1Type,
@@ -439,6 +427,7 @@ function MyTournamentsContent() {
                     <option value="bracket">{isPt ? "Eliminação Direta (Quadro)" : "Single Elimination (Bracket)"}</option>
                     <option value="double_elimination">{isPt ? "Dupla Eliminação" : "Double Elimination"}</option>
                     <option value="groups">{isPt ? "Grupos + Playoffs" : "Groups + Playoffs"}</option>
+                    <option value="league">{isPt ? "Liga (Todos contra Todos)" : "League (Round Robin)"}</option>
                   </select>
                 </div>
               </div>

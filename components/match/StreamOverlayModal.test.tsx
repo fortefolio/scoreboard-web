@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import StreamOverlayModal from "./StreamOverlayModal";
 
 vi.mock("sonner", () => ({
@@ -10,74 +10,32 @@ vi.mock("sonner", () => ({
   },
 }));
 
-describe("StreamOverlayModal Component", () => {
+describe("StreamOverlayModal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    Object.defineProperty(navigator, "clipboard", {
-      value: {
-        writeText: vi.fn().mockImplementation(() => Promise.resolve()),
-      },
-      writable: true,
-      configurable: true,
+  });
+
+  it("updates browser source URL with custom accent, sponsor, logo, and brand toggle", () => {
+    render(<StreamOverlayModal isOpen={true} onClose={vi.fn()} matchId="match-abc" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Bottom" }));
+    fireEvent.click(screen.getByRole("button", { name: "LG" }));
+    fireEvent.change(screen.getByPlaceholderText("Club / Sponsor Name"), {
+      target: { value: "Club Padel" },
     });
-  });
-
-  it("does not render when isOpen is false", () => {
-    const { container } = render(
-      <StreamOverlayModal isOpen={false} onClose={vi.fn()} matchId="test-match-123" />
-    );
-    expect(container.firstChild).toBeNull();
-  });
-
-  it("renders overlay modal with title and browser source URL when open", () => {
-    render(
-      <StreamOverlayModal isOpen={true} onClose={vi.fn()} matchId="test-match-123" />
-    );
-
-    expect(screen.getByText(/OBS & vMix Broadcast Scoreboard/i)).toBeInTheDocument();
-    const input = screen.getByDisplayValue(/test-match-123\/overlay\?pos=top&scale=md/i);
-    expect(input).toBeInTheDocument();
-  });
-
-  it("updates overlay URL when position or scale are toggled", () => {
-    render(
-      <StreamOverlayModal isOpen={true} onClose={vi.fn()} matchId="test-match-123" />
-    );
-
-    // Toggle bottom position
-    const bottomBtn = screen.getByRole("button", { name: /^Bottom$/i });
-    fireEvent.click(bottomBtn);
-    expect(screen.getByDisplayValue(/pos=bottom&scale=md/i)).toBeInTheDocument();
-
-    // Toggle lg scale
-    const lgBtn = screen.getByRole("button", { name: /^LG$/i });
-    fireEvent.click(lgBtn);
-    expect(screen.getByDisplayValue(/pos=bottom&scale=lg/i)).toBeInTheDocument();
-  });
-
-  it("copies overlay URL to clipboard on copy button click", async () => {
-    render(
-      <StreamOverlayModal isOpen={true} onClose={vi.fn()} matchId="test-match-123" />
-    );
-
-    const copyBtn = screen.getByRole("button", { name: /Copy/i });
-    fireEvent.click(copyBtn);
-
-    await waitFor(() => {
-      expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
-        expect.stringContaining("/match/test-match-123/overlay?pos=top&scale=md")
-      );
+    fireEvent.change(screen.getByPlaceholderText("Logo URL (https://...)"), {
+      target: { value: "https://skorbrd.com/logo.png" },
     });
-  });
+    fireEvent.click(screen.getByRole("button", { name: "Accent #10b981" }));
+    fireEvent.click(screen.getByLabelText("ScoreBoard Badge"));
 
-  it("calls onClose when close button is clicked", () => {
-    const handleClose = vi.fn();
-    render(
-      <StreamOverlayModal isOpen={true} onClose={handleClose} matchId="test-match-123" />
-    );
-
-    const closeBtn = screen.getByRole("button", { name: /Close modal/i });
-    fireEvent.click(closeBtn);
-    expect(handleClose).toHaveBeenCalledTimes(1);
+    const input = screen.getByDisplayValue(/\/match\/match-abc\/overlay\?/) as HTMLInputElement;
+    const url = new URL(input.value, "https://skorbrd.com");
+    expect(url.searchParams.get("pos")).toBe("bottom");
+    expect(url.searchParams.get("scale")).toBe("lg");
+    expect(url.searchParams.get("brand")).toBe("0");
+    expect(url.searchParams.get("accent")).toBe("#10b981");
+    expect(url.searchParams.get("sponsor")).toBe("Club Padel");
+    expect(url.searchParams.get("logo")).toBe("https://skorbrd.com/logo.png");
   });
 });

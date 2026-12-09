@@ -23,6 +23,8 @@ import MatchAtmosphereBackground from "@/components/match/MatchAtmosphereBackgro
 import StreamOverlayModal from "@/components/match/StreamOverlayModal";
 import UpgradeModal from "@/components/subscription/UpgradeModal";
 import ShareQrModal from "@/components/ShareQrModal";
+import ReportModal from "@/components/ReportModal";
+import { isGoalBasedSport } from "@/lib/sports";
 
 const getStatusTranslation = (status: string, t: (key: string, p?: any) => string) => {
   switch (status) {
@@ -266,6 +268,10 @@ export default function MatchDetailClient({
   const [isChangingUmpire, setIsChangingUmpire] = useState(false);
   const [isStreamModalOpen, setIsStreamModalOpen] = useState(false);
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+  const [isWalkoverModalOpen, setIsWalkoverModalOpen] = useState(false);
+  const [walkoverWinnerIdx, setWalkoverWinnerIdx] = useState<0 | 1>(0);
+  const [submittingWalkover, setSubmittingWalkover] = useState(false);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const [subscriptionTier, setSubscriptionTier] = useState<string>("free");
   const menuRef = useRef<HTMLDivElement>(null);
@@ -638,13 +644,58 @@ export default function MatchDetailClient({
     </div>
   );
 
-  const isPointsBased = match.sport_type === 'Football' || match.sport_type === 'Basketball';
+  const isWalkover = Boolean(match.scores?.walkover);
+  const walkoverWinner = match.scores?.winner_index;
+  const isPointsBased = isGoalBasedSport(match.sport_type) || match.sport_type === "Basketball";
   const setsData = extractSetsData(match.scores);
   const sets = [
-    isPointsBased ? (match.scores?.current?.home ?? 0) : countSetsWon(setsData, 0),
-    isPointsBased ? (match.scores?.current?.away ?? 0) : countSetsWon(setsData, 1)
+    isWalkover
+      ? walkoverWinner === 0
+        ? "W.O."
+        : "–"
+      : isPointsBased
+      ? (match.scores?.current?.home ?? 0)
+      : countSetsWon(setsData, 0),
+    isWalkover
+      ? walkoverWinner === 1
+        ? "W.O."
+        : "–"
+      : isPointsBased
+      ? (match.scores?.current?.away ?? 0)
+      : countSetsWon(setsData, 1),
   ];
   const isCompleted = match.status === 'completed';
+
+  const handleAwardWalkover = async () => {
+    setSubmittingWalkover(true);
+    try {
+      const { error } = await supabase.functions.invoke("finalize-match", {
+        body: {
+          matchId: matchIdStr,
+          walkover: true,
+          winnerIndex: walkoverWinnerIdx,
+        },
+      });
+      if (error) {
+        let msg = error.message;
+        try {
+          const body = await (error as { context?: { json?: () => Promise<{ error?: string }> } }).context?.json?.();
+          if (body?.error) msg = body.error;
+        } catch {
+          // keep default
+        }
+        toast.error(msg);
+        return;
+      }
+      toast.success(locale === "pt" ? "Walkover registado!" : "Walkover awarded!");
+      setIsWalkoverModalOpen(false);
+      window.location.reload();
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to award walkover");
+    } finally {
+      setSubmittingWalkover(false);
+    }
+  };
 
   // Determine back destination and label
   const backTab = match.group_label ? 'group_matches' : 'bracket';
@@ -757,6 +808,30 @@ export default function MatchDetailClient({
                       </span>
                     )}
                   </button>
+
+                  <button
+                    onClick={() => {
+                      setIsMenuOpen(false);
+                      setIsReportModalOpen(true);
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface-container flex items-center gap-2 transition-colors cursor-pointer border-t border-outline-variant"
+                  >
+                    <span className="material-symbols-outlined text-[16px] text-text-muted">flag</span>
+                    {locale === "pt" ? "Denunciar" : "Report"}
+                  </button>
+
+                  {canManageOfficial && !isCompleted && match.status !== "cancelled" && (
+                    <button
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        setIsWalkoverModalOpen(true);
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface-container flex items-center gap-2 transition-colors cursor-pointer border-t border-outline-variant"
+                    >
+                      <span className="material-symbols-outlined text-[16px] text-text-muted">gavel</span>
+                      {locale === "pt" ? "Atribuir Walkover (W.O.)" : "Award Walkover (W.O.)"}
+                    </button>
+                  )}
 
                   {isOrganizer && (
                     match.tournament_id ? (
@@ -2267,6 +2342,79 @@ export default function MatchDetailClient({
         title={`${match?.participants?.[0]?.name || "Team 1"} vs ${match?.participants?.[1]?.name || "Team 2"}`}
         onNativeShare={handleShare}
       />
+
+      <ReportModal
+        isOpen={isReportModalOpen}
+        onClose={() => setIsReportModalOpen(false)}
+        entityType="match"
+        entityId={matchIdStr}
+        entityLabel={`${match?.participants?.[0]?.name || "Team 1"} vs ${match?.participants?.[1]?.name || "Team 2"}`}
+      />
+
+      {isWalkoverModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+          onClick={() => !submittingWalkover && setIsWalkoverModalOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-sm bg-surface-container border border-outline-variant rounded-2xl p-6 shadow-2xl text-text-primary"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-base font-semibold text-text-primary mb-1">
+              {locale === "pt" ? "Atribuir Walkover (W.O.)" : "Award Walkover (W.O.)"}
+            </h3>
+            <p className="text-xs text-text-muted mb-4">
+              {locale === "pt"
+                ? "Selecione o vencedor que avança sem realização do jogo:"
+                : "Select the winner advancing by walkover:"}
+            </p>
+            <div className="space-y-2 mb-5">
+              {[0, 1].map((idx) => (
+                <label
+                  key={idx}
+                  className={`flex items-center gap-2.5 p-3 rounded-xl border text-xs cursor-pointer ${
+                    walkoverWinnerIdx === idx
+                      ? "bg-surface-container-high border-outline text-text-primary font-semibold"
+                      : "bg-surface-container-low border-outline-variant text-text-secondary"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="walkover-winner"
+                    checked={walkoverWinnerIdx === idx}
+                    onChange={() => setWalkoverWinnerIdx(idx as 0 | 1)}
+                  />
+                  <span className="truncate">
+                    {formatTeamOrPlayerName(match.participants?.[idx]?.name) || `Team ${idx + 1}`}
+                  </span>
+                </label>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setIsWalkoverModalOpen(false)}
+                disabled={submittingWalkover}
+                className="flex-1 py-2.5 rounded-xl bg-surface-container-high text-xs font-medium text-text-secondary border border-outline-variant cursor-pointer"
+              >
+                {locale === "pt" ? "Cancelar" : "Cancel"}
+              </button>
+              <button
+                type="button"
+                onClick={handleAwardWalkover}
+                disabled={submittingWalkover}
+                className="flex-1 py-2.5 rounded-xl bg-text-primary hover:bg-white text-surface-container-lowest text-xs font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {submittingWalkover
+                  ? "..."
+                  : locale === "pt"
+                  ? "Confirmar W.O."
+                  : "Confirm W.O."}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

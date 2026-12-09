@@ -62,12 +62,16 @@ export const pt: Translations = {
   },
   sports: {
     all: "Todos os Desportos",
+    badminton: "Badminton",
     basketball: "Basquetebol",
     volleyball: "Voleibol",
     beachVolleyball: "Voleibol de Praia",
     football: "Futebol",
-    tennis: "Ténis",
+    futsal: "Futsal",
     padel: "Padel",
+    pickleball: "Pickleball",
+    tableTennis: "Ténis de Mesa",
+    tennis: "Ténis",
   },
   status: {
     all: "Todos",

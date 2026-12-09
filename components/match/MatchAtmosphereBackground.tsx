@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { useScreenOrientation, ScreenOrientation } from "@/lib/hooks/useScreenOrientation";
-import { normalizeSportType, SUPPORTED_SPORT_SLUGS, type SportSlug } from "@/lib/sports";
+import { getBackgroundSportSlug, normalizeSportType, SUPPORTED_SPORT_SLUGS, type SportSlug } from "@/lib/sports";
 
 export { normalizeSportType };
 export type SportType = SportSlug;
@@ -37,8 +37,9 @@ function MatchAtmosphereBackgroundComponent({
   }, [isRandom]);
 
   const normalizedSport = isRandom ? randomSport : normalizeSportType(sportType);
+  const bgSlug = getBackgroundSportSlug(normalizedSport);
 
-  const imageSrc = `/backgrounds/${normalizedSport}-${orientation}.webp`;
+  const imageSrc = `/backgrounds/${bgSlug}-${orientation}.webp`;
   const isUmpire = mode === "umpire";
 
   return (

@@ -13,6 +13,7 @@ import FootballScoreboard from "./FootballScoreboard";
 import BasketballScoreboard from "./BasketballScoreboard";
 import MatchAtmosphereBackground from "@/components/match/MatchAtmosphereBackground";
 import StreamOverlayModal from "@/components/match/StreamOverlayModal";
+import { isGoalBasedSport, isRacketGameSport } from "@/lib/sports";
 import { ScoreboardProvider } from "@/components/scoreboard/ScoreboardLayout";
 
 function ScoreboardContent() {
@@ -168,33 +169,36 @@ function ScoreboardContent() {
             />
           )}
 
-          {match.sport_type === 'Football' && (
-            <FootballScoreboard 
-              matchData={match} 
-              canEdit={canEdit} 
+          {isGoalBasedSport(match.sport_type) && (
+            <FootballScoreboard
+              matchData={match}
+              canEdit={canEdit}
               supabaseClient={activeSupabase}
-              halfMinutes={rules?.half_minutes ?? match?.settings?.half_minutes ?? 45}
+              halfMinutes={
+                rules?.half_minutes ??
+                match?.settings?.half_minutes ??
+                (match.sport_type === "Futsal" ? 20 : 45)
+              }
               extraTimeMinutes={rules?.extra_time_minutes ?? match?.settings?.extra_time_minutes ?? 15}
               tieBreaker={rules?.tie_breaker ?? match?.settings?.tie_breaker ?? "none"}
             />
           )}
 
-          {(match.sport_type === 'Tennis' || match.sport_type === 'Padel') && (
-            <TennisScoreboard 
-              matchData={match} 
+          {isRacketGameSport(match.sport_type) && (
+            <TennisScoreboard
+              matchData={match}
               rules={rules}
               canEdit={canEdit}
             />
           )}
 
-          {match.sport_type !== 'Basketball' && 
-           match.sport_type !== 'Football' && 
-           match.sport_type !== 'Tennis' && 
-           match.sport_type !== 'Padel' && (
-            <VolleyballScoreboard 
-              matchData={match} 
-              rules={rules} 
-              canEdit={canEdit} 
+          {match.sport_type !== "Basketball" &&
+            !isGoalBasedSport(match.sport_type) &&
+            !isRacketGameSport(match.sport_type) && (
+            <VolleyballScoreboard
+              matchData={match}
+              rules={rules}
+              canEdit={canEdit}
             />
           )}
         </div>

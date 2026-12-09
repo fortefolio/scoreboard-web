@@ -1,0 +1,46 @@
+import { describe, it, expect } from "vitest";
+import {
+  SUPPORTED_SPORTS,
+  getBackgroundSportSlug,
+  getDefaultTournamentRules,
+  isGoalBasedSport,
+  isRacketGameSport,
+  isRallySetSport,
+} from "./sports";
+
+describe("sports registry", () => {
+  it("includes all 10 supported sports", () => {
+    const values = SUPPORTED_SPORTS.map((s) => s.value);
+    expect(values).toContain("Pickleball");
+    expect(values).toContain("Badminton");
+    expect(values).toContain("Table Tennis");
+    expect(values).toContain("Futsal");
+    expect(values).toHaveLength(10);
+  });
+
+  it("classifies scoring models accurately", () => {
+    expect(isGoalBasedSport("Football")).toBe(true);
+    expect(isGoalBasedSport("Futsal")).toBe(true);
+    expect(isGoalBasedSport("Basketball")).toBe(false);
+
+    expect(isRacketGameSport("Tennis")).toBe(true);
+    expect(isRacketGameSport("Padel")).toBe(true);
+    expect(isRacketGameSport("Pickleball")).toBe(false);
+
+    expect(isRallySetSport("Pickleball")).toBe(true);
+    expect(isRallySetSport("Badminton")).toBe(true);
+    expect(isRallySetSport("Table Tennis")).toBe(true);
+  });
+
+  it("provides sport-specific default rules and background asset fallbacks", () => {
+    expect(getDefaultTournamentRules("Pickleball")).toMatchObject({ max_sets: 3, points_per_set: 11 });
+    expect(getDefaultTournamentRules("Badminton")).toMatchObject({ max_sets: 3, points_per_set: 21, point_cap: 30 });
+    expect(getDefaultTournamentRules("Table Tennis")).toMatchObject({ max_sets: 5, points_per_set: 11 });
+    expect(getDefaultTournamentRules("Futsal")).toMatchObject({ half_minutes: 20 });
+
+    expect(getBackgroundSportSlug("Futsal")).toBe("football");
+    expect(getBackgroundSportSlug("Pickleball")).toBe("padel");
+    expect(getBackgroundSportSlug("Badminton")).toBe("tennis");
+    expect(getBackgroundSportSlug("Table Tennis")).toBe("padel");
+  });
+});

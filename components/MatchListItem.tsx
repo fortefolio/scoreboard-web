@@ -6,6 +6,7 @@ import { countSetsWon, extractSetsData } from "@/lib/scoring/sets";
 import { formatTeamOrPlayerName } from "@/lib/utils/formatName";
 import { useTranslation, getSportTranslation } from "@/lib/i18n";
 import { FollowButton, SportFavoriteButton } from "@/components/FollowButton";
+import { isGoalBasedSport } from "@/lib/sports";
 
 export default function MatchListItem({
   match,
@@ -18,11 +19,14 @@ export default function MatchListItem({
 
   const rawSetData = extractSetsData(match.scores);
   const setsWon = [countSetsWon(rawSetData, 0), countSetsWon(rawSetData, 1)];
-
-  const isPointsBased = match.sport_type === "Football" || match.sport_type === "Basketball";
+  const isGoalSport = isGoalBasedSport(match.sport_type);
+  const isPointsBased = isGoalSport || match.sport_type === "Basketball";
 
   const getMainScore = (idx: number) => {
-    if (match.sport_type === "Football") {
+    if (match.scores?.walkover) {
+      return match.scores.winner_index === idx ? "W.O." : "–";
+    }
+    if (isGoalSport) {
       return (
         match.scores?.football?.goals?.[idx] ??
         match.scores?.goals?.[idx] ??

@@ -8,10 +8,17 @@ import { DataTableColumn, EntityStatusCell } from "@/components/DataTable";
 import { extractSetsData, countSetsWon } from "@/lib/scoring/sets";
 import { formatTeamOrPlayerName } from "@/lib/utils/formatName";
 import { getMatchEventName } from "@/lib/utils/matchEventName";
+import { isGoalBasedSport } from "@/lib/sports";
 
-function formatMatchScore(m: any): { score0: number; score1: number } {
+function formatMatchScore(m: any): { score0: number | string; score1: number | string } {
+  if (m.scores?.walkover) {
+    return {
+      score0: m.scores.winner_index === 0 ? "W.O." : "–",
+      score1: m.scores.winner_index === 1 ? "W.O." : "–",
+    };
+  }
   const rawSetData = extractSetsData(m.scores);
-  if (m.sport_type === "Football") {
+  if (isGoalBasedSport(m.sport_type)) {
     return {
       score0: m.scores?.football?.goals?.[0] ?? m.scores?.goals?.[0] ?? m.scores?.current?.home ?? 0,
       score1: m.scores?.football?.goals?.[1] ?? m.scores?.goals?.[1] ?? m.scores?.current?.away ?? 0,

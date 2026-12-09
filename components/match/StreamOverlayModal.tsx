@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { useTranslation } from "@/lib/i18n/LanguageContext";
+import { buildOverlayUrl } from "@/lib/overlay/branding";
 
 interface StreamOverlayModalProps {
   isOpen: boolean;
@@ -10,16 +11,29 @@ interface StreamOverlayModalProps {
   matchId: string;
 }
 
+const ACCENT_PRESETS = ["#ffffff", "#10b981", "#3b82f6", "#f59e0b", "#ef4444"];
+
 export default function StreamOverlayModal({ isOpen, onClose, matchId }: StreamOverlayModalProps) {
   const { t, locale } = useTranslation();
   const [copied, setCopied] = useState(false);
   const [position, setPosition] = useState<"top" | "bottom">("top");
   const [scale, setScale] = useState<"sm" | "md" | "lg">("md");
+  const [accentColor, setAccentColor] = useState("");
+  const [sponsorText, setSponsorText] = useState("");
+  const [logoUrl, setLogoUrl] = useState("");
+  const [showBrand, setShowBrand] = useState(true);
 
   if (!isOpen) return null;
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const overlayUrl = `${origin}/match/${matchId}/overlay?pos=${position}&scale=${scale}`;
+  const overlayUrl = buildOverlayUrl(origin, matchId, {
+    position,
+    scale,
+    accentColor,
+    sponsorText,
+    logoUrl,
+    showBrand,
+  });
 
   const handleCopy = async () => {
     try {
@@ -134,6 +148,70 @@ export default function StreamOverlayModal({ isOpen, onClose, matchId }: StreamO
                 LG
               </button>
             </div>
+          </div>
+        </div>
+
+        {/* Custom Club / Sponsor Branding */}
+        <div className="space-y-3 mb-5 p-3.5 rounded-xl bg-surface-container-low border border-outline-variant">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-medium text-text-secondary">
+              {isPt ? "Personalização & Patrocinador" : "Custom Branding & Sponsor"}
+            </span>
+            <label className="flex items-center gap-1.5 text-[11px] text-text-muted cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showBrand}
+                onChange={(e) => setShowBrand(e.target.checked)}
+                className="rounded border-outline-variant"
+              />
+              <span>{isPt ? "Badge ScoreBoard" : "ScoreBoard Badge"}</span>
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input
+              type="text"
+              maxLength={40}
+              value={sponsorText}
+              onChange={(e) => setSponsorText(e.target.value)}
+              placeholder={isPt ? "Nome do Clube / Patrocinador" : "Club / Sponsor Name"}
+              className="bg-surface-container-high border border-outline-variant rounded-lg px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-muted/60 outline-none focus:border-outline"
+            />
+            <input
+              type="url"
+              value={logoUrl}
+              onChange={(e) => setLogoUrl(e.target.value)}
+              placeholder="Logo URL (https://...)"
+              className="bg-surface-container-high border border-outline-variant rounded-lg px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-muted/60 outline-none focus:border-outline"
+            />
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] text-text-muted">
+              {isPt ? "Cor de Destaque:" : "Accent:"}
+            </span>
+            <div className="flex items-center gap-1.5">
+              {ACCENT_PRESETS.map((hex) => (
+                <button
+                  key={hex}
+                  type="button"
+                  onClick={() => setAccentColor(accentColor === hex ? "" : hex)}
+                  aria-label={`Accent ${hex}`}
+                  className={`w-5 h-5 rounded-full border cursor-pointer transition-transform ${
+                    accentColor === hex ? "scale-110 border-white ring-1 ring-white" : "border-outline-variant"
+                  }`}
+                  style={{ backgroundColor: hex }}
+                />
+              ))}
+            </div>
+            <input
+              type="text"
+              maxLength={7}
+              value={accentColor}
+              onChange={(e) => setAccentColor(e.target.value)}
+              placeholder="#10b981"
+              className="w-20 ml-auto bg-surface-container-high border border-outline-variant rounded-md px-2 py-1 text-[11px] font-mono text-text-primary placeholder:text-text-muted/60 outline-none"
+            />
           </div>
         </div>
 

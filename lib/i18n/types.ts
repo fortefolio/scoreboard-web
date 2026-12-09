@@ -62,12 +62,16 @@ export interface Translations {
   };
   sports: {
     all: string;
+    badminton: string;
     basketball: string;
     volleyball: string;
     beachVolleyball: string;
     football: string;
-    tennis: string;
+    futsal: string;
     padel: string;
+    pickleball: string;
+    tableTennis: string;
+    tennis: string;
   };
   status: {
     all: string;

@@ -3,10 +3,20 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { calculateStandings, type Standing } from "@/lib/standings/groups";
+import { isGoalBasedSport } from "@/lib/sports";
 
-export default function GroupStandingsView({ tournamentId }: { tournamentId: string }) {
+export default function GroupStandingsView({
+  tournamentId,
+  isLeague = false,
+  sportType,
+}: {
+  tournamentId: string;
+  isLeague?: boolean;
+  sportType?: string;
+}) {
   const [groups, setGroups] = useState<Record<string, Standing[]>>({});
   const [loading, setLoading] = useState(true);
+  const showGoalCols = isGoalBasedSport(sportType) || sportType === "Basketball";
 
   useEffect(() => {
     const fetchAllData = async () => {
@@ -40,10 +50,12 @@ export default function GroupStandingsView({ tournamentId }: { tournamentId: str
         return acc;
       }, {});
 
-      // Sort teams within each group (Wins > Point Diff)
+      // Sort teams within each group (Points > Wins > Point Diff)
       Object.keys(grouped).forEach(label => {
-        grouped[label].sort((a: Standing, b: Standing) => 
-          b.wins - a.wins || b.point_diff - a.point_diff
+        grouped[label].sort((a: Standing, b: Standing) =>
+          (b.points ?? b.wins) - (a.points ?? a.wins) ||
+          b.wins - a.wins ||
+          b.point_diff - a.point_diff
         );
       });
 
@@ -81,11 +93,13 @@ export default function GroupStandingsView({ tournamentId }: { tournamentId: str
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className={`grid grid-cols-1 ${isLeague ? "" : "md:grid-cols-2"} gap-6`}>
         {Object.entries(groups).sort().map(([label, teams]) => (
           <div key={label} className="bg-surface-container rounded-xl border border-outline-variant overflow-hidden">
             <div className="bg-surface-container-high/60 px-4 py-2.5 border-b border-outline-variant flex items-center justify-between">
-              <h3 className="font-medium text-sm text-text-primary">Group {label}</h3>
+              <h3 className="font-medium text-sm text-text-primary">
+                {isLeague || label === "League" ? "League Table" : `Group ${label}`}
+              </h3>
             </div>
             
             <div className="overflow-x-auto w-full">
@@ -96,14 +110,18 @@ export default function GroupStandingsView({ tournamentId }: { tournamentId: str
                     <th className="px-2 py-2.5 text-left font-medium">Team</th>
                     <th className="px-2 py-2.5 text-center font-medium">P</th>
                     <th className="px-2 py-2.5 text-center font-medium">W</th>
+                    {showGoalCols && <th className="px-2 py-2.5 text-center font-medium">D</th>}
                     <th className="px-2 py-2.5 text-center font-medium">L</th>
-                    <th className="px-2 py-2.5 text-center font-medium">Sets</th>
-                    <th className="px-3 py-2.5 text-right font-medium pr-4">+/-</th>
+                    <th className="px-2 py-2.5 text-center font-medium">
+                      {showGoalCols ? "GF-GA" : "Sets"}
+                    </th>
+                    <th className="px-2 py-2.5 text-center font-medium">+/-</th>
+                    {showGoalCols && <th className="px-3 py-2.5 text-right font-medium pr-4">Pts</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant font-mono tabular-nums">
                   {teams.map((team, idx) => {
-                    const isAdvancing = idx < 2;
+                    const isAdvancing = isLeague ? idx === 0 : idx < 2;
                     return (
                       <tr
                         key={team.team_name}
@@ -115,7 +133,7 @@ export default function GroupStandingsView({ tournamentId }: { tournamentId: str
                           className={`pl-3.5 pr-2 py-2.5 text-center ${
                             isAdvancing ? "font-bold text-text-primary" : "font-normal text-text-muted"
                           }`}
-                          title={isAdvancing ? "Advancing to Knockout Stage" : undefined}
+                          title={isAdvancing ? (isLeague ? "League Leader" : "Advancing to Knockout Stage") : undefined}
                         >
                           {idx + 1}
                         </td>
@@ -132,15 +150,27 @@ export default function GroupStandingsView({ tournamentId }: { tournamentId: str
                         <td className={`px-2 py-2.5 text-center ${team.wins > 0 ? "font-semibold text-text-primary" : "text-text-muted"}`}>
                           {team.wins}
                         </td>
+                        {showGoalCols && (
+                          <td className="px-2 py-2.5 text-center text-text-secondary">
+                            {team.draws ?? 0}
+                          </td>
+                        )}
                         <td className={`px-2 py-2.5 text-center ${team.losses > 0 ? "text-text-secondary" : "text-text-muted"}`}>
                           {team.losses}
                         </td>
                         <td className="px-2 py-2.5 text-center text-text-muted">
-                          {team.total_sets_won}-{team.total_sets_lost}
+                          {showGoalCols
+                            ? `${team.points_for ?? 0}-${team.points_against ?? 0}`
+                            : `${team.total_sets_won}-${team.total_sets_lost}`}
                         </td>
-                        <td className={`px-3 py-2.5 text-right pr-4 ${team.point_diff === 0 ? "text-text-muted" : "text-text-secondary"}`}>
+                        <td className={`px-2 py-2.5 text-center ${team.point_diff === 0 ? "text-text-muted" : "text-text-secondary"}`}>
                           {team.point_diff > 0 ? `+${team.point_diff}` : team.point_diff}
                         </td>
+                        {showGoalCols && (
+                          <td className="px-3 py-2.5 text-right pr-4 font-bold text-text-primary">
+                            {team.points ?? team.wins * 3}
+                          </td>
+                        )}
                       </tr>
                     );
                   })}
@@ -151,10 +181,12 @@ export default function GroupStandingsView({ tournamentId }: { tournamentId: str
         ))}
       </div>
 
-      <div className="flex items-center justify-center gap-2 text-xs text-text-muted pt-1">
-        <span className="w-0.5 h-3.5 bg-text-primary rounded-full shrink-0" />
-        <span>Highlighted rows advance to Knockout Stage</span>
-      </div>
+      {!isLeague && (
+        <div className="flex items-center justify-center gap-2 text-xs text-text-muted pt-1">
+          <span className="w-0.5 h-3.5 bg-text-primary rounded-full shrink-0" />
+          <span>Highlighted rows advance to Knockout Stage</span>
+        </div>
+      )}
     </div>
   );
 }

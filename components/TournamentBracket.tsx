@@ -62,7 +62,11 @@ const MatchCard = ({ match, tournament }: { match: any, tournament: any }) => {
                   })}
                   <div className="flex items-center justify-end pl-1.5 border-l border-outline-variant min-w-[16px]">
                     <span className="text-xs font-digital tabular-nums font-semibold text-text-primary leading-none">
-                      {countSetsWon(extractSetsData(match.scores), i as 0 | 1)}
+                      {match.scores?.walkover
+                        ? match.scores.winner_index === i
+                          ? "W.O."
+                          : "–"
+                        : countSetsWon(extractSetsData(match.scores), i as 0 | 1)}
                     </span>
                   </div>
                   {match.status === 'ongoing' && match.scores && (

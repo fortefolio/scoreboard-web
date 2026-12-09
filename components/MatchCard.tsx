@@ -8,6 +8,7 @@ import Link from "next/link";
 import SportIcon from "@/components/SportIcon";
 import { FollowButton } from "@/components/FollowButton";
 import { useTranslation, getSportTranslation } from "@/lib/i18n";
+import { getDefaultTournamentRules, isGoalBasedSport, isRacketGameSport } from "@/lib/sports";
 
 const TENNIS_POINTS = ["0", "15", "30", "40", "AD"];
 
@@ -58,21 +59,26 @@ export default function MatchCard({ match }: { match: any }) {
     t2: s.team2 ?? s.away ?? 0
   })) : [];
 
+  const isWalkover = Boolean(match.scores?.walkover);
+  const walkoverWinnerIdx = match.scores?.winner_index;
   const setsWon = [countSetsWon(rawSetData, 0), countSetsWon(rawSetData, 1)];
-  const isBeachVolleyball = match.sport_type === 'Beach Volleyball' || match.sport_type === 'beach_volleyball';
-  const setsToWin = isBeachVolleyball ? 2 : 3;
-  const isMatchFinished = match.status === 'completed' || 
-    (match.sport_type !== 'Football' && (setsWon[0] >= setsToWin || setsWon[1] >= setsToWin));
+  const sportMaxSets = getDefaultTournamentRules(match.sport_type).max_sets || 3;
+  const setsToWin = Math.ceil(sportMaxSets / 2);
+  const isGoalSport = isGoalBasedSport(match.sport_type);
+  const isPointsBased = isGoalSport || match.sport_type === "Basketball";
+  const isMatchFinished =
+    match.status === "completed" ||
+    (!isPointsBased && (setsWon[0] >= setsToWin || setsWon[1] >= setsToWin));
   const isOngoingDisplay = isOngoing && !isMatchFinished;
 
   const currentSetNum = Math.min(
-    isBeachVolleyball ? 3 : 5,
+    sportMaxSets,
     setScores.length + (isOngoingDisplay ? 1 : 0)
   );
 
   const currentGames = match.scores?.tennis?.games || [0, 0];
 
-  const isRacketSport = match.sport_type === 'Tennis' || match.sport_type === 'Padel';
+  const isRacketSport = isRacketGameSport(match.sport_type);
 
   const renderPoints = (idx: number) => {
     if (isRacketSport && match.scores?.tennis) {
@@ -84,12 +90,14 @@ export default function MatchCard({ match }: { match: any }) {
     return match.scores?.current?.[idx === 0 ? 'home' : 'away'] ?? 0;
   };
 
-  const isPointsBased = match.sport_type === 'Football' || match.sport_type === 'Basketball';
   const isScheduled = match.status === 'scheduled' && !isMatchFinished;
 
   const getMainScore = (idx: number) => {
     if (isScheduled) {
       return "–";
+    }
+    if (isWalkover) {
+      return walkoverWinnerIdx === idx ? "W.O." : "–";
     }
     if (isPointsBased) {
       return match.scores?.current?.[idx === 0 ? 'home' : 'away'] ?? 0;

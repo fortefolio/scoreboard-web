@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { formatTeamOrPlayerName } from "@/lib/utils/formatName";
 import { extractSetsData } from "@/lib/scoring/sets";
+import { parseOverlayBranding } from "@/lib/overlay/branding";
 
 const TENNIS_POINTS = ["0", "15", "30", "40", "AD"];
 
@@ -19,7 +20,12 @@ export default function MatchOverlayClient() {
 
   const pos = searchParams.get("pos") || "top";
   const scale = searchParams.get("scale") || "md";
-  const showBranding = searchParams.get("brand") !== "0";
+  const {
+    accentColor,
+    sponsorText,
+    logoUrl,
+    showBrand: showBranding,
+  } = parseOverlayBranding(searchParams);
 
   useEffect(() => {
     setHasMounted(true);
@@ -229,13 +235,26 @@ export default function MatchOverlayClient() {
     <div className={`fixed inset-0 pointer-events-none bg-transparent flex justify-center ${positionClasses} font-sans select-none overflow-hidden z-[9999]`}>
       <div className={`transition-transform duration-300 ${scaleClasses}`}>
         {/* Main Broadcast Scoreboard Container */}
-        <div className="bg-[#0b0d14]/95 border border-outline-variant rounded-xl text-text-primary overflow-hidden flex flex-col min-w-[500px] max-w-[700px]">
+        <div
+          className="bg-[#0b0d14]/95 border border-outline-variant rounded-xl text-text-primary overflow-hidden flex flex-col min-w-[500px] max-w-[700px]"
+          style={accentColor ? { borderTopColor: accentColor, borderTopWidth: 3 } : undefined}
+        >
           {/* Top Info Strip */}
           <div className="flex items-center justify-between px-4 py-1.5 bg-surface-container-high/60 border-b border-outline-variant text-xs font-medium">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              {logoUrl && (
+                <img
+                  src={logoUrl}
+                  alt={sponsorText || "Club logo"}
+                  className="w-4 h-4 rounded-sm object-contain shrink-0"
+                />
+              )}
               {isLive ? (
                 <span className="flex items-center gap-1.5 text-text-primary font-medium">
-                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                  <span
+                    className="w-1.5 h-1.5 rounded-full bg-rose-500"
+                    style={accentColor ? { backgroundColor: accentColor } : undefined}
+                  />
                   Live
                 </span>
               ) : (
@@ -244,8 +263,16 @@ export default function MatchOverlayClient() {
                 </span>
               )}
               {match.tournaments?.name && (
-                <span className="text-text-muted truncate max-w-[240px]">
+                <span className="text-text-muted truncate max-w-[200px]">
                   • {match.tournaments.name}
+                </span>
+              )}
+              {sponsorText && (
+                <span
+                  className="text-[10px] px-1.5 py-0.5 rounded bg-surface-container-highest text-text-primary font-semibold border border-outline-variant truncate max-w-[140px]"
+                  style={accentColor ? { borderColor: accentColor } : undefined}
+                >
+                  {sponsorText}
                 </span>
               )}
             </div>
