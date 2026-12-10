@@ -2,7 +2,7 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["Q5YCFNPSPJ.dev.goncaloforte.scoreboard"],
+        "appIDs": ["Q5YCFNPSPJ.com.skorbrd.scoreboard"],
         "components": [
           { "/": "/auth/callback" },
           { "/": "/auth/reset-password" },

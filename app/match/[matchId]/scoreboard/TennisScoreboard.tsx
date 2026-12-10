@@ -37,6 +37,8 @@ export default function TennisScoreboard({
   const { t, translations, locale } = useTranslation();
   const [isFinalizeModalOpen, setIsFinalizeModalOpen] = useState(false);
   const isPadel = matchData?.sport_type === "Padel";
+  const isAmericano = rules?.scoring_mode === "americano";
+  const pointsPerMatch = Math.max(8, Number(rules?.points_per_match) || 24);
   const defaultMaxSets = rules?.max_sets || 3;
   const setsToWin = Math.ceil(defaultMaxSets / 2);
   const isGoldenPoint = isPadel || rules?.golden_point || rules?.no_ad || false; // Padel traditionally plays golden point at 40-40
@@ -74,6 +76,10 @@ export default function TennisScoreboard({
   };
 
   // State
+  const [americanoPoints, setAmericanoPoints] = useState<[number, number]>([
+    Number(matchData?.scores?.current?.home ?? 0),
+    Number(matchData?.scores?.current?.away ?? 0),
+  ]);
   const [points, setPoints] = useState<[number, number]>(
     matchData?.scores?.tennis?.points || [0, 0]
   );
@@ -185,12 +191,40 @@ export default function TennisScoreboard({
 
   const handlePoint = async (winnerIdx: number) => {
     if (!canEdit) return;
+    const side = winnerIdx === 0 ? "home" : "away";
+
+    if (isAmericano) {
+      const next: [number, number] = [americanoPoints[0], americanoPoints[1]];
+      next[winnerIdx] += 1;
+      setAmericanoPoints(next);
+      const totalPts = next[0] + next[1];
+      const matchWon = totalPts >= pointsPerMatch;
+      const updatedScores = {
+        ...scoresRef.current,
+        current: { home: next[0], away: next[1] },
+        match_won: matchWon,
+      };
+      scoresRef.current = updatedScores;
+
+      const { error } = await recordMatchEventAtomic(supabase, {
+        matchId: matchData.id,
+        newScores: updatedScores,
+        newStatus: matchWon ? "completed" : "ongoing",
+        eventData: {
+          type: "point_won",
+          side,
+        },
+      });
+      if (error) {
+        toast.error("Erro ao guardar pontuação.");
+      }
+      return;
+    }
+
     if (serverIdxRef.current === null && serverIdx === null) {
       toast.error("Por favor seleciona o primeiro servidor!");
       return;
     }
-
-    const side = winnerIdx === 0 ? "home" : "away";
 
     const prevState = scoresRef.current;
     const nextScores = calculateTennisScore(prevState, winnerIdx as 0 | 1, effectiveRules);
@@ -271,6 +305,30 @@ export default function TennisScoreboard({
 
   const handleCorrectPoint = async (idx: number) => {
     if (!canEdit) return;
+    if (isAmericano) {
+      if (americanoPoints[idx] <= 0) return;
+      const next: [number, number] = [americanoPoints[0], americanoPoints[1]];
+      next[idx] = Math.max(0, next[idx] - 1);
+      setAmericanoPoints(next);
+      const updatedScores = {
+        ...scoresRef.current,
+        current: { home: next[0], away: next[1] },
+      };
+      scoresRef.current = updatedScores;
+
+      const { error } = await recordMatchEventAtomic(supabase, {
+        matchId: matchData.id,
+        newScores: updatedScores,
+        eventData: {
+          type: "correct_point",
+          side: idx === 0 ? "home" : "away",
+        },
+      });
+      if (error) toast.error("Erro ao corrigir ponto.");
+      else toast.success("Ponto corrigido.");
+      return;
+    }
+
     const currentPoints = scoresRef.current.tennis.points;
     if (currentPoints[idx] <= 0) return;
 
@@ -377,7 +435,7 @@ export default function TennisScoreboard({
       <ScoreboardTeamColumn
         teamName={teamName}
         subLabel={
-          isServing ? (
+          isAmericano ? undefined : isServing ? (
             <span className="inline-flex items-center gap-1.5 text-xs compact:text-[11px] font-medium text-text-primary bg-surface-container-high px-2.5 compact:px-2 py-0.5 rounded-md border border-outline-variant">
               <span className="w-1.5 h-1.5 rounded-full bg-text-primary" />
               {translations.scoreboard.serving}
@@ -388,16 +446,18 @@ export default function TennisScoreboard({
             </span>
           )
         }
-        score={formatPoint(idx)}
+        score={isAmericano ? String(americanoPoints[idx]) : formatPoint(idx)}
         pills={
-          <>
-            <span className="px-2 py-0.5 rounded-md bg-surface-container-high text-text-secondary border border-outline-variant font-medium">
-              {translations.scoreboard.setsShort} <span className="font-digital text-sm compact:text-xs text-text-primary">{setsWon}</span>
-            </span>
-            <span className="px-2 py-0.5 rounded-md bg-surface-container-high text-text-secondary border border-outline-variant font-medium">
-              {translations.scoreboard.gamesShort} <span className="font-digital text-sm compact:text-xs text-text-primary">{games[idx]}</span>
-            </span>
-          </>
+          isAmericano ? undefined : (
+            <>
+              <span className="px-2 py-0.5 rounded-md bg-surface-container-high text-text-secondary border border-outline-variant font-medium">
+                {translations.scoreboard.setsShort} <span className="font-digital text-sm compact:text-xs text-text-primary">{setsWon}</span>
+              </span>
+              <span className="px-2 py-0.5 rounded-md bg-surface-container-high text-text-secondary border border-outline-variant font-medium">
+                {translations.scoreboard.gamesShort} <span className="font-digital text-sm compact:text-xs text-text-primary">{games[idx]}</span>
+              </span>
+            </>
+          )
         }
       />
     );
@@ -421,7 +481,7 @@ export default function TennisScoreboard({
           <ScoreboardActionButton
             variant="secondary"
             onClick={() => handleCorrectPoint(idx)}
-            disabled={points[idx] <= 0}
+            disabled={isAmericano ? americanoPoints[idx] <= 0 : points[idx] <= 0}
             title={translations.scoreboard.undo}
           >
             <span className="material-symbols-outlined text-[14px] landscape-compact:text-[13px]" aria-hidden="true">undo</span>
@@ -429,6 +489,7 @@ export default function TennisScoreboard({
           </ScoreboardActionButton>
         </div>
 
+        {!isAmericano && (
         <div className="flex landscape-compact:flex-col items-center gap-2 compact:gap-1.5 landscape-compact:gap-1 w-full landscape-compact:w-auto">
           <ScoreboardActionButton
             variant="secondary"
@@ -452,6 +513,7 @@ export default function TennisScoreboard({
             <span className="hidden landscape-compact:inline" aria-hidden="true">{locale === "pt" ? "FD" : "DF"}</span>
           </ScoreboardActionButton>
         </div>
+        )}
       </div>
     );
   };
@@ -459,7 +521,7 @@ export default function TennisScoreboard({
   return (
     <div className="w-full max-w-5xl mx-auto flex flex-col items-center flex-1 min-h-0">
       {/* First Server Selector Pop-up Modal */}
-      {serverIdx === null && canEdit && (
+      {!isAmericano && serverIdx === null && canEdit && (
         <div
           role="dialog"
           aria-modal="true"
@@ -540,28 +602,40 @@ export default function TennisScoreboard({
         left={renderTeamColumn(0)}
         leftActions={canEdit ? renderTeamActions(0) : undefined}
         center={
-          <div className="flex flex-col items-center text-center">
-            {/* Set & Game Status */}
-            <div className="text-xs font-medium text-text-muted mb-1">
-              {isTiebreak ? (
-                <span className="text-text-primary font-semibold">Deciding Tie-Break</span>
-              ) : (
-                `Set ${setHistory.length + 1} • Game ${totalGamesInSet + 1}`
-              )}
-            </div>
-
-            {/* Current Games Board */}
-            <div className="flex items-center gap-3 my-2 compact:my-0.5">
-              <div className="text-3xl md:text-4xl compact:text-2xl font-digital text-text-primary py-2 compact:py-1 px-6 compact:px-4 rounded-xl bg-surface-container-high border border-outline-variant tracking-wide">
-                {games[0]} - {games[1]}
+          isAmericano ? (
+            <div className="flex flex-col items-center text-center">
+              <div className="text-xs font-medium text-text-muted mb-1">
+                {locale === "pt" ? "Pontos Totais" : "Total Points"}
+              </div>
+              <div className="flex items-center gap-3 my-2 compact:my-0.5">
+                <div className="text-3xl md:text-4xl compact:text-2xl font-digital text-text-primary py-2 compact:py-1 px-6 compact:px-4 rounded-xl bg-surface-container-high border border-outline-variant tracking-wide">
+                  {americanoPoints[0] + americanoPoints[1]} / {pointsPerMatch}
+                </div>
               </div>
             </div>
+          ) : (
+            <div className="flex flex-col items-center text-center">
+              {/* Set & Game Status */}
+              <div className="text-xs font-medium text-text-muted mb-1">
+                {isTiebreak ? (
+                  <span className="text-text-primary font-semibold">Deciding Tie-Break</span>
+                ) : (
+                  `Set ${setHistory.length + 1} • Game ${totalGamesInSet + 1}`
+                )}
+              </div>
 
-            {/* Server Court Side Indicator */}
-            <div className="flex items-center gap-1.5 text-xs compact:text-[11px] text-text-muted mt-1 compact:mt-0.5">
-              <span className="material-symbols-outlined text-[15px] compact:text-[14px]">swap_horiz</span>
-              <span>{locale === "pt" ? "Lado:" : "Side:"} <strong className="text-text-secondary font-medium">{isDeuceCourt ? translations.scoreboard.tennis.rightDeuceSide : translations.scoreboard.tennis.leftAdvantageSide}</strong></span>
-            </div>
+              {/* Current Games Board */}
+              <div className="flex items-center gap-3 my-2 compact:my-0.5">
+                <div className="text-3xl md:text-4xl compact:text-2xl font-digital text-text-primary py-2 compact:py-1 px-6 compact:px-4 rounded-xl bg-surface-container-high border border-outline-variant tracking-wide">
+                  {games[0]} - {games[1]}
+                </div>
+              </div>
+
+              {/* Server Court Side Indicator */}
+              <div className="flex items-center gap-1.5 text-xs compact:text-[11px] text-text-muted mt-1 compact:mt-0.5">
+                <span className="material-symbols-outlined text-[15px] compact:text-[14px]">swap_horiz</span>
+                <span>{locale === "pt" ? "Lado:" : "Side:"} <strong className="text-text-secondary font-medium">{isDeuceCourt ? translations.scoreboard.tennis.rightDeuceSide : translations.scoreboard.tennis.leftAdvantageSide}</strong></span>
+              </div>
 
             {/* Technical Match Context Alerts */}
             {(isBreakPoint || isDeuceAlert || isChangeOfEnds) && (
@@ -600,6 +674,7 @@ export default function TennisScoreboard({
               </button>
             )}
           </div>
+          )
         }
         right={renderTeamColumn(1)}
         rightActions={canEdit ? renderTeamActions(1) : undefined}

@@ -75,7 +75,8 @@ function MyTournamentsContent() {
   const hasHandledCreateParam = useRef(false);
   const [newName, setNewName] = useState("");
   const [newSport, setNewSport] = useState<string>(SUPPORTED_SPORTS[0].value);
-  const [stage1Type, setStage1Type] = useState<'bracket' | 'groups' | 'double_elimination' | 'league'>('bracket');
+  const [stage1Type, setStage1Type] = useState<'bracket' | 'groups' | 'double_elimination' | 'league' | 'americano' | 'mexicano'>('bracket');
+  const [pointsPerMatch, setPointsPerMatch] = useState<number>(24);
   const [maxTeams, setMaxTeams] = useState<number | "">("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -85,6 +86,7 @@ function MyTournamentsContent() {
     setNewName("");
     setNewSport(SUPPORTED_SPORTS[0].value);
     setStage1Type("bracket");
+    setPointsPerMatch(24);
     setMaxTeams("");
     setStartDate("");
     setEndDate("");
@@ -169,13 +171,19 @@ function MyTournamentsContent() {
       defaultSettings.duration = newSport === "Futsal" ? 40 : 90;
       defaultSettings.format = "halves";
     }
-    const resolvedMaxTeams = stage1Type === "league" ? Math.min(Number(maxTeams || 16), 32) : (maxTeams || 16);
+    const resolvedMaxTeams =
+      stage1Type === "league" || stage1Type === "americano" || stage1Type === "mexicano"
+        ? Math.min(Number(maxTeams || 16), 32)
+        : (maxTeams || 16);
 
     const settings = {
       max_teams: resolvedMaxTeams,
       default: defaultSettings,
       stage_1: {
         type: stage1Type,
+        ...((stage1Type === "americano" || stage1Type === "mexicano") && {
+          points_per_match: pointsPerMatch,
+        }),
         ...(stage1Type === 'groups' && { 
           advance_per_group: 2,
           advance_best_thirds: 0 
@@ -408,7 +416,12 @@ function MyTournamentsContent() {
                   </label>
                   <SelectField
                     value={newSport}
-                    onChange={setNewSport}
+                    onChange={(val) => {
+                      setNewSport(val);
+                      if (val !== "Padel" && (stage1Type === "americano" || stage1Type === "mexicano")) {
+                        setStage1Type("bracket");
+                      }
+                    }}
                     options={SUPPORTED_SPORTS.map((s) => ({
                       value: s.value,
                       label: getSportTranslation(s.value, tr),
@@ -428,13 +441,43 @@ function MyTournamentsContent() {
                     <option value="double_elimination">{isPt ? "Dupla Eliminação" : "Double Elimination"}</option>
                     <option value="groups">{isPt ? "Grupos + Playoffs" : "Groups + Playoffs"}</option>
                     <option value="league">{isPt ? "Liga (Todos contra Todos)" : "League (Round Robin)"}</option>
+                    {newSport === "Padel" && (
+                      <>
+                        <option value="americano">{isPt ? "Padel Americano (Individual)" : "Padel Americano (Individual)"}</option>
+                        <option value="mexicano">{isPt ? "Padel Mexicano (Dinâmico)" : "Padel Mexicano (Dynamic)"}</option>
+                      </>
+                    )}
                   </select>
                 </div>
               </div>
 
+              {(stage1Type === "americano" || stage1Type === "mexicano") && (
+                <div>
+                  <label className="block text-xs font-medium text-text-muted mb-1.5">
+                    {isPt ? "Pontos por Jogo" : "Points per Match"}
+                  </label>
+                  <select
+                    className="w-full px-3.5 py-2.5 bg-surface-container-high rounded-lg border border-outline-variant text-text-primary text-xs outline-none focus:border-outline-focus transition-colors"
+                    value={pointsPerMatch}
+                    onChange={(e) => setPointsPerMatch(Number(e.target.value))}
+                  >
+                    <option value={16}>16 {isPt ? "pontos" : "points"}</option>
+                    <option value={21}>21 {isPt ? "pontos" : "points"}</option>
+                    <option value={24}>24 {isPt ? "pontos" : "points"}</option>
+                    <option value={32}>32 {isPt ? "pontos" : "points"}</option>
+                  </select>
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs font-medium text-text-muted mb-1.5">
-                  {isPt ? "Máximo de Equipas" : "Max Teams"}
+                  {stage1Type === "americano" || stage1Type === "mexicano"
+                    ? isPt
+                      ? "Máximo de Jogadores (4-32)"
+                      : "Max Players (4-32)"
+                    : isPt
+                    ? "Máximo de Equipas"
+                    : "Max Teams"}
                 </label>
                 <input 
                   type="number" 

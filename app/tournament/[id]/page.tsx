@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { toast } from "sonner";
 import GroupStandingsView from "@/components/GroupStandingsView";
+import AmericanoStandingsView from "@/components/AmericanoStandingsView";
 import { DetailPageSkeleton } from "@/components/Skeleton";
 import GroupMatchesView from "@/components/GroupMatchesView";
 import TournamentBracket from "@/components/TournamentBracket";
@@ -188,12 +189,41 @@ function TournamentContent() {
         .from("tournament_participants")
         .select("id, name, seed, created_at")
         .eq("tournament_id", tournamentId)
+        .order("seed", { ascending: true, nullsFirst: false })
         .order("created_at", { ascending: true });
       pData = publicData;
     }
 
     if (pData) {
-      setParticipants(pData);
+      const sorted = [...pData].sort((a, b) => {
+        const sA = a.seed ?? Number.MAX_SAFE_INTEGER;
+        const sB = b.seed ?? Number.MAX_SAFE_INTEGER;
+        if (sA !== sB) return sA - sB;
+        return new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
+      });
+      setParticipants(sorted);
+    }
+  };
+
+  const moveParticipantSeed = async (index: number, direction: -1 | 1) => {
+    const targetIdx = index + direction;
+    if (targetIdx < 0 || targetIdx >= participants.length) return;
+    const next = [...participants];
+    const [moved] = next.splice(index, 1);
+    next.splice(targetIdx, 0, moved);
+    const reindexed = next.map((p, i) => ({ ...p, seed: i + 1 }));
+    setParticipants(reindexed);
+
+    try {
+      const a = reindexed[index];
+      const b = reindexed[targetIdx];
+      await Promise.all([
+        supabase.from("tournament_participants").update({ seed: a.seed }).eq("id", a.id),
+        supabase.from("tournament_participants").update({ seed: b.seed }).eq("id", b.id),
+      ]);
+    } catch (err: any) {
+      toast.error(`Failed to update seed: ${err?.message || "Unknown error"}`);
+      await loadParticipants();
     }
   };
 
@@ -858,7 +888,10 @@ function TournamentContent() {
               <span className="material-symbols-outlined text-[16px] leading-none">groups</span>
               {t("tournament.teamsTab")}
             </button>
-            {(tournament?.settings?.stage_1?.type === 'groups' || tournament?.settings?.stage_1?.type === 'league') && tournament?.status !== 'pending' && (
+            {(tournament?.settings?.stage_1?.type === 'groups' ||
+              tournament?.settings?.stage_1?.type === 'league' ||
+              tournament?.settings?.stage_1?.type === 'americano' ||
+              tournament?.settings?.stage_1?.type === 'mexicano') && tournament?.status !== 'pending' && (
               <>
                 <button 
                   onClick={() => handleTabChange('standings')}
@@ -884,7 +917,10 @@ function TournamentContent() {
                 </button>
               </>
             )}
-            {tournament?.status !== 'pending' && tournament?.settings?.stage_1?.type !== 'league' && (
+            {tournament?.status !== 'pending' &&
+              tournament?.settings?.stage_1?.type !== 'league' &&
+              tournament?.settings?.stage_1?.type !== 'americano' &&
+              tournament?.settings?.stage_1?.type !== 'mexicano' && (
               <button 
                 onClick={() => handleTabChange('bracket')}
                 className={`px-4 sm:px-6 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors flex items-center gap-1.5 shrink-0 ${
@@ -1138,6 +1174,26 @@ function TournamentContent() {
                             )}
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
+                            {isOrganizer && tournament.status === 'pending' && (
+                              <>
+                                <button
+                                  onClick={() => moveParticipantSeed(idx, -1)}
+                                  disabled={idx === 0}
+                                  className="w-8 h-8 rounded-lg bg-surface-container-high text-text-muted hover:text-text-primary hover:bg-surface-container-highest transition-colors flex items-center justify-center border border-outline-variant cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                                  title="Move Seed Up"
+                                >
+                                  <span className="material-symbols-outlined text-[16px] leading-none">arrow_upward</span>
+                                </button>
+                                <button
+                                  onClick={() => moveParticipantSeed(idx, 1)}
+                                  disabled={idx === participants.length - 1}
+                                  className="w-8 h-8 rounded-lg bg-surface-container-high text-text-muted hover:text-text-primary hover:bg-surface-container-highest transition-colors flex items-center justify-center border border-outline-variant cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                                  title="Move Seed Down"
+                                >
+                                  <span className="material-symbols-outlined text-[16px] leading-none">arrow_downward</span>
+                                </button>
+                              </>
+                            )}
                             {isOrganizer && !(tournament.status === 'pending' && isManualParticipant(p)) && (
                               <button
                                 onClick={() => setSelectedParticipant(p)}
@@ -1164,6 +1220,17 @@ function TournamentContent() {
                 </div>
               </div>
             </div>
+          ) : activeTab === 'standings' &&
+            (tournament?.settings?.stage_1?.type === 'americano' ||
+              tournament?.settings?.stage_1?.type === 'mexicano') ? (
+            <div className="max-w-6xl mx-auto">
+              <AmericanoStandingsView
+                tournamentId={tournamentId}
+                formatType={tournament.settings.stage_1.type}
+                isOrganizer={isOrganizer}
+                onRoundGenerated={() => loadTournament()}
+              />
+            </div>
           ) : activeTab === 'standings' && (tournament?.settings?.stage_1?.type === 'groups' || tournament?.settings?.stage_1?.type === 'league') ? (
             <div className="max-w-6xl mx-auto">
                <GroupStandingsView
@@ -1172,7 +1239,11 @@ function TournamentContent() {
                  sportType={tournament?.sport_type}
                />
             </div>
-          ) : activeTab === 'group_matches' && (tournament?.settings?.stage_1?.type === 'groups' || tournament?.settings?.stage_1?.type === 'league') ? (
+          ) : activeTab === 'group_matches' &&
+            (tournament?.settings?.stage_1?.type === 'groups' ||
+              tournament?.settings?.stage_1?.type === 'league' ||
+              tournament?.settings?.stage_1?.type === 'americano' ||
+              tournament?.settings?.stage_1?.type === 'mexicano') ? (
             <div className="max-w-6xl mx-auto">
                <GroupMatchesView tournamentId={tournamentId} tournament={tournament} onSaveOverride={saveOverride} onSaveScheduledDate={saveRoundDate} />
             </div>
