@@ -7,6 +7,9 @@ import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
 import { useTranslation, getSportTranslation } from "@/lib/i18n";
 import SelectField from "@/components/SelectField";
+import TurnstileWidget from "@/components/TurnstileWidget";
+
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
 function SignupContent() {
   const { t } = useTranslation();
@@ -24,6 +27,8 @@ function SignupContent() {
   const [requiresConfirmation, setRequiresConfirmation] = useState(false);
   const [confirmedViaEmail, setConfirmedViaEmail] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   const tournamentId = Array.isArray(id) ? id[0] : id;
 
@@ -119,6 +124,13 @@ function SignupContent() {
       return;
     }
 
+    if (TURNSTILE_SITE_KEY && !turnstileToken) {
+      const msg = "Please complete the verification check before registering.";
+      setSubmitError(msg);
+      toast.error(msg);
+      return;
+    }
+
     setSubmitting(true);
     try {
       const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -134,6 +146,7 @@ function SignupContent() {
           name: teamName.trim(),
           contactEmail: contactEmail.trim(),
           formResponses,
+          turnstileToken: turnstileToken || undefined,
           returnOrigin: window.location.origin,
         }),
       });
@@ -157,6 +170,7 @@ function SignupContent() {
       const message = err?.message || "Could not complete registration. Please try again.";
       setSubmitError(message);
       toast.error(`Registration failed: ${message}`);
+      setTurnstileReset((prev) => prev + 1);
       await refreshParticipantCount();
     } finally {
       setSubmitting(false);
@@ -326,10 +340,16 @@ function SignupContent() {
                   </div>
                 ))}
 
+                <TurnstileWidget
+                  siteKey={TURNSTILE_SITE_KEY}
+                  onToken={setTurnstileToken}
+                  resetTrigger={turnstileReset}
+                />
+
                 <div className="pt-2">
                   <button 
                     type="submit"
-                    disabled={submitting || isFull || isClosed}
+                    disabled={submitting || isFull || isClosed || (Boolean(TURNSTILE_SITE_KEY) && !turnstileToken)}
                     className="w-full bg-text-primary hover:bg-white text-surface-container-lowest py-2.5 px-4 rounded-lg font-medium text-xs transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
                   >
                     {submitting ? (

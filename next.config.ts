@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { buildCspHeader } from "./lib/security/csp";
 
 const nextConfig: NextConfig = {
   /* * React Compiler (Stable in 16.2)
@@ -47,30 +48,7 @@ const nextConfig: NextConfig = {
 
   async headers() {
     const isDev = process.env.NODE_ENV !== "production";
-    const isLocalDb =
-      process.env.NEXT_PUBLIC_SUPABASE_URL?.includes("localhost") ||
-      process.env.NEXT_PUBLIC_SUPABASE_URL?.includes("127.0.0.1");
-
-    const connectSrc =
-      isDev
-        ? "connect-src 'self' https: wss: http: ws:;"
-        : isLocalDb
-        ? "connect-src 'self' https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*;"
-        : "connect-src 'self' https: wss:;";
-
-    const cspDirectives = [
-      "default-src 'self';",
-      isDev
-        ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com;"
-        : "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com;",
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;",
-      "font-src 'self' data: https://fonts.gstatic.com;",
-      "img-src 'self' data: blob: https:;",
-      connectSrc,
-      "frame-ancestors 'none';",
-      "object-src 'none';",
-      "base-uri 'none';",
-    ].join(" ");
+    const cspDirectives = buildCspHeader();
 
     return [
       {

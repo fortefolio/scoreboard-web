@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { supabaseEnv } from "./env";
 import { isProtectedPath } from "@/lib/auth/protected-routes";
+import { buildCspHeader } from "@/lib/security/csp";
 
 const SECURITY_HEADERS: Record<string, string> = {
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains; preload",
@@ -11,35 +12,6 @@ const SECURITY_HEADERS: Record<string, string> = {
   "Permissions-Policy": "camera=(), microphone=(), geolocation=(), browsing-topics=()",
   "Cross-Origin-Opener-Policy": "same-origin",
 };
-
-function buildCspHeader(): string {
-  const isDev = process.env.NODE_ENV !== "production";
-  const isLocalDb =
-    process.env.NEXT_PUBLIC_SUPABASE_URL?.includes("localhost") ||
-    process.env.NEXT_PUBLIC_SUPABASE_URL?.includes("127.0.0.1");
-
-  const connectSrc = isDev
-    ? "connect-src 'self' https: wss: http: ws:;"
-    : isLocalDb
-    ? "connect-src 'self' https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*;"
-    : "connect-src 'self' https: wss:;";
-
-  const scriptSrc = isDev
-    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com;"
-    : "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com;";
-
-  return [
-    "default-src 'self';",
-    scriptSrc,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;",
-    "font-src 'self' data: https://fonts.gstatic.com;",
-    "img-src 'self' data: blob: https:;",
-    connectSrc,
-    "frame-ancestors 'none';",
-    "object-src 'none';",
-    "base-uri 'none';",
-  ].join(" ");
-}
 
 function applySecurityHeaders(res: NextResponse): NextResponse {
   Object.entries(SECURITY_HEADERS).forEach(([key, value]) => {
