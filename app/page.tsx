@@ -25,12 +25,15 @@ import { SUPPORTED_SPORTS } from "@/lib/sports";
 import {
   buildDateStripDays,
   findAdjacentActiveDays,
+  findAdjacentDaysInList,
   findNearestActiveDay,
+  findNearestDayInList,
   formatReadableDay,
   formatShortDay,
   formatStripDayMonth,
   formatStripWeekday,
   getActiveDaySet,
+  getDayUtcBounds,
   getLocalDayKey,
   matchBelongsToDay,
   shiftDayKey,
@@ -95,10 +98,15 @@ function HomeContent() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [dateSort, setDateSort] = useState<"desc" | "asc">("desc");
   const todayKey = useMemo(() => getLocalDayKey(), []);
+  const clientTz = useMemo(
+    () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+    []
+  );
   const [selectedDay, setSelectedDay] = useState<string>(() => getLocalDayKey());
   const [stripAnchorDay, setStripAnchorDay] = useState<string>(() => getLocalDayKey());
   const [hasManuallyPickedDay, setHasManuallyPickedDay] = useState<boolean>(false);
   const [autoFallbackDay, setAutoFallbackDay] = useState<string | null>(null);
+  const [serverActiveDays, setServerActiveDays] = useState<string[] | null>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
 
   // Auth modal query sync
@@ -126,36 +134,102 @@ function HomeContent() {
     }
   }, [searchParams]);
 
-  // Load matches and tournaments
-  const fetchData = useCallback(async () => {
+  // Load tournaments on mount
+  const fetchTournaments = useCallback(async () => {
     try {
-      setLoading(true);
-
-      const [matchesRes, tournamentsRes] = await Promise.all([
-        supabase
-          .from("matches")
-          .select("*, tournaments(name), organizer:users!organizer_id(username)")
-          .order("created_at", { ascending: false })
-          .limit(100),
-        supabase
-          .from("tournaments")
-          .select("*, organizer:users!organizer_id(username)")
-          .order("created_at", { ascending: false })
-          .limit(100),
-      ]);
-
-      if (matchesRes.data) setMatches(matchesRes.data);
+      const tournamentsRes = await supabase
+        .from("tournaments")
+        .select("*, organizer:users!organizer_id(username)")
+        .order("created_at", { ascending: false })
+        .limit(100);
       if (tournamentsRes.data) setTournaments(tournamentsRes.data);
     } catch (err) {
-      console.error("Error fetching home data:", err);
-    } finally {
-      setLoading(false);
+      console.error("Error fetching tournaments:", err);
     }
   }, [supabase]);
 
+  // Load active days from server RPC (respecting sport & status filters)
+  const fetchActiveDays = useCallback(async () => {
+    try {
+      const { data, error } = await supabase.rpc("get_active_match_days", {
+        p_tz: clientTz,
+        p_sport: sportFilter,
+        p_status: statusFilter,
+      });
+      if (!error && Array.isArray(data)) {
+        setServerActiveDays(
+          data
+            .map((row: { day_key?: string }) => row.day_key)
+            .filter((k): k is string => Boolean(k))
+            .sort()
+        );
+        return;
+      }
+    } catch {
+      // Fallback to client-derived active days if RPC is unavailable
+    }
+    setServerActiveDays(null);
+  }, [supabase, clientTz, sportFilter, statusFilter]);
+
+  const isSearchingMatches = searchQuery.trim().length > 0;
+
+  // Load matches for the selected day (or wider window during text search)
+  const fetchMatchesForView = useCallback(async () => {
+    try {
+      setLoading(true);
+      let query = supabase
+        .from("matches")
+        .select("*, tournaments(name), organizer:users!organizer_id(username)");
+
+      if (!isSearchingMatches) {
+        const { startIso, endIso } = getDayUtcBounds(selectedDay);
+        if (selectedDay === todayKey) {
+          query = query.or(
+            `and(effective_at.gte.${startIso},effective_at.lt.${endIso}),status.eq.ongoing`
+          );
+        } else {
+          query = query.gte("effective_at", startIso).lt("effective_at", endIso);
+        }
+      }
+
+      const matchesRes = await query
+        .order("effective_at", { ascending: false })
+        .limit(200);
+
+      if (!matchesRes.error && matchesRes.data) {
+        setMatches(matchesRes.data);
+      } else {
+        // Fallback if effective_at column is not yet migrated
+        const fallbackRes = await supabase
+          .from("matches")
+          .select("*, tournaments(name), organizer:users!organizer_id(username)")
+          .order("created_at", { ascending: false })
+          .limit(100);
+        if (fallbackRes.data) setMatches(fallbackRes.data);
+      }
+    } catch (err) {
+      console.error("Error fetching home matches:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, [supabase, selectedDay, todayKey, isSearchingMatches]);
+
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    fetchTournaments();
+  }, [fetchTournaments]);
+
+  useEffect(() => {
+    fetchActiveDays();
+  }, [fetchActiveDays]);
+
+  useEffect(() => {
+    fetchMatchesForView();
+  }, [fetchMatchesForView]);
+
+  // Keep existing fetchData alias for realtime/handlers if referenced
+  const fetchData = useCallback(async () => {
+    await Promise.all([fetchTournaments(), fetchActiveDays(), fetchMatchesForView()]);
+  }, [fetchTournaments, fetchActiveDays, fetchMatchesForView]);
 
   // Handle Tab Switch
   const handleTabChange = (tab: "matches" | "tournaments" | "following") => {
@@ -171,7 +245,25 @@ function HomeContent() {
 
   // Smart C-Hybrid fallback: if Today has 0 matches on initial load, snap to nearest active day
   useEffect(() => {
-    if (loading || hasManuallyPickedDay || matches.length === 0) return;
+    if (hasManuallyPickedDay) return;
+    if (serverActiveDays !== null) {
+      if (serverActiveDays.length === 0) return;
+      if (serverActiveDays.includes(todayKey)) {
+        setSelectedDay(todayKey);
+        setStripAnchorDay(todayKey);
+        setAutoFallbackDay(null);
+        return;
+      }
+      const nearest = findNearestDayInList(serverActiveDays, todayKey);
+      if (nearest && nearest !== todayKey) {
+        setSelectedDay(nearest);
+        setStripAnchorDay(nearest);
+        setAutoFallbackDay(nearest);
+      }
+      return;
+    }
+
+    if (loading || matches.length === 0) return;
     const hasToday = matches.some((m) => matchBelongsToDay(m, todayKey, todayKey));
     if (hasToday) {
       setSelectedDay(todayKey);
@@ -185,7 +277,7 @@ function HomeContent() {
       setStripAnchorDay(nearest);
       setAutoFallbackDay(nearest);
     }
-  }, [loading, hasManuallyPickedDay, matches, todayKey]);
+  }, [loading, hasManuallyPickedDay, matches, serverActiveDays, todayKey]);
 
   const handleSelectDay = useCallback((dayKey: string) => {
     setSelectedDay(dayKey);
@@ -438,8 +530,6 @@ function HomeContent() {
       });
   }, [matches, sportFilter, statusFilter, searchQuery, dateSort]);
 
-  const isSearchingMatches = searchQuery.trim().length > 0;
-
   const filteredMatches = useMemo(() => {
     if (isSearchingMatches) return baseFilteredMatches;
     const dayMatches = baseFilteredMatches.filter((m) =>
@@ -448,15 +538,19 @@ function HomeContent() {
     return sortDailyMatches(dayMatches);
   }, [baseFilteredMatches, isSearchingMatches, selectedDay, todayKey]);
 
-  const adjacentActiveDays = useMemo(
-    () => findAdjacentActiveDays(baseFilteredMatches, selectedDay, todayKey),
-    [baseFilteredMatches, selectedDay, todayKey]
-  );
+  const adjacentActiveDays = useMemo(() => {
+    if (serverActiveDays !== null && !isSearchingMatches) {
+      return findAdjacentDaysInList(serverActiveDays, selectedDay);
+    }
+    return findAdjacentActiveDays(baseFilteredMatches, selectedDay, todayKey);
+  }, [serverActiveDays, isSearchingMatches, selectedDay, baseFilteredMatches, todayKey]);
 
-  const activeDaySet = useMemo(
-    () => getActiveDaySet(baseFilteredMatches, todayKey),
-    [baseFilteredMatches, todayKey]
-  );
+  const activeDaySet = useMemo(() => {
+    if (serverActiveDays !== null && !isSearchingMatches) {
+      return new Set(serverActiveDays);
+    }
+    return getActiveDaySet(baseFilteredMatches, todayKey);
+  }, [serverActiveDays, isSearchingMatches, baseFilteredMatches, todayKey]);
 
   const desktopStripDays = useMemo(
     () => buildDateStripDays(stripAnchorDay, 7, todayKey),

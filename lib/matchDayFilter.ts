@@ -24,6 +24,44 @@ export function shiftDayKey(dayKey: string, deltaDays: number): string {
   return getLocalDayKey(date);
 }
 
+export function getDayUtcBounds(dayKey: string): {
+  startIso: string;
+  endIso: string;
+} {
+  const [y, m, d] = dayKey.split("-").map(Number);
+  const start = new Date(y || 1970, (m || 1) - 1, d || 1, 0, 0, 0, 0);
+  const end = new Date(y || 1970, (m || 1) - 1, (d || 1) + 1, 0, 0, 0, 0);
+  return {
+    startIso: start.toISOString(),
+    endIso: end.toISOString(),
+  };
+}
+
+export function findNearestDayInList(
+  sortedDays: string[],
+  todayKey: string
+): string | null {
+  if (sortedDays.length === 0) return null;
+  if (sortedDays.includes(todayKey)) return todayKey;
+  const past = sortedDays.filter((d) => d < todayKey);
+  if (past.length > 0) return past[past.length - 1];
+  const future = sortedDays.filter((d) => d > todayKey);
+  return future.length > 0 ? future[0] : null;
+}
+
+export function findAdjacentDaysInList(
+  sortedDays: string[],
+  selectedDay: string
+): { prevDay: string | null; nextDay: string | null } {
+  let prevDay: string | null = null;
+  let nextDay: string | null = null;
+  for (const d of sortedDays) {
+    if (d < selectedDay) prevDay = d;
+    else if (d > selectedDay && nextDay === null) nextDay = d;
+  }
+  return { prevDay, nextDay };
+}
+
 export function isMatchLive(status?: string | null): boolean {
   const s = status?.toLowerCase();
   return s === "ongoing" || s === "live";

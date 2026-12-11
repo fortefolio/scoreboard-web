@@ -299,6 +299,31 @@ function TournamentContent() {
       .eq('id', tournamentId);
 
     if (!error) {
+      // Sync scheduled_at on scheduled matches for this round/stage so they appear on the right day in the homepage Date Strip
+      const scheduledAtIso = date
+        ? (date.includes("T") ? new Date(date) : new Date(`${date}T12:00:00`)).toISOString()
+        : null;
+
+      if (key === "group_stage") {
+        await supabase
+          .from("matches")
+          .update({ scheduled_at: scheduledAtIso })
+          .eq("tournament_id", tournamentId)
+          .not("group_label", "is", null)
+          .eq("status", "scheduled");
+      } else if (key.startsWith("bracket_")) {
+        const roundNum = Number(key.replace("bracket_", ""));
+        if (Number.isFinite(roundNum) && roundNum > 0) {
+          await supabase
+            .from("matches")
+            .update({ scheduled_at: scheduledAtIso })
+            .eq("tournament_id", tournamentId)
+            .eq("round_number", roundNum)
+            .is("group_label", null)
+            .eq("status", "scheduled");
+        }
+      }
+
       setTournament({ ...tournament, settings: newSettings });
       toast.success(`Date updated for ${key}`);
     } else {

@@ -199,7 +199,7 @@ describe.skipIf(!hasBackend)("fcm-notifications webhook & token routing", () => 
           keyId: "ABC1234567",
           teamId: "Q5YCFNPSPJ",
           privateKeyPem: testApnsPem,
-          bundleId: "dev.goncaloforte.scoreboard",
+          bundleId: "com.skorbrd.scoreboard",
         },
         badgeCount: 3,
         nowSeconds: () => 1795130000,
@@ -234,7 +234,7 @@ describe.skipIf(!hasBackend)("fcm-notifications webhook & token routing", () => 
     expect(apnsBody.aps.badge).toBe(3);
     expect(apnsBody.match_id).toBe("m-1");
     const apnsHeaders = apnsCall?.init.headers as Record<string, string>;
-    expect(apnsHeaders["apns-topic"]).toBe("dev.goncaloforte.scoreboard");
+    expect(apnsHeaders["apns-topic"]).toBe("com.skorbrd.scoreboard");
     expect(apnsHeaders.authorization).toMatch(
       /^bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/
     );
@@ -260,7 +260,7 @@ describe.skipIf(!hasBackend)("fcm-notifications webhook & token routing", () => 
           keyId: "ABC1234567",
           teamId: "Q5YCFNPSPJ",
           privateKeyPem: testApnsPem,
-          bundleId: "dev.goncaloforte.scoreboard",
+          bundleId: "com.skorbrd.scoreboard",
         },
       }
     );
@@ -294,7 +294,7 @@ describe.skipIf(!hasBackend)("fcm-notifications webhook & token routing", () => 
           keyId: "ABC1234567",
           teamId: "Q5YCFNPSPJ",
           privateKeyPem: testApnsPem,
-          bundleId: "dev.goncaloforte.scoreboard",
+          bundleId: "com.skorbrd.scoreboard",
         },
       }
     );

@@ -2,8 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { supabaseEnv } from "@/lib/supabase/env";
 
-export const dynamic = "force-dynamic";
-
 export function sanitizeNextPath(nextParam: string | null, origin: string): string {
   if (!nextParam) return "/";
   const trimmed = nextParam.trim();
