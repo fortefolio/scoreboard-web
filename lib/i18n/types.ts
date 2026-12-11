@@ -79,6 +79,7 @@ export interface Translations {
     ongoing: string;
     completed: string;
     cancelled: string;
+    abandoned: string;
     live: string;
     final: string;
     finished: string;

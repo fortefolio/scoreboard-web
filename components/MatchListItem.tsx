@@ -100,7 +100,13 @@ export default function MatchListItem({
             </span>
           ) : (
             <span className="text-[11px] text-text-muted whitespace-nowrap truncate">
-              {isCompleted ? t("status.completed") : t("status.scheduled")}
+              {isCompleted
+                ? t("status.completed")
+                : match.status === "cancelled"
+                ? t("status.cancelled")
+                : match.status === "abandoned"
+                ? t("status.abandoned")
+                : t("status.scheduled")}
             </span>
           )}
         </div>

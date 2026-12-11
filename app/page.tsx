@@ -10,7 +10,6 @@ import { formatTeamOrPlayerName } from "@/lib/utils/formatName";
 import MatchCard from "@/components/MatchCard";
 import { MatchListSkeleton } from "@/components/Skeleton";
 import SportIcon from "@/components/SportIcon";
-import SportFilterBar from "@/components/SportFilterBar";
 import MatchListItem from "@/components/MatchListItem";
 import GroupedMatchList from "@/components/GroupedMatchList";
 import DataTable from "@/components/DataTable";
@@ -18,9 +17,25 @@ import { getMatchColumns, getTournamentColumns } from "@/components/entityTableC
 import { FollowButton } from "@/components/FollowButton";
 import Pagination from "@/components/Pagination";
 import SelectField from "@/components/SelectField";
+import CalendarPopover from "@/components/CalendarPopover";
 import MatchAtmosphereBackground from "@/components/match/MatchAtmosphereBackground";
 import { useFollow } from "@/lib/hooks/useFollow";
 import { useTranslation, getSportTranslation } from "@/lib/i18n";
+import { SUPPORTED_SPORTS } from "@/lib/sports";
+import {
+  buildDateStripDays,
+  findAdjacentActiveDays,
+  findNearestActiveDay,
+  formatReadableDay,
+  formatShortDay,
+  formatStripDayMonth,
+  formatStripWeekday,
+  getActiveDaySet,
+  getLocalDayKey,
+  matchBelongsToDay,
+  shiftDayKey,
+  sortDailyMatches,
+} from "@/lib/matchDayFilter";
 import { validatePassword } from "@/lib/auth/passwordValidation";
 import { GuestLandingHero } from "@/components/landing/GuestLandingHero";
 import { TechnicalCapabilitiesSection } from "@/components/landing/TechnicalCapabilitiesSection";
@@ -79,6 +94,11 @@ function HomeContent() {
   const [sportFilter, setSportFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [dateSort, setDateSort] = useState<"desc" | "asc">("desc");
+  const todayKey = useMemo(() => getLocalDayKey(), []);
+  const [selectedDay, setSelectedDay] = useState<string>(() => getLocalDayKey());
+  const [stripAnchorDay, setStripAnchorDay] = useState<string>(() => getLocalDayKey());
+  const [hasManuallyPickedDay, setHasManuallyPickedDay] = useState<boolean>(false);
+  const [autoFallbackDay, setAutoFallbackDay] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
 
   // Auth modal query sync
@@ -149,11 +169,41 @@ function HomeContent() {
     );
   };
 
+  // Smart C-Hybrid fallback: if Today has 0 matches on initial load, snap to nearest active day
+  useEffect(() => {
+    if (loading || hasManuallyPickedDay || matches.length === 0) return;
+    const hasToday = matches.some((m) => matchBelongsToDay(m, todayKey, todayKey));
+    if (hasToday) {
+      setSelectedDay(todayKey);
+      setStripAnchorDay(todayKey);
+      setAutoFallbackDay(null);
+      return;
+    }
+    const nearest = findNearestActiveDay(matches, todayKey);
+    if (nearest && nearest !== todayKey) {
+      setSelectedDay(nearest);
+      setStripAnchorDay(nearest);
+      setAutoFallbackDay(nearest);
+    }
+  }, [loading, hasManuallyPickedDay, matches, todayKey]);
+
+  const handleSelectDay = useCallback((dayKey: string) => {
+    setSelectedDay(dayKey);
+    setStripAnchorDay(dayKey);
+    setHasManuallyPickedDay(true);
+    setAutoFallbackDay(null);
+    setCurrentPage(1);
+  }, []);
+
   const clearFilters = () => {
     setSearchQuery("");
     setSportFilter("all");
     setStatusFilter("all");
     setDateSort("desc");
+    setSelectedDay(todayKey);
+    setStripAnchorDay(todayKey);
+    setHasManuallyPickedDay(false);
+    setAutoFallbackDay(null);
     setCurrentPage(1);
   };
 
@@ -332,8 +382,8 @@ function HomeContent() {
     }
   };
 
-  // Filter & Search Matches
-  const filteredMatches = useMemo(() => {
+  // Filter & Search Matches (without day filter, used for search + adjacent active day lookup)
+  const baseFilteredMatches = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
     return matches
@@ -387,6 +437,47 @@ function HomeContent() {
         return dateSort === "desc" ? dateB - dateA : dateA - dateB;
       });
   }, [matches, sportFilter, statusFilter, searchQuery, dateSort]);
+
+  const isSearchingMatches = searchQuery.trim().length > 0;
+
+  const filteredMatches = useMemo(() => {
+    if (isSearchingMatches) return baseFilteredMatches;
+    const dayMatches = baseFilteredMatches.filter((m) =>
+      matchBelongsToDay(m, selectedDay, todayKey)
+    );
+    return sortDailyMatches(dayMatches);
+  }, [baseFilteredMatches, isSearchingMatches, selectedDay, todayKey]);
+
+  const adjacentActiveDays = useMemo(
+    () => findAdjacentActiveDays(baseFilteredMatches, selectedDay, todayKey),
+    [baseFilteredMatches, selectedDay, todayKey]
+  );
+
+  const activeDaySet = useMemo(
+    () => getActiveDaySet(baseFilteredMatches, todayKey),
+    [baseFilteredMatches, todayKey]
+  );
+
+  const desktopStripDays = useMemo(
+    () => buildDateStripDays(stripAnchorDay, 7, todayKey),
+    [stripAnchorDay, todayKey]
+  );
+
+  const mobileStripDays = useMemo(
+    () => buildDateStripDays(stripAnchorDay, 5, todayKey),
+    [stripAnchorDay, todayKey]
+  );
+
+  const sportOptions = useMemo(
+    () => [
+      { value: "all", label: t("sports.all") },
+      ...SUPPORTED_SPORTS.map((s) => ({
+        value: s.value,
+        label: t(`sports.${s.i18nKey}`) || s.value,
+      })),
+    ],
+    [t]
+  );
 
   // Filter & Search Tournaments
   const filteredTournaments = useMemo(() => {
@@ -629,11 +720,12 @@ function HomeContent() {
           )
         ) : (
           <>
-            {/* Precision Controls Toolbar */}
+            {/* Unified Compact Command Card + Integrated Date Strip */}
             <div
               id="live-feed"
-              className="relative z-20 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 sm:gap-4 mb-3 sm:mb-4 bg-surface-container/70 backdrop-blur-md p-2.5 sm:p-3 rounded-2xl border border-outline-variant shadow-sm"
+              className="relative z-20 flex flex-col gap-2.5 mb-4 sm:mb-5 bg-surface-container/80 backdrop-blur-md p-2.5 sm:p-3 rounded-2xl border border-outline-variant shadow-sm"
             >
+              <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-2.5 sm:gap-3">
           {/* Top (mobile) / Left (desktop): Following Filter + Search */}
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-4 shrink-0">
             {/* Favorites/Following Type Segmented Control */}
@@ -826,10 +918,22 @@ function HomeContent() {
           </div>
 
           {/* Bottom (mobile) / Right (desktop): Dropdowns on left, Action + Toggle on right */}
-          <div className="flex items-center justify-between sm:flex-1 gap-3">
-            <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+          <div className="flex items-center justify-between sm:flex-1 gap-2.5">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-wrap">
+              {/* Sport Filter */}
+              <SelectField
+                variant="inline"
+                label={t("common.sport")}
+                value={sportFilter}
+                onChange={(val) => {
+                  setSportFilter(val);
+                  setCurrentPage(1);
+                }}
+                options={sportOptions}
+              />
+
               {/* Divider */}
-              <div className="hidden sm:block h-6 w-px bg-outline-variant/60 shrink-0" />
+              <div className="hidden sm:block h-5 w-px bg-outline-variant/60 shrink-0" />
 
               {/* Status Filter */}
               <SelectField
@@ -848,26 +952,31 @@ function HomeContent() {
                 ]}
               />
 
-              {/* Divider */}
-              <div className="hidden sm:block h-6 w-px bg-outline-variant/60 shrink-0" />
-
-              {/* Date Sort */}
-              <SelectField
-                variant="inline"
-                label={t("common.date")}
-                value={dateSort}
-                onChange={(val) => {
-                  setDateSort(val as "desc" | "asc");
-                  setCurrentPage(1);
-                }}
-                options={[
-                  { value: "desc", label: t("common.recentFirst") },
-                  { value: "asc", label: t("common.oldestFirst") },
-                ]}
-              />
+              {/* Date Sort (Tournaments tab only; Matches uses Date Strip below) */}
+              {activeTab !== "matches" && (
+                <>
+                  <div className="hidden sm:block h-5 w-px bg-outline-variant/60 shrink-0" />
+                  <SelectField
+                    variant="inline"
+                    label={t("common.date")}
+                    value={dateSort}
+                    onChange={(val) => {
+                      setDateSort(val as "desc" | "asc");
+                      setCurrentPage(1);
+                    }}
+                    options={[
+                      { value: "desc", label: t("common.recentFirst") },
+                      { value: "asc", label: t("common.oldestFirst") },
+                    ]}
+                  />
+                </>
+              )}
 
               {/* Clear filters button */}
-              {(sportFilter !== "all" || statusFilter !== "all" || searchQuery !== "" || dateSort !== "desc") && (
+              {(sportFilter !== "all" ||
+                statusFilter !== "all" ||
+                searchQuery !== "" ||
+                (activeTab !== "matches" && dateSort !== "desc")) && (
                 <button
                   type="button"
                   onClick={clearFilters}
@@ -937,18 +1046,163 @@ function HomeContent() {
             </div>
           </div>
           </div>
-        </div>
+          </div>
 
-            {/* Horizontal Sport Filter Bar (mirrors scoreboard-mobile) */}
-            <div className="mb-5 sm:mb-6">
-              <SportFilterBar
-                selectedSport={sportFilter}
-                onSelectSport={(sport) => {
-                  setSportFilter(sport);
-                  setCurrentPage(1);
-                }}
-              />
+          {/* Integrated Date Strip (Matches tab) */}
+          {activeTab === "matches" && !isSearchingMatches && (
+            <div className="border-t border-outline-variant/60 pt-2">
+              {/* Desktop 7-day strip */}
+              <div className="hidden sm:flex items-center gap-1.5">
+                <div className="grid grid-cols-[28px_repeat(7,1fr)_28px] items-center gap-1 flex-1">
+                  <button
+                    type="button"
+                    onClick={() => setStripAnchorDay((d) => shiftDayKey(d, -4))}
+                    aria-label={locale === "pt" ? "Dias anteriores" : "Previous days"}
+                    className="h-9 rounded-lg flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-surface-container-high transition-colors cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">chevron_left</span>
+                  </button>
+                  {desktopStripDays.map((dayKey) => {
+                    const isSelected = dayKey === selectedDay;
+                    const isToday = dayKey === todayKey;
+                    const hasMatches = activeDaySet.has(dayKey);
+                    return (
+                      <button
+                        key={dayKey}
+                        type="button"
+                        onClick={() => handleSelectDay(dayKey)}
+                        className={`h-9 rounded-lg flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
+                          isSelected
+                            ? "bg-surface-container-highest border border-outline text-text-primary"
+                            : "border border-transparent text-text-muted hover:text-text-primary hover:bg-surface-container-high/60"
+                        }`}
+                      >
+                        <span
+                          className={`text-[10px] leading-none font-medium ${
+                            isToday && !isSelected ? "text-text-primary" : ""
+                          }`}
+                        >
+                          {formatStripWeekday(dayKey, todayKey, locale)}
+                        </span>
+                        <span className="text-[11.5px] leading-none font-semibold tabular-nums">
+                          {formatStripDayMonth(dayKey)}
+                        </span>
+                        <span
+                          className={`w-1 h-1 rounded-full ${
+                            !hasMatches
+                              ? "opacity-0"
+                              : isSelected
+                              ? "bg-text-primary"
+                              : "bg-text-muted"
+                          }`}
+                        />
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => setStripAnchorDay((d) => shiftDayKey(d, 4))}
+                    aria-label={locale === "pt" ? "Próximos dias" : "Next days"}
+                    className="h-9 rounded-lg flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-surface-container-high transition-colors cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">chevron_right</span>
+                  </button>
+                </div>
+                {!desktopStripDays.includes(todayKey) && (
+                  <button
+                    type="button"
+                    onClick={() => handleSelectDay(todayKey)}
+                    className="h-9 px-2.5 rounded-lg text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface-container-high border border-outline-variant/60 transition-colors cursor-pointer shrink-0"
+                  >
+                    {locale === "pt" ? "Hoje" : "Today"}
+                  </button>
+                )}
+                <CalendarPopover
+                  selectedDay={selectedDay}
+                  todayKey={todayKey}
+                  activeDays={activeDaySet}
+                  locale={locale}
+                  onSelectDay={handleSelectDay}
+                />
+              </div>
+
+              {/* Mobile 5-day strip */}
+              <div className="flex sm:hidden items-center gap-1">
+                <div className="grid grid-cols-[24px_repeat(5,1fr)_24px] items-center gap-0.5 flex-1">
+                  <button
+                    type="button"
+                    onClick={() => setStripAnchorDay((d) => shiftDayKey(d, -3))}
+                    aria-label={locale === "pt" ? "Dias anteriores" : "Previous days"}
+                    className="h-9 rounded-lg flex items-center justify-center text-text-muted hover:text-text-primary transition-colors cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">chevron_left</span>
+                  </button>
+                  {mobileStripDays.map((dayKey) => {
+                    const isSelected = dayKey === selectedDay;
+                    const isToday = dayKey === todayKey;
+                    const hasMatches = activeDaySet.has(dayKey);
+                    return (
+                      <button
+                        key={dayKey}
+                        type="button"
+                        onClick={() => handleSelectDay(dayKey)}
+                        className={`h-9 rounded-lg flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
+                          isSelected
+                            ? "bg-surface-container-highest border border-outline text-text-primary"
+                            : "border border-transparent text-text-muted hover:text-text-primary"
+                        }`}
+                      >
+                        <span
+                          className={`text-[9.5px] leading-none font-medium ${
+                            isToday && !isSelected ? "text-text-primary" : ""
+                          }`}
+                        >
+                          {formatStripWeekday(dayKey, todayKey, locale)}
+                        </span>
+                        <span className="text-[11px] leading-none font-semibold tabular-nums">
+                          {formatStripDayMonth(dayKey)}
+                        </span>
+                        <span
+                          className={`w-1 h-1 rounded-full ${
+                            !hasMatches
+                              ? "opacity-0"
+                              : isSelected
+                              ? "bg-text-primary"
+                              : "bg-text-muted"
+                          }`}
+                        />
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => setStripAnchorDay((d) => shiftDayKey(d, 3))}
+                    aria-label={locale === "pt" ? "Próximos dias" : "Next days"}
+                    className="h-9 rounded-lg flex items-center justify-center text-text-muted hover:text-text-primary transition-colors cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">chevron_right</span>
+                  </button>
+                </div>
+                {!mobileStripDays.includes(todayKey) && (
+                  <button
+                    type="button"
+                    onClick={() => handleSelectDay(todayKey)}
+                    className="h-9 px-2 rounded-lg text-[11px] font-medium text-text-secondary hover:text-text-primary border border-outline-variant/60 transition-colors cursor-pointer shrink-0"
+                  >
+                    {locale === "pt" ? "Hoje" : "Today"}
+                  </button>
+                )}
+                <CalendarPopover
+                  selectedDay={selectedDay}
+                  todayKey={todayKey}
+                  activeDays={activeDaySet}
+                  locale={locale}
+                  onSelectDay={handleSelectDay}
+                />
+              </div>
             </div>
+          )}
+        </div>
           </>
         )}
 
@@ -962,18 +1216,81 @@ function HomeContent() {
           {/* TAB 1: MATCHES */}
           {activeTab === "matches" && (
             <div className="w-full">
+              {autoFallbackDay === selectedDay &&
+                selectedDay !== todayKey &&
+                !isSearchingMatches &&
+                filteredMatches.length > 0 && (
+                  <div className="flex items-center justify-between gap-3 px-3.5 py-2 mb-3 rounded-xl bg-surface-container border border-outline-variant/70 text-xs">
+                    <span className="text-text-secondary">
+                      {locale === "pt"
+                        ? `Sem jogos hoje · A mostrar ${formatReadableDay(selectedDay, todayKey, locale)}`
+                        : `No matches today · Showing ${formatReadableDay(selectedDay, todayKey, locale)}`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectDay(todayKey)}
+                      className="text-text-primary font-medium hover:underline underline-offset-2 cursor-pointer shrink-0"
+                    >
+                      {locale === "pt" ? "Ir para Hoje" : "View Today"}
+                    </button>
+                  </div>
+                )}
+
               {filteredMatches.length === 0 ? (
                 <div className="bg-surface-container rounded-2xl p-10 sm:p-12 text-center border border-outline-variant">
                   <div className="w-11 h-11 rounded-xl bg-surface-container-high border border-outline-variant flex items-center justify-center mx-auto mb-3 text-text-secondary">
-                    <span className="material-symbols-outlined text-2xl">emoji_events</span>
+                    <span className="material-symbols-outlined text-2xl">
+                      {isSearchingMatches ? "emoji_events" : "calendar_today"}
+                    </span>
                   </div>
                   <h3 className="font-sans font-semibold text-base text-text-primary mb-1.5">
-                    {t("home.noMatchesFound")}
+                    {isSearchingMatches
+                      ? t("home.noMatchesFound")
+                      : locale === "pt"
+                      ? `Sem jogos em ${formatReadableDay(selectedDay, todayKey, locale)}`
+                      : `No matches on ${formatReadableDay(selectedDay, todayKey, locale)}`}
                   </h3>
                   <p className="text-text-muted text-xs max-w-md mx-auto mb-5 leading-relaxed">
-                    {t("home.noMatchesFilterDesc")}
+                    {isSearchingMatches
+                      ? t("home.noMatchesFilterDesc")
+                      : locale === "pt"
+                      ? "Navega para um dia com jogos ou cria um novo jogo."
+                      : "Jump to a day with scheduled or finished matches, or create a new match."}
                   </p>
                   <div className="flex flex-wrap items-center justify-center gap-2">
+                    {!isSearchingMatches && adjacentActiveDays.prevDay && (
+                      <button
+                        type="button"
+                        onClick={() => handleSelectDay(adjacentActiveDays.prevDay!)}
+                        className="px-3.5 py-2 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-text-primary text-xs font-medium border border-outline-variant inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-[15px] text-text-muted">
+                          chevron_left
+                        </span>
+                        {formatShortDay(adjacentActiveDays.prevDay, todayKey, locale)}
+                      </button>
+                    )}
+                    {!isSearchingMatches && selectedDay !== todayKey && (
+                      <button
+                        type="button"
+                        onClick={() => handleSelectDay(todayKey)}
+                        className="px-3.5 py-2 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-text-primary text-xs font-medium border border-outline-variant inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        {locale === "pt" ? "Hoje" : "Today"}
+                      </button>
+                    )}
+                    {!isSearchingMatches && adjacentActiveDays.nextDay && (
+                      <button
+                        type="button"
+                        onClick={() => handleSelectDay(adjacentActiveDays.nextDay!)}
+                        className="px-3.5 py-2 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-text-primary text-xs font-medium border border-outline-variant inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        {formatShortDay(adjacentActiveDays.nextDay, todayKey, locale)}
+                        <span className="material-symbols-outlined text-[15px] text-text-muted">
+                          chevron_right
+                        </span>
+                      </button>
+                    )}
                     {user && (
                       <button
                         type="button"
@@ -984,14 +1301,6 @@ function HomeContent() {
                         {t("common.newMatch")}
                       </button>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => handleTabChange("tournaments")}
-                      className="px-3.5 py-2 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-text-primary text-xs font-medium border border-outline-variant inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      <span className="material-symbols-outlined text-[15px] text-text-muted">emoji_events</span>
-                      {t("home.tournamentsTab")}
-                    </button>
                     {(sportFilter !== "all" || statusFilter !== "all" || searchQuery !== "") && (
                       <button
                         type="button"

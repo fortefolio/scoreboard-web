@@ -40,6 +40,8 @@ const getStatusTranslation = (status: string, t: (key: string, p?: any) => strin
       return t("status.scheduled");
     case "cancelled":
       return t("status.cancelled");
+    case "abandoned":
+      return t("status.abandoned");
     default:
       return status;
   }

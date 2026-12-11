@@ -130,7 +130,13 @@ export function EntityStatusCell({
 
   return (
     <span className="text-xs text-text-muted">
-      {status === "completed" ? t("status.completed") : t("status.scheduled")}
+      {status === "completed"
+        ? t("status.completed")
+        : status === "cancelled"
+        ? t("status.cancelled")
+        : status === "abandoned"
+        ? t("status.abandoned")
+        : t("status.scheduled")}
     </span>
   );
 }

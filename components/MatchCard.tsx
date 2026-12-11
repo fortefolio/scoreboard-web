@@ -134,6 +134,10 @@ export default function MatchCard({ match }: { match: any }) {
               <span className="text-xs font-medium text-text-muted shrink-0">
                 {match.status === 'completed' || isMatchFinished
                   ? t("status.final")
+                  : match.status === 'cancelled'
+                  ? t("status.cancelled")
+                  : match.status === 'abandoned'
+                  ? t("status.abandoned")
                   : match.status === 'scheduled'
                   ? t("status.scheduled")
                   : match.status}

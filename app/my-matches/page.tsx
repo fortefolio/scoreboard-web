@@ -200,6 +200,8 @@ function MyMatchesContent() {
         return t("status.scheduled");
       case "cancelled":
         return t("status.cancelled");
+      case "abandoned":
+        return t("status.abandoned");
       default:
         return status;
     }

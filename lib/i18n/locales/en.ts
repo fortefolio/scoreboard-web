@@ -79,6 +79,7 @@ export const en: Translations = {
     ongoing: "Live",
     completed: "Finished",
     cancelled: "Cancelled",
+    abandoned: "Abandoned",
     live: "Live",
     final: "Final",
     finished: "Finished",
