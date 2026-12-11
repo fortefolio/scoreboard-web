@@ -38,8 +38,15 @@ describe("RuleModal", () => {
 
     await user.click(screen.getByRole("button", { name: /save rules/i }));
 
-    // (sets, points, cap, court, noAd, eventName)
-    expect(onSave).toHaveBeenCalledWith(3, 21, null, null, undefined, undefined);
+    expect(onSave).toHaveBeenCalledWith(
+      {
+        max_sets: 3,
+        points_per_set: 21,
+        point_cap: null,
+        max_substitutions: 6,
+      },
+      null
+    );
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -70,7 +77,15 @@ describe("RuleModal", () => {
 
     await user.click(screen.getByRole("button", { name: /save rules/i }));
 
-    expect(onSave).toHaveBeenCalledWith(5, 21, 27, "Arena 1", undefined, undefined);
+    expect(onSave).toHaveBeenCalledWith(
+      {
+        max_sets: 5,
+        points_per_set: 21,
+        point_cap: 27,
+        max_substitutions: 6,
+      },
+      "Arena 1"
+    );
   });
 
   it("trims whitespace-only court to null", async () => {

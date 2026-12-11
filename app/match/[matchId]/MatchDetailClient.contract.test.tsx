@@ -55,11 +55,17 @@ const { mockSupabaseClient } = vi.hoisted(() => {
           })),
         };
       }
+      const emptyListPromise = Promise.resolve({ data: [], error: null });
+      const orderChain: any = {
+        order: vi.fn(() => orderChain),
+        then: emptyListPromise.then.bind(emptyListPromise),
+      };
       return {
         select: vi.fn(() => ({
           eq: vi.fn(() => ({
             single: vi.fn().mockResolvedValue({ data: null, error: null }),
             maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+            order: vi.fn(() => orderChain),
           })),
         })),
       };
@@ -160,7 +166,7 @@ describe("Web MatchDetailClient Contract Tests", () => {
     render(<MatchDetailClient />);
 
     await waitFor(() => {
-      expect(screen.getByText("1 goal recorded")).toBeInTheDocument();
+      expect(screen.getByText("1 goal")).toBeInTheDocument();
     });
     expect(screen.getByText("1'")).toBeInTheDocument();
     expect(screen.queryByText("2'")).not.toBeInTheDocument();
@@ -199,7 +205,7 @@ describe("Web MatchDetailClient Contract Tests", () => {
     render(<MatchDetailClient />);
 
     await waitFor(() => {
-      expect(screen.getByText("YELLOW CARD")).toBeInTheDocument();
+      expect(screen.getByText("Yellow card")).toBeInTheDocument();
       expect(screen.getByText(/1ª Parte/)).toBeInTheDocument();
       expect(screen.getByText("01:25")).toBeInTheDocument();
     });

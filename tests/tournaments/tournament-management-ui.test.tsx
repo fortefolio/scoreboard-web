@@ -80,10 +80,15 @@ function setupTournamentMocks(participants: any[] = []) {
       };
     }
     if (table === "tournament_participants") {
+      const participantsPromise = Promise.resolve({ data: participants, error: null });
+      const orderChain: any = {
+        order: vi.fn(() => orderChain),
+        then: participantsPromise.then.bind(participantsPromise),
+      };
       return {
         select: vi.fn().mockReturnValue({
           eq: vi.fn().mockReturnValue({
-            order: vi.fn().mockResolvedValue({ data: participants, error: null }),
+            order: vi.fn(() => orderChain),
           }),
         }),
         insert: vi.fn().mockReturnValue({

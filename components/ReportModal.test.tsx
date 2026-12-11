@@ -45,11 +45,11 @@ describe("ReportModal", () => {
       />
     );
 
-    fireEvent.click(screen.getByLabelText("Spam or fake event"));
-    fireEvent.change(screen.getByPlaceholderText("Describe the issue..."), {
+    fireEvent.click(screen.getByRole("radio", { name: "Spam or fake event" }));
+    fireEvent.change(screen.getByPlaceholderText("Add optional context"), {
       target: { value: "Fake test spam" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Submit Report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Submit report" }));
 
     await waitFor(() => {
       expect(mockInvoke).toHaveBeenCalledWith("report-content", {
@@ -76,7 +76,7 @@ describe("ReportModal", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Submit Report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Submit report" }));
     expect(mockInvoke).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenCalledWith("Please sign in to submit a report.");
   });
