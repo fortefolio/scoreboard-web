@@ -36,7 +36,7 @@ export function ProPlanContent({
         tz.startsWith("America/") ||
         tz.startsWith("US/") ||
         tz === "Pacific/Honolulu" ||
-        (!tz.startsWith("Europe/") && lang === "en-US");
+        (!tz && lang === "en-US");
       if (isAmericas) {
         setCurrency("usd");
       }

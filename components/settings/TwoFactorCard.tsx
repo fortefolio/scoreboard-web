@@ -28,6 +28,10 @@ export default function TwoFactorCard({ supabase, locale }: TwoFactorCardProps) 
   const [disabling, setDisabling] = useState(false);
 
   const loadFactors = useCallback(async () => {
+    if (!supabase?.auth?.mfa?.listFactors) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const { data, error } = await supabase.auth.mfa.listFactors();
