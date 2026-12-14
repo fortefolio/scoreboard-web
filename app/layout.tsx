@@ -8,6 +8,7 @@ import TopNavBar from "@/components/TopNavBar";
 import BottomTabBar from "@/components/BottomTabBar";
 import Footer from "@/components/Footer";
 import NonBlockingIconFont from "@/components/NonBlockingIconFont";
+import ServiceWorkerRegistrar from "@/components/ServiceWorkerRegistrar";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -71,6 +72,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </head>
       <body suppressHydrationWarning className="min-h-full flex flex-col bg-background text-on-background pt-16 sm:pt-20 pb-20 md:pb-0">
+        <ServiceWorkerRegistrar />
         <NonBlockingIconFont />
         <LanguageProvider>
           <AuthProvider initialUser={null}>

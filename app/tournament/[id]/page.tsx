@@ -514,90 +514,19 @@ function TournamentContent() {
     URL.revokeObjectURL(url);
   };
 
-  const escapeHtml = (value: string) =>
-    value
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
-
-  const handlePrintParticipants = () => {
+  const handleExportParticipantsPdf = async () => {
     if (participants.length === 0) return;
-    const printWindow = window.open("", "_blank", "width=960,height=720");
-    if (!printWindow) {
-      toast.error("Please allow popups to print the participant list.");
-      return;
+    try {
+      const { exportParticipantsPdf } = await import("@/lib/pdfExport");
+      await exportParticipantsPdf({
+        tournamentName: tournament?.name || "Tournament Participants",
+        participants,
+        maxTeams,
+        signupFormConfig,
+      });
+    } catch {
+      toast.error("Failed to generate PDF.");
     }
-
-    const title = escapeHtml(tournament?.name || "Tournament Participants");
-    const extraHeaders = signupFormConfig
-      .map((f: any) => `<th>${escapeHtml(String(f.label || f.id))}</th>`)
-      .join("");
-
-    const rowsHtml = participants
-      .map((p, idx) => {
-        const extraCells = signupFormConfig
-          .map((f: any) => {
-            const raw = p.form_responses?.[f.id];
-            const display =
-              raw === undefined || raw === null || raw === ""
-                ? "—"
-                : typeof raw === "boolean"
-                ? raw
-                  ? "Yes"
-                  : "No"
-                : String(raw);
-            return `<td>${escapeHtml(display)}</td>`;
-          })
-          .join("");
-
-        return `<tr>
-          <td>${idx + 1}</td>
-          <td>${escapeHtml(String(p.name || ""))}</td>
-          <td>${escapeHtml(String(p.contact_email || "—"))}</td>
-          ${extraCells}
-        </tr>`;
-      })
-      .join("");
-
-    printWindow.document.write(`<!doctype html>
-<html>
-  <head>
-    <meta charset="utf-8" />
-    <title>${title} — Participants</title>
-    <style>
-      body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #111827; margin: 24px; }
-      h1 { font-size: 20px; margin: 0 0 4px; }
-      p { font-size: 12px; color: #6b7280; margin: 0 0 16px; }
-      table { width: 100%; border-collapse: collapse; font-size: 12px; }
-      th, td { border: 1px solid #d1d5db; padding: 8px 10px; text-align: left; }
-      th { background: #f3f4f6; font-weight: 600; }
-      tr:nth-child(even) td { background: #f9fafb; }
-      @media print { body { margin: 12px; } }
-    </style>
-  </head>
-  <body>
-    <h1>${title}</h1>
-    <p>Participants (${participants.length} / ${maxTeams})</p>
-    <table>
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>Team / Player</th>
-          <th>Contact Email</th>
-          ${extraHeaders}
-        </tr>
-      </thead>
-      <tbody>
-        ${rowsHtml}
-      </tbody>
-    </table>
-  </body>
-</html>`);
-    printWindow.document.close();
-    printWindow.focus();
-    printWindow.print();
   };
 
   const handleCsvFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1089,12 +1018,12 @@ function TournamentContent() {
                                   type="button"
                                   onClick={() => {
                                     setIsRosterMenuOpen(false);
-                                    handlePrintParticipants();
+                                    handleExportParticipantsPdf();
                                   }}
                                   className="w-full px-3.5 py-2 text-left text-xs font-medium text-text-primary hover:bg-surface-container-highest flex items-center gap-2.5 transition-colors cursor-pointer"
                                 >
-                                  <span className="material-symbols-outlined text-[16px] text-text-muted">print</span>
-                                  Print
+                                  <span className="material-symbols-outlined text-[16px] text-text-muted">picture_as_pdf</span>
+                                  Export PDF
                                 </button>
                               </>
                             )}

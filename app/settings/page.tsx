@@ -14,6 +14,7 @@ import UpgradeModal from "@/components/subscription/UpgradeModal";
 import { validatePassword } from "@/lib/auth/passwordValidation";
 import { DetailPageSkeleton } from "@/components/Skeleton";
 import TwoFactorCard from "@/components/settings/TwoFactorCard";
+import BrowserPushCard from "@/components/settings/BrowserPushCard";
 
 type TabType = "profile" | "preferences" | "notifications" | "security" | "danger";
 
@@ -861,6 +862,8 @@ export default function SettingsPage() {
                 testId="web-notif-switch-all"
               />
             </div>
+
+            <BrowserPushCard supabase={supabase} userId={user.id} locale={locale} />
 
             <form onSubmit={handleSavePreferences} className="space-y-6">
               <div
