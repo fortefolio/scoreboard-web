@@ -79,6 +79,8 @@ function HomeContent() {
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [mfaFactorId, setMfaFactorId] = useState<string | null>(null);
+  const [mfaCode, setMfaCode] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Content Data State
@@ -113,6 +115,8 @@ function HomeContent() {
   const closeAuthModal = useCallback(() => {
     setAuthModal(null);
     setForgotEmailSent(false);
+    setMfaFactorId(null);
+    setMfaCode("");
     const params = new URLSearchParams(searchParams.toString());
     params.delete("auth");
     router.replace(
@@ -431,15 +435,43 @@ function HomeContent() {
           closeAuthModal();
         }
       } else {
-        const { error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
+        if (mfaFactorId) {
+          const { error: mfaError } = await supabase.auth.mfa.challengeAndVerify({
+            factorId: mfaFactorId,
+            code: mfaCode.trim(),
+          });
 
-        if (error) {
-          toast.error(error.message);
-          setIsSubmitting(false);
-          return;
+          if (mfaError) {
+            toast.error(mfaError.message);
+            setIsSubmitting(false);
+            return;
+          }
+        } else {
+          const { error } = await supabase.auth.signInWithPassword({
+            email,
+            password,
+          });
+
+          if (error) {
+            toast.error(error.message);
+            setIsSubmitting(false);
+            return;
+          }
+
+          const aalRes = await supabase.auth.mfa?.getAuthenticatorAssuranceLevel?.();
+          if (
+            aalRes?.data?.nextLevel === "aal2" &&
+            aalRes.data.currentLevel !== "aal2"
+          ) {
+            const { data: factorsData } = await supabase.auth.mfa.listFactors();
+            const totpFactor = factorsData?.totp?.find((f) => f.status === "verified");
+            if (totpFactor) {
+              setMfaFactorId(totpFactor.id);
+              setMfaCode("");
+              setIsSubmitting(false);
+              return;
+            }
+          }
         }
 
         const next = searchParams.get("next");
@@ -1769,6 +1801,51 @@ function HomeContent() {
                   {t("auth.backToSignIn")}
                 </button>
               </div>
+            ) : mfaFactorId ? (
+              <form onSubmit={handleAuthSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-medium text-text-secondary mb-1.5">
+                    {locale === "pt"
+                      ? "Código de Autenticação (6 dígitos)"
+                      : "Authenticator Code (6 digits)"}
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    autoFocus
+                    required
+                    value={mfaCode}
+                    onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ""))}
+                    placeholder="123456"
+                    className="w-full bg-surface-container-high text-text-primary px-3.5 py-2.5 rounded-lg border border-outline-variant outline-none focus:border-outline-focus transition-colors text-sm font-mono tracking-widest placeholder:text-text-muted/50"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting || mfaCode.length < 6}
+                  className="w-full bg-text-primary hover:bg-white text-surface-container-lowest py-2.5 rounded-lg text-xs font-medium transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  {isSubmitting
+                    ? t("auth.processing")
+                    : locale === "pt"
+                    ? "Verificar Código"
+                    : "Verify Code"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMfaFactorId(null);
+                    setMfaCode("");
+                  }}
+                  className="w-full text-xs text-text-muted hover:text-text-primary py-1.5 transition-colors cursor-pointer"
+                >
+                  {t("auth.backToSignIn")}
+                </button>
+              </form>
             ) : (
               <>
                 {authModal !== "forgot" && (

@@ -32,6 +32,11 @@ export const metadata: Metadata = {
     template: '%s | ScoreBoard',
   },
   description: "DON'T JUST FOLLOW. BE PART OF THE GAME.",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'ScoreBoard',
+  },
   openGraph: {
     type: 'website',
     siteName: 'ScoreBoard',

@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import UpgradeModal from "@/components/subscription/UpgradeModal";
 import { validatePassword } from "@/lib/auth/passwordValidation";
 import { DetailPageSkeleton } from "@/components/Skeleton";
+import TwoFactorCard from "@/components/settings/TwoFactorCard";
 
 type TabType = "profile" | "preferences" | "notifications" | "security" | "danger";
 
@@ -1234,6 +1235,9 @@ export default function SettingsPage() {
                 </div>
               </form>
             </div>
+
+            {/* Two-Factor Authentication (2FA) Card */}
+            <TwoFactorCard supabase={supabase} locale={locale} />
 
             {/* GDPR Data Portability Card */}
             <div className="bg-surface-container rounded-2xl p-6 sm:p-8 border border-outline-variant">
