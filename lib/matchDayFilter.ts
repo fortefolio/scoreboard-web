@@ -74,23 +74,17 @@ export function getMatchDayKey(match: DayFilterableMatch): string {
 export function matchBelongsToDay(
   match: DayFilterableMatch,
   selectedDay: string,
-  todayKey: string
+  _todayKey?: string
 ): boolean {
-  if (selectedDay === todayKey && isMatchLive(match.status)) {
-    return true;
-  }
   return getMatchDayKey(match) === selectedDay;
 }
 
 function collectActiveDays(
   matches: DayFilterableMatch[],
-  todayKey: string
+  _todayKey?: string
 ): string[] {
   const days = new Set<string>();
   for (const m of matches) {
-    if (isMatchLive(m.status)) {
-      days.add(todayKey);
-    }
     const key = getMatchDayKey(m);
     if (key) days.add(key);
   }

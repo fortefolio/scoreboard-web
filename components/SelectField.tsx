@@ -13,7 +13,7 @@ interface SelectFieldProps {
   options: (string | SelectOption)[];
   placeholder?: string;
   label?: string;
-  variant?: "field" | "inline";
+  variant?: "field" | "inline" | "pill";
   required?: boolean;
   disabled?: boolean;
   className?: string;
@@ -101,6 +101,33 @@ export default function SelectField({
             >
               expand_more
             </span>
+          </span>
+        </button>
+      ) : variant === "pill" ? (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => !disabled && setIsOpen((prev) => !prev)}
+          aria-haspopup="listbox"
+          aria-expanded={isOpen}
+          aria-label={label || placeholder}
+          className={`w-full h-9 px-3 bg-surface-container-lowest rounded-xl border text-xs font-medium transition-colors flex items-center justify-between gap-1.5 text-left cursor-pointer focus:outline-none disabled:cursor-not-allowed ${
+            isOpen ? "border-outline-focus" : "border-outline-variant hover:border-outline"
+          }`}
+        >
+          <span className="truncate">
+            {label && <span className="text-text-muted font-normal mr-1">{label}:</span>}
+            <span className="text-text-primary font-semibold">
+              {selectedOption ? selectedOption.label : placeholder}
+            </span>
+          </span>
+          <span
+            aria-hidden="true"
+            className={`material-symbols-outlined text-[16px] text-text-muted shrink-0 transition-transform duration-150 ${
+              isOpen ? "rotate-180" : ""
+            }`}
+          >
+            expand_more
           </span>
         </button>
       ) : (

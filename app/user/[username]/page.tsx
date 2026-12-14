@@ -467,34 +467,6 @@ function UserProfileContent({
                   </button>
                 )}
               </div>
-
-              {/* View Mode Toggle (List vs Cards) */}
-              <div className="flex items-center gap-0.5 bg-surface-container-high/50 p-1 rounded-xl border border-outline-variant shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setViewMode("list")}
-                  title={t("common.viewList")}
-                  className={`p-1.5 rounded-lg transition-colors flex items-center cursor-pointer ${
-                    viewMode === "list"
-                      ? "bg-surface-container-highest text-text-primary shadow-sm"
-                      : "text-text-muted hover:text-text-primary"
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[18px]">format_list_bulleted</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode("cards")}
-                  title={t("common.viewCards")}
-                  className={`p-1.5 rounded-lg transition-colors flex items-center cursor-pointer ${
-                    viewMode === "cards"
-                      ? "bg-surface-container-highest text-text-primary shadow-sm"
-                      : "text-text-muted hover:text-text-primary"
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[18px]">grid_view</span>
-                </button>
-              </div>
             </div>
           </div>
 

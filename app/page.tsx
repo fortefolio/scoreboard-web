@@ -187,13 +187,7 @@ function HomeContent() {
 
       if (!isSearchingMatches) {
         const { startIso, endIso } = getDayUtcBounds(selectedDay);
-        if (selectedDay === todayKey) {
-          query = query.or(
-            `and(effective_at.gte.${startIso},effective_at.lt.${endIso}),status.eq.ongoing`
-          );
-        } else {
-          query = query.gte("effective_at", startIso).lt("effective_at", endIso);
-        }
+        query = query.gte("effective_at", startIso).lt("effective_at", endIso);
       }
 
       const matchesRes = await query
@@ -893,8 +887,9 @@ function HomeContent() {
               </div>
             )}
 
-            {/* Search Box with Organizer quick-jump */}
-            <div className="relative flex items-center w-full sm:w-64 md:w-80 lg:w-96">
+            {/* Search Box with Organizer quick-jump (+ mobile create button on Row 1) */}
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="relative flex items-center flex-1 min-w-0 sm:w-64 md:w-80 lg:w-96">
               <span className="material-symbols-outlined absolute left-3.5 text-[17px] text-text-muted pointer-events-none">
                 search
               </span>
@@ -912,7 +907,7 @@ function HomeContent() {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full bg-surface-container-lowest text-text-primary text-xs sm:text-[13px] font-medium pl-10 pr-10 py-2 rounded-lg border border-outline-variant outline-none focus:border-text-secondary transition-colors placeholder:text-text-muted"
+                className="w-full h-9 bg-surface-container-lowest text-text-primary text-xs sm:text-[13px] font-medium pl-10 pr-10 rounded-xl border border-outline-variant outline-none focus:border-text-secondary transition-colors placeholder:text-text-muted"
               />
               {searchQuery.length > 0 && (
                 <button
@@ -1041,10 +1036,62 @@ function HomeContent() {
                 </div>
               )}
             </div>
+            {user && activeTab === "matches" && (
+              <button
+                type="button"
+                onClick={() => router.push("/my-matches?create=true")}
+                aria-label={t("common.newMatch")}
+                title={t("common.newMatch")}
+                className="sm:hidden h-9 w-9 rounded-xl bg-text-primary hover:bg-white text-surface-container-lowest font-medium flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-sm"
+              >
+                <span className="material-symbols-outlined text-[18px]">add</span>
+              </button>
+            )}
+            {user && activeTab === "tournaments" && (
+              <button
+                type="button"
+                onClick={() => router.push("/my-tournaments?create=true")}
+                aria-label={t("common.newTournament")}
+                title={t("common.newTournament")}
+                className="sm:hidden h-9 w-9 rounded-xl bg-text-primary hover:bg-white text-surface-container-lowest font-medium flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-sm"
+              >
+                <span className="material-symbols-outlined text-[18px]">add</span>
+              </button>
+            )}
+            </div>
           </div>
 
-          {/* Bottom (mobile) / Right (desktop): Dropdowns on left, Action + Toggle on right */}
-          <div className="flex items-center justify-between sm:flex-1 gap-2.5">
+          {/* Mobile Row 2: Equal 50/50 Filter Pills */}
+          <div className="grid grid-cols-2 gap-2 sm:hidden">
+            <SelectField
+              variant="pill"
+              label={t("common.sport")}
+              value={sportFilter}
+              onChange={(val) => {
+                setSportFilter(val);
+                setCurrentPage(1);
+              }}
+              options={sportOptions}
+            />
+            <SelectField
+              variant="pill"
+              label={t("common.status")}
+              value={statusFilter}
+              onChange={(val) => {
+                setStatusFilter(val);
+                setCurrentPage(1);
+              }}
+              options={[
+                { value: "all", label: t("status.all") },
+                { value: "ongoing", label: t("status.live") },
+                { value: "scheduled", label: t("status.scheduled") },
+                { value: "completed", label: t("status.completed") },
+              ]}
+            />
+          </div>
+
+          {/* Desktop: Dropdowns on left, Action on right */}
+          <div className="hidden sm:flex items-center justify-between sm:flex-1 gap-2.5">
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-wrap">
               {/* Sport Filter */}
               <SelectField
@@ -1143,33 +1190,7 @@ function HomeContent() {
               </button>
             )}
 
-            {/* View Mode Toggle: List on left, Grid on right */}
-            <div className="flex items-center gap-0.5 bg-surface-container-high/50 p-1 rounded-xl border border-outline-variant shrink-0">
-              <button
-                type="button"
-                onClick={() => setViewMode("list")}
-                title={t("common.viewList")}
-                className={`p-1.5 rounded-lg transition-colors flex items-center cursor-pointer ${
-                  viewMode === "list"
-                    ? "bg-surface-container-highest text-text-primary shadow-sm"
-                    : "text-text-muted hover:text-text-primary"
-                }`}
-              >
-                <span className="material-symbols-outlined text-[18px]">format_list_bulleted</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("cards")}
-                title={t("common.viewCards")}
-                className={`p-1.5 rounded-lg transition-colors flex items-center cursor-pointer ${
-                  viewMode === "cards"
-                    ? "bg-surface-container-highest text-text-primary shadow-sm"
-                    : "text-text-muted hover:text-text-primary"
-                }`}
-              >
-                <span className="material-symbols-outlined text-[18px]">grid_view</span>
-              </button>
-            </div>
+            {/* View Mode Toggle removed: always list view */}
           </div>
           </div>
           </div>
@@ -1313,7 +1334,7 @@ function HomeContent() {
                   <button
                     type="button"
                     onClick={() => handleSelectDay(todayKey)}
-                    className="h-9 px-2 rounded-lg text-[11px] font-medium text-text-secondary hover:text-text-primary border border-outline-variant/60 transition-colors cursor-pointer shrink-0"
+                    className="h-8 px-2.5 rounded-full bg-surface-container-high hover:bg-surface-container-highest text-[11px] font-medium text-text-secondary hover:text-text-primary border border-outline-variant/70 transition-colors cursor-pointer shrink-0"
                   >
                     {locale === "pt" ? "Hoje" : "Today"}
                   </button>
