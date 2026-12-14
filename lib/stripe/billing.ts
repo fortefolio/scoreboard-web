@@ -3,7 +3,8 @@ import { isValidStripeRedirectUrl } from "./validateRedirect";
 
 export async function startStripeCheckout(
   supabase: SupabaseClient,
-  plan: "monthly" | "annual"
+  plan: "monthly" | "annual",
+  currency: "eur" | "usd" = "eur"
 ): Promise<string> {
   const {
     data: { session },
@@ -22,6 +23,7 @@ export async function startStripeCheckout(
     },
     body: JSON.stringify({
       plan,
+      currency,
       returnUrl: window.location.origin,
     }),
   });

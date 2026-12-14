@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createBrowserClient } from "@supabase/ssr";
 import { toast } from "sonner";
@@ -25,7 +25,27 @@ export function ProPlanContent({
   const { locale } = useTranslation();
   const isPt = locale === "pt";
   const [billingCycle, setBillingCycle] = useState<"monthly" | "annual">("annual");
+  const [currency, setCurrency] = useState<"eur" | "usd">("eur");
   const [loadingCheckout, setLoadingCheckout] = useState(false);
+
+  useEffect(() => {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      const lang = typeof navigator !== "undefined" ? navigator.language : "";
+      const isAmericas =
+        tz.startsWith("America/") ||
+        tz.startsWith("US/") ||
+        tz === "Pacific/Honolulu" ||
+        (!tz.startsWith("Europe/") && lang === "en-US");
+      if (isAmericas) {
+        setCurrency("usd");
+      }
+    } catch {
+      // Keep default EUR
+    }
+  }, []);
+
+  const currencySymbol = currency === "usd" ? "$" : "€";
   const [loadingPortal, setLoadingPortal] = useState(false);
   const [voucherCode, setVoucherCode] = useState("");
   const [redeemingVoucher, setRedeemingVoucher] = useState(false);
@@ -39,7 +59,7 @@ export function ProPlanContent({
   const handleStripeCheckout = async () => {
     try {
       setLoadingCheckout(true);
-      const url = await startStripeCheckout(supabase, billingCycle);
+      const url = await startStripeCheckout(supabase, billingCycle, currency);
       window.location.href = url;
     } catch (err: any) {
       if (err?.message === "AUTH_REQUIRED") {
@@ -144,11 +164,11 @@ export function ProPlanContent({
           <div className="text-center mb-6">
             <div className="flex items-baseline justify-center gap-1.5 min-h-[48px]">
               <span className="font-mono text-4xl sm:text-5xl font-bold text-text-primary tracking-tight tabular-nums">
-                {billingCycle === "annual" ? "€34.99" : "€3.99"}
+                {billingCycle === "annual" ? `${currencySymbol}34.99` : `${currencySymbol}3.99`}
               </span>
               <span className="font-mono text-xs text-text-muted whitespace-nowrap">
                 {billingCycle === "annual"
-                  ? isPt ? "/ ano (~€2.91/mês)" : "/ year (~€2.91/mo)"
+                  ? isPt ? `/ ano (~${currencySymbol}2.91/mês)` : `/ year (~${currencySymbol}2.91/mo)`
                   : isPt ? "/ mês" : "/ month"}
               </span>
             </div>
@@ -197,7 +217,7 @@ export function ProPlanContent({
             {loadingCheckout ? (
               <div className="w-4 h-4 border-2 border-surface-container-lowest/30 border-t-surface-container-lowest rounded-full animate-spin" />
             ) : (
-              <span>{isPt ? "Subscrever com Stripe" : "Subscribe with Stripe"}</span>
+              <span>{isPt ? "Subscrever Pro" : "Subscribe to Pro"}</span>
             )}
           </button>
         )
