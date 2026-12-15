@@ -6,6 +6,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { toast } from "sonner";
+import { findMatchScheduleConflicts } from "@/lib/tournaments/scheduleConflicts";
 import RuleModal from "@/components/RuleModal";
 import ConfirmationModal from "@/components/ConfirmationModal";
 import SportIcon from "@/components/SportIcon";
@@ -533,6 +534,35 @@ export default function MatchDetailClient({
     return () => clearTimeout(debounceTimer);
   }, [userSearch]);
 
+  const warnScheduleConflicts = async (updatedMatch: {
+    id: string;
+    status?: string | null;
+    court?: string | null;
+    scheduled_at?: string | null;
+    umpire_id?: string | null;
+    tournament_id?: string | null;
+  }) => {
+    if (!updatedMatch.tournament_id || !updatedMatch.scheduled_at) return;
+    const { data: siblings } = await activeSupabase
+      .from("matches")
+      .select("id, status, court, scheduled_at, umpire_id, participants")
+      .eq("tournament_id", updatedMatch.tournament_id);
+
+    if (!siblings) return;
+    const conflicts = findMatchScheduleConflicts(updatedMatch, siblings);
+    for (const c of conflicts) {
+      const msg =
+        c.type === "court"
+          ? locale === "pt"
+            ? `Aviso: ${c.court || "Este campo"} também tem "${c.otherMatchLabel}" por volta desta hora.`
+            : `Heads up: ${c.court || "This court"} also has "${c.otherMatchLabel}" around this time.`
+          : locale === "pt"
+          ? `Aviso: Este árbitro já está atribuído a "${c.otherMatchLabel}" por volta desta hora.`
+          : `Heads up: This referee is also assigned to "${c.otherMatchLabel}" around this time.`;
+      toast.warning(msg);
+    }
+  };
+
   const appointUmpire = async (selectedUser: any | null) => {
     const newUmpireId = selectedUser ? selectedUser.id : null;
     try {
@@ -556,6 +586,14 @@ export default function MatchDetailClient({
         if (selectedUser) {
           const name = selectedUser.username || selectedUser.display_name || "Official";
           toast.success(`${name} ${locale === "pt" ? "designado como árbitro!" : "appointed as referee!"}`);
+          void warnScheduleConflicts({
+            id: matchIdStr,
+            status: match?.status,
+            court: match?.court,
+            scheduled_at: match?.scheduled_at,
+            umpire_id: newUmpireId,
+            tournament_id: match?.tournament_id,
+          });
         } else {
           toast.success(t("match.umpireUnassigned"));
         }
@@ -603,6 +641,14 @@ export default function MatchDetailClient({
       setMatch({ ...match, settings: newRules, court: targetCourt });
       toast.success("Match rules updated!");
       setIsRuleModalOpen(false);
+      void warnScheduleConflicts({
+        id: matchIdStr,
+        status: match?.status,
+        court: targetCourt,
+        scheduled_at: match?.scheduled_at,
+        umpire_id: match?.umpire_id,
+        tournament_id: match?.tournament_id,
+      });
     } else {
       toast.error("Error updating rules: " + error.message);
     }
@@ -1235,63 +1281,63 @@ export default function MatchDetailClient({
         </div>
 
         {/* DETAIL TABS (Score Progress, Match Rules, Match Official) */}
-        <div className="flex items-center justify-center my-6 overflow-x-auto">
-          <div className="inline-flex p-1 rounded-xl bg-surface-container border border-outline-variant gap-1 overflow-x-auto no-scrollbar">
+        <div className="flex items-center justify-center my-6">
+          <div className="inline-flex max-w-full p-1 rounded-xl bg-surface-container border border-outline-variant gap-0.5 sm:gap-1 overflow-x-auto no-scrollbar">
             <button
               type="button"
               onClick={() => setActiveDetailTab("progress")}
-              className={`px-3 sm:px-4 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 ${
+              className={`px-2.5 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-colors flex items-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 ${
                 activeDetailTab === "progress"
                   ? "bg-surface-container-high text-text-primary shadow-sm"
                   : "text-text-muted hover:text-text-secondary"
               }`}
             >
-              <span className="material-symbols-outlined text-[15px]">analytics</span>
+              <span className="material-symbols-outlined text-[14px] sm:text-[15px]">analytics</span>
               <span>{t("match.scoreProgress")}</span>
             </button>
             {isTeamRosterSport(match.sport_type) && (
               <button
                 type="button"
                 onClick={() => setActiveDetailTab("lineups")}
-                className={`px-3 sm:px-4 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 ${
+                className={`px-2.5 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-colors flex items-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 ${
                   activeDetailTab === "lineups"
                     ? "bg-surface-container-high text-text-primary shadow-sm"
                     : "text-text-muted hover:text-text-secondary"
                 }`}
               >
-                <span className="material-symbols-outlined text-[15px]">groups</span>
+                <span className="material-symbols-outlined text-[14px] sm:text-[15px]">groups</span>
                 <span>{locale === "pt" ? "Plantéis" : "Lineups"}</span>
               </button>
             )}
             <button
               type="button"
               onClick={() => setActiveDetailTab("rules")}
-              className={`px-3 sm:px-4 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 ${
+              className={`px-2.5 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-colors flex items-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 ${
                 activeDetailTab === "rules"
                   ? "bg-surface-container-high text-text-primary shadow-sm"
                   : "text-text-muted hover:text-text-secondary"
               }`}
             >
-              <span className="material-symbols-outlined text-[15px]">tune</span>
+              <span className="material-symbols-outlined text-[14px] sm:text-[15px]">tune</span>
               <span>{t("match.matchRules")}</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveDetailTab("official")}
-              className={`px-3 sm:px-4 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 ${
+              className={`px-2.5 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-colors flex items-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 ${
                 activeDetailTab === "official"
                   ? "bg-surface-container-high text-text-primary shadow-sm"
                   : "text-text-muted hover:text-text-secondary"
               }`}
             >
-              <span className="material-symbols-outlined text-[15px]">gavel</span>
+              <span className="material-symbols-outlined text-[14px] sm:text-[15px]">gavel</span>
               <span>{t("match.matchOfficial")}</span>
             </button>
           </div>
         </div>
 
-        <div className="mb-6">
-          {canStart && !isCompleted ? (
+        {canStart && !isCompleted && (
+          <div className="mb-6">
             <button
               onClick={async () => {
                 const { error } = await activeSupabase
@@ -1309,20 +1355,25 @@ export default function MatchDetailClient({
               <span className="material-symbols-outlined text-[18px]">play_circle</span>
               {match.status === "scheduled" ? t("match.startScoreboard") : t("match.openScoreboard")}
             </button>
-          ) : isCompleted ? (
-            <div className="w-full py-3 rounded-xl bg-surface-container border border-outline-variant text-text-muted text-center text-xs font-medium">
-              {t("match.matchCompleted")}
-            </div>
-          ) : (
-            <div className="w-full py-3 rounded-xl bg-surface-container border border-outline-variant text-text-muted text-center text-xs font-medium px-4">
-              {t("match.waitingUmpireStart")}
-            </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* TAB 1: SCORE PROGRESS */}
         {activeDetailTab === "progress" && (
           <div>
+            {!(canStart && !isCompleted) && (
+              <div className="mb-6">
+                {isCompleted ? (
+                  <div className="w-full py-3 rounded-xl bg-surface-container border border-outline-variant text-text-muted text-center text-xs font-medium">
+                    {t("match.matchCompleted")}
+                  </div>
+                ) : (
+                  <div className="w-full py-3 rounded-xl bg-surface-container border border-outline-variant text-text-muted text-center text-xs font-medium px-4">
+                    {t("match.waitingUmpireStart")}
+                  </div>
+                )}
+              </div>
+            )}
             {/* BASKETBALL QUARTER & POINT-BY-POINT BREAKDOWN */}
             {match.sport_type === "Basketball" && (() => {
           const bQuarters = match.scores?.basketball?.quarters || [];
