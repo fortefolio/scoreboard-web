@@ -2009,6 +2009,22 @@ function HomeContent() {
                       ? t("auth.sendResetLink")
                       : t("auth.signInBtn")}
                   </button>
+
+                  {authModal === "signup" && (
+                    <p className="text-[11px] text-text-muted text-center leading-relaxed">
+                      {locale === "pt"
+                        ? "Ao criar conta, concordas com os nossos "
+                        : "By signing up, you agree to our "}
+                      <Link
+                        href="/terms"
+                        onClick={() => setAuthModal(null)}
+                        className="text-text-secondary hover:text-text-primary underline underline-offset-2"
+                      >
+                        {locale === "pt" ? "Termos e Privacidade" : "Terms & Privacy"}
+                      </Link>
+                      .
+                    </p>
+                  )}
                 </form>
 
                 <div className="mt-5 pt-4 border-t border-outline-variant/60 text-center">

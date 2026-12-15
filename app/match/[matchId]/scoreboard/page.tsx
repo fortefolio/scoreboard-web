@@ -23,21 +23,36 @@ function ScoreboardContent() {
   const activeSupabase = authSupabase || supabase;
   const [match, setMatch] = useState<any>(null);
   const [rules, setRules] = useState<any>(null);
-  const [canEdit, setCanEdit] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [isStreamModalOpen, setIsStreamModalOpen] = useState(false);
 
   const matchIdStr = (Array.isArray(matchId) ? matchId[0] : matchId) || "";
 
+  const canEdit = Boolean(
+    authUser?.id &&
+      match &&
+      (authUser.id === match.umpire_id ||
+        authUser.id === match.organizer_id ||
+        authUser.id === match.tournaments?.organizer_id)
+  );
+
   useEffect(() => {
+    let cancelled = false;
     const fetchAll = async () => {
-      const { data: mData } = await activeSupabase
+      const { data: mData, error: mError } = await activeSupabase
         .from("matches")
         .select("*, tournaments(*)")
         .eq("id", matchIdStr)
         .single();
       
-      if (mData) {
-        setMatch(mData);
+      if (cancelled) return;
+
+      if (mError || !mData) {
+        setLoadFailed(true);
+        return;
+      }
+
+      setMatch(mData);
         
         // Resolve Rules Hierarchy
         const isVolleyball = mData.sport_type === 'Volleyball' || mData.sport_type === 'Beach Volleyball';
@@ -57,15 +72,6 @@ function ScoreboardContent() {
           resolvedRules = { ...baseDefaults, ...(mData.settings || {}) };
         }
         setRules(resolvedRules);
-        
-        const isUmpire = Boolean(authUser?.id && authUser.id === mData.umpire_id);
-        const isOrganizer = Boolean(
-          authUser?.id &&
-            (authUser.id === mData.organizer_id ||
-              authUser.id === mData.tournaments?.organizer_id)
-        );
-        setCanEdit(isUmpire || isOrganizer);
-      }
     };
     fetchAll();
 
@@ -107,6 +113,7 @@ function ScoreboardContent() {
     }
 
     return () => {
+      cancelled = true;
       unsubSync();
       if (channel) {
         try { activeSupabase.removeChannel(channel); } catch {}
@@ -124,6 +131,26 @@ function ScoreboardContent() {
       router.push(redirectPath);
     }
   }, [match?.status, match?.tournament_id, match?.group_label, matchIdStr, router]);
+
+  if (loadFailed) {
+    return (
+      <div className="min-h-screen bg-background text-text-primary flex items-center justify-center p-6">
+        <div className="max-w-sm w-full rounded-2xl border border-outline-variant bg-surface-container p-6 text-center space-y-4">
+          <h1 className="text-lg font-bold">Match not found</h1>
+          <p className="text-xs text-text-secondary">
+            This match may have been deleted or the link is invalid.
+          </p>
+          <button
+            type="button"
+            onClick={() => router.push("/")}
+            className="px-4 py-2 rounded-lg bg-text-primary text-surface-container-lowest text-xs font-semibold hover:bg-white transition-colors cursor-pointer"
+          >
+            Back to Home
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (!match || !rules) return <div className="p-10 text-white bg-gray-950 min-h-screen text-center">Loading...</div>;
 
