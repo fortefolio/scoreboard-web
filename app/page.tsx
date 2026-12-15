@@ -905,8 +905,8 @@ function HomeContent() {
                 type="text"
                 placeholder={
                   locale === "pt"
-                    ? "Pesquisar jogos, torneios ou @utilizadores..."
-                    : "Search matches, tournaments, or @users..."
+                    ? "Pesquisar jogos, torneios, @utilizadores ou cidade..."
+                    : "Search matches, tournaments, @users, or city..."
                 }
                 value={searchQuery}
                 onFocus={() => setSearchFocused(true)}
