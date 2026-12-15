@@ -31,7 +31,9 @@ export function useLiveMatchScore(
 
   // Keep references to prevent unnecessary channel re-subscriptions
   const matchIdRef = useRef(matchId);
-  matchIdRef.current = matchId;
+  useEffect(() => {
+    matchIdRef.current = matchId;
+  }, [matchId]);
 
   // Sync initial state if provided
   useEffect(() => {

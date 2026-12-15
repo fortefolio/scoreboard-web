@@ -56,6 +56,70 @@ function TournamentContent() {
   const [isFormBuilderOpen, setIsFormBuilderOpen] = useState(false);
   const rosterMenuRef = useRef<HTMLDivElement>(null);
 
+  const loadParticipants = async (organizerId?: string) => {
+    const targetOrganizerId = organizerId ?? tournament?.organizer_id;
+    let pData: any[] | null = null;
+
+    if (user && targetOrganizerId && user.id === targetOrganizerId) {
+      const { data: adminData, error: rpcError } = await supabase.rpc(
+        "get_tournament_participants_admin",
+        { p_tournament_id: tournamentId }
+      );
+      if (!rpcError && adminData) {
+        pData = adminData;
+      }
+    }
+
+    if (!pData) {
+      const { data: publicData } = await supabase
+        .from("tournament_participants")
+        .select("id, name, seed, checked_in, checked_in_at, created_at")
+        .eq("tournament_id", tournamentId)
+        .order("seed", { ascending: true, nullsFirst: false })
+        .order("created_at", { ascending: true });
+      pData = publicData;
+    }
+
+    if (pData) {
+      setParticipants(sortParticipantsBySeed(pData));
+    }
+  };
+
+  const loadTournament = async () => {
+    const { data } = await supabase
+      .from("tournaments")
+      .select("*, organizer:users!organizer_id(username)")
+      .eq("id", tournamentId)
+      .single();
+    
+    if (data) {
+      setTournament(data);
+      if (data.settings?.number_of_courts) {
+        setCourts(data.settings.number_of_courts);
+      }
+      if (data.settings?.max_teams) {
+        setMaxTeams(data.settings.max_teams);
+      }
+      if (data.start_date) setTStartDate(new Date(data.start_date).toISOString().split('T')[0]);
+      if (data.end_date) setTEndDate(new Date(data.end_date).toISOString().split('T')[0]);
+      if (data.visibility) setTVisibility(data.visibility);
+      if (data.signup_schema) setSignupFormConfig(data.signup_schema);
+      
+      // Only set default tab if no tab is present in URL
+      if (!searchParams.get('tab')) {
+        if (data.status !== 'pending') {
+          if (data.settings?.stage_1?.type === 'bracket' || data.settings?.stage_1?.type === 'double_elimination') {
+            handleTabChange('bracket');
+          } else {
+            handleTabChange('standings');
+          }
+        }
+      }
+      loadParticipants(data.organizer_id);
+    }
+    setLoading(false);
+  };
+
   useEffect(() => {
     if (!isRosterMenuOpen) return;
     const handleClickOutside = (event: MouseEvent) => {
@@ -95,50 +159,34 @@ function TournamentContent() {
   };
 
   // Sync activeTab with URL search params
-  useEffect(() => {
-    const tab = searchParams.get('tab') as any;
-    if (tab && ['standings', 'group_matches', 'bracket', 'teams', 'settings'].includes(tab)) {
-      if (tab === 'settings' && tournament && !isOrganizer) {
-        setActiveTab('teams');
-        return;
+  const loadParticipants = async (organizerId?: string) => {
+    const targetOrganizerId = organizerId ?? tournament?.organizer_id;
+    let pData: any[] | null = null;
+
+    if (user && targetOrganizerId && user.id === targetOrganizerId) {
+      const { data: adminData, error: rpcError } = await supabase.rpc(
+        "get_tournament_participants_admin",
+        { p_tournament_id: tournamentId }
+      );
+      if (!rpcError && adminData) {
+        pData = adminData;
       }
-      setActiveTab(tab);
     }
-  }, [searchParams, tournament, isOrganizer]);
 
-  useEffect(() => {
-    if (tournamentId) {
-      loadTournament();
-
-      // Real-time listener for signups
-      let channel: any = null;
-      try {
-        channel = supabase
-          .channel(`tournament-participants-${tournamentId}`)
-          .on('postgres_changes', 
-            { 
-              event: '*', 
-              schema: 'public', 
-              table: 'tournament_participants',
-              filter: `tournament_id=eq.${tournamentId}`
-            }, 
-            () => {
-              loadParticipants();
-            }
-          );
-
-        channel.subscribe();
-      } catch (err) {
-        console.warn('[TournamentPage] Realtime unavailable:', err);
-      }
-
-      return () => {
-        if (channel) {
-          try { supabase.removeChannel(channel); } catch {}
-        }
-      };
+    if (!pData) {
+      const { data: publicData } = await supabase
+        .from("tournament_participants")
+        .select("id, name, seed, checked_in, checked_in_at, created_at")
+        .eq("tournament_id", tournamentId)
+        .order("seed", { ascending: true, nullsFirst: false })
+        .order("created_at", { ascending: true });
+      pData = publicData;
     }
-  }, [tournamentId]);
+
+    if (pData) {
+      setParticipants(sortParticipantsBySeed(pData));
+    }
+  };
 
   const loadTournament = async () => {
     const { data } = await supabase
@@ -175,6 +223,17 @@ function TournamentContent() {
     setLoading(false);
   };
 
+  useEffect(() => {
+    const tab = searchParams.get('tab') as any;
+    if (tab && ['standings', 'group_matches', 'bracket', 'teams', 'settings'].includes(tab)) {
+      if (tab === 'settings' && tournament && !isOrganizer) {
+        setActiveTab('teams');
+        return;
+      }
+      setActiveTab(tab);
+    }
+  }, [searchParams, tournament, isOrganizer]);
+
   const loadParticipants = async (organizerId?: string) => {
     const targetOrganizerId = organizerId ?? tournament?.organizer_id;
     let pData: any[] | null = null;
@@ -203,6 +262,75 @@ function TournamentContent() {
       setParticipants(sortParticipantsBySeed(pData));
     }
   };
+
+  const loadTournament = async () => {
+    const { data } = await supabase
+      .from("tournaments")
+      .select("*, organizer:users!organizer_id(username)")
+      .eq("id", tournamentId)
+      .single();
+    
+    if (data) {
+      setTournament(data);
+      if (data.settings?.number_of_courts) {
+        setCourts(data.settings.number_of_courts);
+      }
+      if (data.settings?.max_teams) {
+        setMaxTeams(data.settings.max_teams);
+      }
+      if (data.start_date) setTStartDate(new Date(data.start_date).toISOString().split('T')[0]);
+      if (data.end_date) setTEndDate(new Date(data.end_date).toISOString().split('T')[0]);
+      if (data.visibility) setTVisibility(data.visibility);
+      if (data.signup_schema) setSignupFormConfig(data.signup_schema);
+      
+      // Only set default tab if no tab is present in URL
+      if (!searchParams.get('tab')) {
+        if (data.status !== 'pending') {
+          if (data.settings?.stage_1?.type === 'bracket' || data.settings?.stage_1?.type === 'double_elimination') {
+            handleTabChange('bracket');
+          } else {
+            handleTabChange('standings');
+          }
+        }
+      }
+      loadParticipants(data.organizer_id);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    if (tournamentId) {
+      loadTournament();
+
+      // Real-time listener for signups
+      let channel: any = null;
+      try {
+        channel = supabase
+          .channel(`tournament-participants-${tournamentId}`)
+          .on('postgres_changes', 
+            { 
+              event: '*', 
+              schema: 'public', 
+              table: 'tournament_participants',
+              filter: `tournament_id=eq.${tournamentId}`
+            }, 
+            () => {
+              loadParticipants();
+            }
+          );
+
+        channel.subscribe();
+      } catch (err) {
+        console.warn('[TournamentPage] Realtime unavailable:', err);
+      }
+
+      return () => {
+        if (channel) {
+          try { supabase.removeChannel(channel); } catch {}
+        }
+      };
+    }
+  }, [tournamentId]);
 
   const moveParticipantSeed = async (index: number, direction: -1 | 1) => {
     const targetIdx = index + direction;

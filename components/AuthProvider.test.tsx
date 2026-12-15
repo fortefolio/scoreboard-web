@@ -29,11 +29,12 @@ import { AuthProvider, useAuth } from "./AuthProvider";
 
 const testUser = { id: "user-1", email: "alice@example.com" } as unknown as User;
 
-const wrapper =
-  (initialUser: User | null = null) =>
-  ({ children }: { children: React.ReactNode }) => (
-    <AuthProvider initialUser={initialUser}>{children}</AuthProvider>
-  );
+const wrapper = (initialUser: User | null = null) => {
+  function AuthTestWrapper({ children }: { children: React.ReactNode }) {
+    return <AuthProvider initialUser={initialUser}>{children}</AuthProvider>;
+  }
+  return AuthTestWrapper;
+};
 
 describe("AuthProvider", () => {
   beforeEach(() => {

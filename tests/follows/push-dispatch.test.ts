@@ -38,6 +38,7 @@ interface DispatchModule {
   ) => Promise<{
     fcmSent: number;
     apnsSent: number;
+    webPushSent?: number;
     apnsSandboxFallback: number;
     invalidTokens: string[];
     errors: string[];
@@ -209,6 +210,7 @@ describe.skipIf(!hasBackend)("fcm-notifications webhook & token routing", () => 
     expect(summary).toEqual({
       fcmSent: 1,
       apnsSent: 1,
+      webPushSent: 0,
       apnsSandboxFallback: 0,
       invalidTokens: [],
       errors: [],
@@ -268,6 +270,7 @@ describe.skipIf(!hasBackend)("fcm-notifications webhook & token routing", () => 
     expect(summary).toEqual({
       fcmSent: 0,
       apnsSent: 1,
+      webPushSent: 0,
       apnsSandboxFallback: 1,
       invalidTokens: [],
       errors: [],

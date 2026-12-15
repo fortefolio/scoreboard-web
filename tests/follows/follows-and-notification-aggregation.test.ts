@@ -241,7 +241,7 @@ describe.skipIf(!process.env.SUPABASE_SERVICE_ROLE_KEY)("Follow System & Aggrega
       await supabaseAdmin
         .from("matches")
         .update({
-          scores: { current: { home: 12, away: 10 }, basketball: { period: "Q2" } },
+          scores: { current: { home: 12, away: 10 }, basketball: { period: "Q1" } },
         })
         .eq("id", match2.id);
 

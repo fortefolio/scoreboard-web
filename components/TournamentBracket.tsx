@@ -135,9 +135,10 @@ const BracketTree = ({
   onSaveScheduledDate: (key: string, date: string) => void
 }) => {
   const [selectedRound, setSelectedRound] = useState<number | null>(null);
-  if (matches.length === 0) return null;
+  const validMatches = matches.filter((m) => m.round_number != null);
+  if (validMatches.length === 0) return null;
 
-  const rounds = matches.reduce((acc: any, match) => {
+  const rounds = validMatches.reduce((acc: any, match) => {
     const roundNum = match.round_number;
     if (!acc[roundNum]) acc[roundNum] = [];
     acc[roundNum].push(match);
@@ -317,7 +318,7 @@ export default function TournamentBracket({
 
   // Enrich matches with global ordering and source info
   const enrichedMatches = useMemo(() => {
-    let bracketOnly = matches.filter(m => m.group_label === null);
+    const bracketOnly = matches.filter(m => m.group_label === null);
     
     // If it's a group tournament and no bracket matches exist yet,
     // generate a virtual bracket structure for preview.
@@ -338,7 +339,7 @@ export default function TournamentBracket({
         for (let r = 1; r <= numRounds; r++) {
           const matchesInRound = bracketSize / Math.pow(2, r);
           for (let m = 1; m <= matchesInRound; m++) {
-            let participants = [null, null] as any[];
+            const participants = [null, null] as any[];
             
             // Round 1 special labels for groups
             if (r === 1) {

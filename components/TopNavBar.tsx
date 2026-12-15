@@ -209,7 +209,7 @@ export default function TopNavBar() {
                <Link
                  href="/?auth=login"
                  prefetch={false}
-                 className="text-text-secondary hover:text-text-primary px-3 py-1.5 rounded-lg font-medium text-xs transition-colors"
+                 className="bg-on-surface hover:bg-white text-surface-container-lowest px-3.5 py-1.5 rounded-lg font-semibold text-xs transition-colors"
                >
                  {t("nav.signIn")}
                </Link>

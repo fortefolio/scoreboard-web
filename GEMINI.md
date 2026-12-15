@@ -50,6 +50,12 @@ This project uses `@supabase/ssr`. Do not regress to the patterns below.
 - Never deploy Web changes that assume destructive backend changes (`DROP`/`RENAME` column, mutated RPC/Realtime shapes) before old Mobile clients are migrated.
 - Coordinate breaking API/schema changes via Expand-and-Contract: deploy additive backend support first, ship Web (optionally behind a feature flag) + Mobile (`EAS Update` or store release), and only contract legacy backend fields after old mobile versions are retired (see `../scoreboard-backend/docs/04-zero-downtime-deployments.md`).
 
+## Cross-Platform Parity Verification (Web ↔ Mobile)
+- **Every feature or UI/behavior fix in `scoreboard-web` must be checked against `../scoreboard-mobile`** so Web (`390×844` mobile viewport) and Mobile stay in sync.
+- Before finishing a feature or fix:
+  1. Inspect/mirror the corresponding screen in `../scoreboard-mobile/src/` (or log any intentional platform difference in `../docs/WEB_MOBILE_DEVIANCE_MAP.md`).
+  2. Run `../scripts/run-parity.sh` (or the relevant `tests/e2e/parity-*.spec.ts --project=mobile-chromium` + `../scoreboard-mobile/.maestro/parity/*.yaml` flows) and visually verify the paired screenshots in `../screenshots/parity/`.
+
 ## Performance & Data-Fetching Guardrails
 - **No per-item Supabase fetches in hooks:** Hooks used inside list items/cards (e.g. `useFollow`) must share a single module store or React context with in-flight promise deduplication—never rely on an optional `hook` prop when the hook still runs unconditionally inside the child.
 - **No sequential `await` waterfalls:** Run independent Supabase queries in `Promise.all(...)` or via PostgREST foreign-key joins. Client components must read `useAuth().user` instead of calling `supabase.auth.getUser()`.

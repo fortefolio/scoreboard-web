@@ -220,7 +220,7 @@ function SignupContent() {
             </div>
             <h2 className="text-lg font-semibold mb-2 text-text-primary">Registration Confirmed</h2>
             <p className="text-text-muted text-xs mb-6 leading-relaxed">
-              <span className="font-semibold text-text-primary">"{teamName}"</span> has been registered for this tournament. Check the live bracket to see when matches start.
+              <span className="font-semibold text-text-primary">&quot;{teamName}&quot;</span> has been registered for this tournament. Check the live bracket to see when matches start.
             </p>
             <div className="flex flex-col gap-3">
               <Link 

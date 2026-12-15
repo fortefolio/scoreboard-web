@@ -36,6 +36,19 @@ function normalizeFootballPeriod(raw: unknown): string {
   return s || "1ª Parte";
 }
 
+function formatFootballPeriodLabel(period: string, locale: string): string {
+  if (locale === "pt") return period;
+  const enMap: Record<string, string> = {
+    "1ª Parte": "1st Half",
+    Intervalo: "Half Time",
+    "2ª Parte": "2nd Half",
+    Prolongamento: "Extra Time",
+    Penáltis: "Penalties",
+    "Fim do Jogo": "Full Time",
+  };
+  return enMap[period] ?? period;
+}
+
 export default function FootballScoreboard({ 
   matchData, 
   canEdit,
@@ -92,6 +105,77 @@ export default function FootballScoreboard({
 
   const teamHome = matchData?.participants?.[0]?.name || "Home";
   const teamAway = matchData?.participants?.[1]?.name || "Away";
+
+  const persistFootballState = async (
+    updates: any,
+    eventData?: Record<string, any>,
+    idempotencyKey?: string
+  ) => {
+    const newGoals = updates.goals || goals;
+    const newPeriod = updates.period || period;
+    const newElapsed = typeof updates.elapsedSeconds === "number" ? updates.elapsedSeconds : elapsedSeconds;
+    const newClockRunning = typeof updates.isClockRunning === "boolean" ? updates.isClockRunning : isClockRunning;
+    const newClockStartedAt =
+      updates.clockStartedAt !== undefined
+        ? updates.clockStartedAt
+        : newClockRunning
+        ? Date.now()
+        : null;
+    if (newClockStartedAt !== clockStartedAt) {
+      setClockStartedAt(newClockStartedAt);
+    }
+    const newStoppage = typeof updates.stoppageMinutes === "number" ? updates.stoppageMinutes : stoppageMinutes;
+    const newWentToExtraTime =
+      typeof updates.wentToExtraTime === "boolean" ? updates.wentToExtraTime : wentToExtraTime;
+    const newPenalties = updates.penalties || penalties;
+    const newYellow = updates.yellowCards || yellowCards;
+    const newRed = updates.redCards || redCards;
+    const newCorners = updates.corners || corners;
+    const newFouls = updates.fouls || fouls;
+
+    const newScores = {
+      ...matchData.scores,
+      current: { home: newGoals.home, away: newGoals.away },
+      goals: [newGoals.home, newGoals.away],
+      football: {
+        goals: [newGoals.home, newGoals.away],
+        period: newPeriod,
+        elapsed_seconds: newElapsed,
+        is_clock_running: newClockRunning,
+        clock_started_at: newClockStartedAt,
+        stoppage_minutes: newStoppage,
+        went_to_extra_time: newWentToExtraTime,
+        penalties: newPenalties,
+        yellow_cards: newYellow,
+        red_cards: newRed,
+        corners: newCorners,
+        fouls: newFouls,
+      },
+    };
+
+    if (eventData) {
+      const { error } = await recordMatchEventAtomic(activeSupabase, {
+        matchId: matchData.id,
+        newScores,
+        eventData,
+        ...(idempotencyKey ? { idempotencyKey } : {}),
+      });
+      if (error) {
+        toast.error(error.message || "Failed to save match event");
+      }
+    } else {
+      const { error } = await activeSupabase
+        .from("matches")
+        .update({
+          scores: newScores,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", matchData.id);
+      if (error) {
+        toast.error(error.message || "Failed to update match clock");
+      }
+    }
+  };
 
   // Sync state when matchData updates via real-time
   useEffect(() => {
@@ -219,77 +303,6 @@ export default function FootballScoreboard({
 
   const formatTime = formatFootballClock;
 
-  const persistFootballState = async (
-    updates: any,
-    eventData?: Record<string, any>,
-    idempotencyKey?: string
-  ) => {
-    const newGoals = updates.goals || goals;
-    const newPeriod = updates.period || period;
-    const newElapsed = typeof updates.elapsedSeconds === "number" ? updates.elapsedSeconds : elapsedSeconds;
-    const newClockRunning = typeof updates.isClockRunning === "boolean" ? updates.isClockRunning : isClockRunning;
-    const newClockStartedAt =
-      updates.clockStartedAt !== undefined
-        ? updates.clockStartedAt
-        : newClockRunning
-        ? Date.now()
-        : null;
-    if (newClockStartedAt !== clockStartedAt) {
-      setClockStartedAt(newClockStartedAt);
-    }
-    const newStoppage = typeof updates.stoppageMinutes === "number" ? updates.stoppageMinutes : stoppageMinutes;
-    const newWentToExtraTime =
-      typeof updates.wentToExtraTime === "boolean" ? updates.wentToExtraTime : wentToExtraTime;
-    const newPenalties = updates.penalties || penalties;
-    const newYellow = updates.yellowCards || yellowCards;
-    const newRed = updates.redCards || redCards;
-    const newCorners = updates.corners || corners;
-    const newFouls = updates.fouls || fouls;
-
-    const newScores = {
-      ...matchData.scores,
-      current: { home: newGoals.home, away: newGoals.away },
-      goals: [newGoals.home, newGoals.away],
-      football: {
-        goals: [newGoals.home, newGoals.away],
-        period: newPeriod,
-        elapsed_seconds: newElapsed,
-        is_clock_running: newClockRunning,
-        clock_started_at: newClockStartedAt,
-        stoppage_minutes: newStoppage,
-        went_to_extra_time: newWentToExtraTime,
-        penalties: newPenalties,
-        yellow_cards: newYellow,
-        red_cards: newRed,
-        corners: newCorners,
-        fouls: newFouls,
-      },
-    };
-
-    if (eventData) {
-      const { error } = await recordMatchEventAtomic(activeSupabase, {
-        matchId: matchData.id,
-        newScores,
-        eventData,
-        ...(idempotencyKey ? { idempotencyKey } : {}),
-      });
-      if (error) {
-        toast.error(error.message || "Failed to save match event");
-      }
-    } else {
-      const { error } = await activeSupabase
-        .from("matches")
-        .update({
-          scores: newScores,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", matchData.id);
-      if (error) {
-        toast.error(error.message || "Failed to update match clock");
-      }
-    }
-  };
-
   const handleGoal = async (side: "home" | "away", delta: number = 1) => {
     if (!canEdit) return;
 
@@ -390,6 +403,7 @@ export default function FootballScoreboard({
       newPeriod === "Intervalo" || newPeriod === "Penáltis" || newPeriod === "Fim do Jogo"
         ? false
         : isClockRunning;
+    // eslint-disable-next-line react-hooks/purity
     const nextStartedAt = nextRunning ? Date.now() : null;
     setClockStartedAt(nextStartedAt);
 
@@ -547,10 +561,10 @@ export default function FootballScoreboard({
               </span>
             )}
             <span className="px-2 py-0.5 rounded-md bg-surface-container-high text-text-secondary border border-outline-variant font-medium">
-              {locale === "pt" ? "Cantos:" : "Corners:"} <span className="font-digital text-sm compact:text-xs text-text-primary">{teamCorners}</span>
+              {locale === "pt" ? "Cantos:" : "Corners:"} <span className="font-digital text-sm compact:text-xs text-text-primary">{teamCorners ?? 0}</span>
             </span>
             <span className="px-2 py-0.5 rounded-md bg-surface-container-high text-text-secondary border border-outline-variant font-medium">
-              {translations.scoreboard.foulsShort} <span className="font-digital text-sm compact:text-xs text-text-primary">{teamFouls}</span>
+              {translations.scoreboard.foulsShort} <span className="font-digital text-sm compact:text-xs text-text-primary">{teamFouls ?? 0}</span>
             </span>
             {showPenaltiesPill && (
               <span className="px-2 py-0.5 rounded-md bg-surface-container-high text-text-secondary border border-outline-variant font-medium">
@@ -728,7 +742,7 @@ export default function FootballScoreboard({
           sportType: "Football",
           sportLabel: getSportTranslation("Football", t),
           eventName: getMatchEventName(matchData) || (locale === "pt" ? "Jogo Isolado" : "Single Match"),
-          statusBadge: period,
+          statusBadge: formatFootballPeriodLabel(period, locale),
           onFinish: canEdit ? handleFinalizeMatch : undefined,
         }}
         left={renderTeamColumn("home")}
@@ -736,7 +750,7 @@ export default function FootballScoreboard({
         center={
           <div className="flex flex-col items-center text-center order-1 md:order-2 py-4 compact:py-0">
             <span className="text-xs font-medium text-text-muted mb-1.5">
-              {period}
+              {formatFootballPeriodLabel(period, locale)}
             </span>
 
             {/* Match Clock */}

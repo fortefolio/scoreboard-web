@@ -218,7 +218,9 @@ describe("Security Regression Test Suite (Audit Run-2 Remediation)", () => {
         "utf8"
       );
 
-      expect(source).toContain('.select("id, tournament_id, name, seed, created_at")');
+      expect(source).toContain(
+        '.select("id, tournament_id, name, seed, checked_in, checked_in_at, created_at")'
+      );
       expect(source).not.toContain('.from("tournament_participants").select("*")');
     });
 

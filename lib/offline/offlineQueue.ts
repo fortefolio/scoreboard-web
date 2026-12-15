@@ -18,7 +18,7 @@ export interface QueuedAtomicEvent {
 
 const STORAGE_KEY = "scoreboard_offline_queue_v1";
 
-let memoryStorage: Record<string, string> = {};
+const memoryStorage: Record<string, string> = {};
 let isFlushing = false;
 const listeners = new Set<(pendingCount: number) => void>();
 

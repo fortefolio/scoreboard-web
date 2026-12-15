@@ -41,11 +41,18 @@ test.describe("Core Platform Workflows", () => {
       await orgPage.getByRole("button", { name: /^sign up$/i }).last().click();
       await expect(orgPage).toHaveURL(/\/my-matches$/, { timeout: 15_000 });
 
-      // 2. Create a Basketball match
-      await orgPage.getByRole("button", { name: /New Match/i }).click();
+      // 2. Create a Basketball match (wait for workspace hydration/refresh to settle)
+      const newMatchBtn = orgPage.getByRole("button", { name: /New Match/i });
+      await expect(newMatchBtn).toBeVisible({ timeout: 15_000 });
+      await expect(async () => {
+        if (!(await orgPage.getByPlaceholder("Team Alpha").isVisible())) {
+          await newMatchBtn.click();
+        }
+        await expect(orgPage.getByPlaceholder("Team Alpha")).toBeVisible({ timeout: 2_000 });
+      }).toPass({ timeout: 15_000 });
       await orgPage.getByPlaceholder("Team Alpha").fill("E2E Lions");
       await orgPage.getByPlaceholder("Team Beta").fill("E2E Tigers");
-      await orgPage.getByRole("button", { name: /Tennis/i, expanded: false }).click();
+      await orgPage.getByRole("button", { name: /Badminton|Tennis/i, expanded: false }).click();
       await orgPage.getByRole("option", { name: /^Basketball$/i }).click();
       await orgPage.getByRole("button", { name: /^Create Match$/i }).last().click();
 

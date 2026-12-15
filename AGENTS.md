@@ -13,3 +13,9 @@ This version has breaking changes — APIs, conventions, and file structure may 
 # Deployment Rules
 - **NEVER run `wrangler deploy` or `opennextjs-cloudflare deploy` locally.** Local `.env.local` overrides `.env.production` during `next build` and can bake dev/test Supabase credentials into production.
 - Always deploy by pushing to `main` (or triggering `.github/workflows/deploy.yml`), which builds in CI using production GitHub Secrets.
+
+# Cross-Platform Parity Verification (Web ↔ Mobile)
+- **Every feature or UI/behavior fix in `scoreboard-web` must be checked against `../scoreboard-mobile`** (and vice versa) so Web (`390×844` mobile viewport) and Mobile stay in feature and visual parity.
+- **Verify on the sibling platform before finishing:**
+  1. Check the corresponding screen/flow in `../scoreboard-mobile/src/` and apply the matching fix or document any intentional platform difference in `../docs/WEB_MOBILE_DEVIANCE_MAP.md`.
+  2. Run `../scripts/run-parity.sh` (or the relevant `tests/e2e/parity-*.spec.ts --project=mobile-chromium` + `../scoreboard-mobile/.maestro/parity/*.yaml` flows) and compare the paired screenshots under `../screenshots/parity/`.

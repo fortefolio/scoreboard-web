@@ -288,7 +288,7 @@ export default function BasketballScoreboard({
   };
 
   // Use timeout
-  const useTimeout = async (side: "home" | "away") => {
+  const consumeTimeout = async (side: "home" | "away") => {
     if (!canEdit || timeouts[side] <= 0) return;
     const newTimeouts = { ...timeouts, [side]: timeouts[side] - 1 };
     setTimeouts(newTimeouts);
@@ -373,10 +373,10 @@ export default function BasketballScoreboard({
                   : "bg-surface-container-high text-text-secondary border-outline-variant"
               }`}
             >
-              {translations.scoreboard.foulsShort} <span className="font-digital text-sm compact:text-xs text-text-primary">{fouls}</span>
+              {translations.scoreboard.foulsShort} <span className="font-digital text-sm compact:text-xs text-text-primary">{fouls ?? 0}</span>
             </span>
             <span className="px-2 py-0.5 rounded-md bg-surface-container-high text-text-secondary border border-outline-variant font-medium">
-              {translations.scoreboard.timeoutShort} <span className="font-digital text-sm compact:text-xs text-text-primary">{teamTimeouts}</span>
+              {translations.scoreboard.timeoutShort} <span className="font-digital text-sm compact:text-xs text-text-primary">{teamTimeouts ?? 0}</span>
             </span>
           </>
         }
@@ -434,7 +434,7 @@ export default function BasketballScoreboard({
           </ScoreboardActionButton>
           <ScoreboardActionButton
             variant="secondary"
-            onClick={() => useTimeout(side)}
+            onClick={() => consumeTimeout(side)}
             disabled={teamTimeouts <= 0}
             className="flex-1"
             title={translations.scoreboard.timeout}
@@ -573,6 +573,15 @@ export default function BasketballScoreboard({
                   title="Repor Tempo"
                 >
                   <span className="material-symbols-outlined text-[15px]">restart_alt</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsSubModalOpen(true)}
+                  className="hidden compact:inline-flex h-8 px-2.5 bg-surface-container-high hover:bg-surface-container-highest text-text-secondary hover:text-text-primary rounded-lg border border-outline-variant transition-colors cursor-pointer items-center gap-1 text-xs font-medium"
+                  title={locale === "pt" ? "Substituição" : "Substitution"}
+                >
+                  <span className="material-symbols-outlined text-[14px]">swap_horiz</span>
+                  <span>Sub</span>
                 </button>
               </div>
             )}

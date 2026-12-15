@@ -63,7 +63,11 @@ export default function VolleyballScoreboard({
         away: matchData.scores.current?.away ?? 0,
       });
 
-      const rawSets = matchData.scores.set_scores || matchData.scores.sets || [];
+      const rawSets =
+        matchData.scores.volleyball?.sets ||
+        matchData.scores.set_scores ||
+        matchData.scores.sets ||
+        [];
       const formattedSets = rawSets.map((s: any) => ({
         home: s.team1 ?? s.home ?? 0,
         away: s.team2 ?? s.away ?? 0,
@@ -475,6 +479,18 @@ export default function VolleyballScoreboard({
               <span>•</span>
               <span>{translations.scoreboard.volleyball.deuceAdv2}</span>
             </div>
+
+            {canEdit && !isBeachVolleyball && (
+              <button
+                type="button"
+                onClick={() => setIsSubModalOpen(true)}
+                className="hidden compact:inline-flex mt-2 px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-text-secondary hover:text-text-primary border border-outline-variant text-xs font-medium items-center gap-1 cursor-pointer"
+                title={locale === "pt" ? "Substituição" : "Substitution"}
+              >
+                <span className="material-symbols-outlined text-[14px]">swap_horiz</span>
+                <span>Sub</span>
+              </button>
+            )}
           </div>
         }
         right={renderTeamColumn("away")}

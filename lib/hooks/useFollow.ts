@@ -70,8 +70,7 @@ async function fetchFollowsForUser(
 
   setStoreState((prev) => ({ ...prev, userId, loading: true }));
 
-  let promise: Promise<void> | undefined;
-  promise = (async () => {
+  const promise = (async () => {
     try {
       const { data, error } = await supabase
         .from("follows")

@@ -40,8 +40,12 @@ test.describe("Production Hydration & CSP Smoke Check", () => {
         // Clicking Get Started verifies client JS event handlers actually hydrated
         const getStartedBtn = page.getByRole("button", { name: /Get Started/i }).first();
         await expect(getStartedBtn).toBeVisible();
-        await getStartedBtn.click();
-        await expect(page.getByPlaceholder(/enter your email/i)).toBeVisible({ timeout: 5_000 });
+        await expect(async () => {
+          if (!(await page.getByPlaceholder(/enter your email/i).isVisible())) {
+            await getStartedBtn.click();
+          }
+          await expect(page.getByPlaceholder(/enter your email/i)).toBeVisible({ timeout: 2_000 });
+        }).toPass({ timeout: 10_000 });
       }
 
       const recordedCsp = await page.evaluate(() => (window as any).__cspViolations || []);

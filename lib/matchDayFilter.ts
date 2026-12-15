@@ -105,7 +105,7 @@ export function buildDateStripDays(
 ): string[] {
   // Position anchorDay near the middle-right when near today so past + upcoming days both appear
   const offsetFromStart = Math.floor(count / 2);
-  let startDay = shiftDayKey(anchorDay, -offsetFromStart);
+  const startDay = shiftDayKey(anchorDay, -offsetFromStart);
 
   // If todayKey is within [startDay, startDay + count - 1], keep it cleanly aligned
   const days: string[] = [];

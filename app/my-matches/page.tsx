@@ -299,7 +299,7 @@ function MyMatchesContent() {
         <div className="border border-dashed border-outline-variant rounded-2xl p-16 flex flex-col items-center justify-center text-center bg-surface-container">
           <span className="material-symbols-outlined text-4xl mb-3 text-text-muted opacity-40">sports_tennis</span>
           <p className="font-semibold text-sm text-text-primary mb-1">No matches found</p>
-          <p className="text-xs text-text-muted mb-4 max-w-sm">You haven't created or been assigned to any matches yet.</p>
+          <p className="text-xs text-text-muted mb-4 max-w-sm">You haven&apos;t created or been assigned to any matches yet.</p>
           <button
             onClick={() => setShowModal(true)}
             className="px-3.5 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-text-primary text-xs font-medium border border-outline-variant transition-colors cursor-pointer"

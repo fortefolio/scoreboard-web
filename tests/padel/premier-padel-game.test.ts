@@ -263,7 +263,7 @@ describe.skipIf(!process.env.SUPABASE_SERVICE_ROLE_KEY)("Premier Padel Game Mech
       }
     }
 
-    let { data: match } = await supabaseAdmin
+    const { data: match } = await supabaseAdmin
       .from("matches")
       .select("scores")
       .eq("id", matchId)

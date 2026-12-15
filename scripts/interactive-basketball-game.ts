@@ -254,7 +254,7 @@ async function runInteractiveBasketballGame() {
   console.log("🔥 Jogo iniciado (STATUS = ONGOING)!");
 
   // Simular quarto a quarto
-  let currentRunningScore = { home: 0, away: 0 };
+  const currentRunningScore = { home: 0, away: 0 };
   const quarterScores = [
     { home: 0, away: 0 },
     { home: 0, away: 0 },

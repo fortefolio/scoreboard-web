@@ -1,8 +1,11 @@
+import fs from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = process.env.PORT ?? "3000";
 const externalBaseURL = process.env.PLAYWRIGHT_BASE_URL;
 const baseURL = externalBaseURL || `http://127.0.0.1:${PORT}`;
+const localChrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const chromeChannel = !process.env.CI && fs.existsSync(localChrome) ? "chrome" : undefined;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -16,7 +19,21 @@ export default defineConfig({
     trace: "on-first-retry",
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "chromium",
+      testIgnore: /parity-.*\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], ...(chromeChannel ? { channel: chromeChannel } : {}) },
+    },
+    {
+      name: "mobile-chromium",
+      use: {
+        ...devices["Desktop Chrome"],
+        ...(chromeChannel ? { channel: chromeChannel } : {}),
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+      },
+    },
   ],
   ...(externalBaseURL
     ? {}
