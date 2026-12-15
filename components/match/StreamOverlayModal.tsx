@@ -11,7 +11,7 @@ const MAX_LOGO_BYTES = 512 * 1024;
 const MAX_LOGO_DIM = 512;
 
 async function prepareLogoBlob(file: File): Promise<{ blob: Blob; ext: string; mime: string }> {
-  if (file.size <= MAX_LOGO_BYTES && typeof createImageBitmap !== "function") {
+  if (typeof createImageBitmap !== "function") {
     const ext = file.type === "image/webp" ? "webp" : file.type === "image/jpeg" ? "jpg" : "png";
     return { blob: file, ext, mime: file.type };
   }

@@ -494,5 +494,64 @@ describe("Home — guest landing preview", () => {
     expect(screen.queryByRole("button", { name: /new match/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { expanded: true })).not.toBeInTheDocument();
   });
+
+  it("filters tournaments by location_city and location_country in search", async () => {
+    const user = userEvent.setup();
+    searchParams = new URLSearchParams({ tab: "tournaments" });
+    supabaseMock.auth.getUser.mockResolvedValue({
+      data: { user: { id: "user-1", email: "u@test.com" } as any },
+      error: null,
+    });
+    supabaseMock.__queueResponse("matches", { data: [], error: null });
+    supabaseMock.__queueResponse("tournaments", {
+      data: [
+        {
+          id: "t-lisboa",
+          sport_type: "Padel",
+          status: "scheduled",
+          name: "Club Cup Alpha",
+          location_city: "Lisboa",
+          location_country: "Portugal",
+          start_date: "2026-12-20T10:00:00Z",
+          organizer: { username: "org1" },
+        },
+        {
+          id: "t-madrid",
+          sport_type: "Padel",
+          status: "scheduled",
+          name: "Club Cup Beta",
+          location_city: "Madrid",
+          location_country: "Spain",
+          start_date: "2026-12-20T10:00:00Z",
+          organizer: { username: "org2" },
+        },
+      ],
+      error: null,
+    });
+
+    try {
+      render(
+        <AuthProvider initialUser={{ id: "user-1", email: "u@test.com" } as any}>
+          <Home />
+        </AuthProvider>
+      );
+
+      await waitFor(() => {
+        expect(screen.getAllByText("Club Cup Alpha")[0]).toBeInTheDocument();
+        expect(screen.getAllByText("Club Cup Beta")[0]).toBeInTheDocument();
+      });
+
+      const searchInput = await screen.findByPlaceholderText(/search matches/i);
+      await user.type(searchInput, "Lisboa");
+
+      expect(screen.getAllByText("Club Cup Alpha")[0]).toBeInTheDocument();
+      expect(screen.queryByText("Club Cup Beta")).not.toBeInTheDocument();
+    } finally {
+      supabaseMock.auth.getUser.mockResolvedValue({
+        data: { user: null },
+        error: null,
+      });
+    }
+  });
 });
 
