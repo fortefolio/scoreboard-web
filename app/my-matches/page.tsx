@@ -23,6 +23,8 @@ import { useTranslation, getSportTranslation } from "@/lib/i18n";
 import { SUPPORTED_SPORTS } from "@/lib/sports";
 import { countSetsWon, extractSetsData } from "@/lib/scoring/sets";
 import { formatTeamOrPlayerName } from "@/lib/utils/formatName";
+import SavedTeamsModal from "@/components/rosters/SavedTeamsModal";
+import { buildMatchParticipantFromSavedTeam, type SavedTeam } from "@/lib/rosters/savedTeams";
 
 function MyMatchesContent() {
   const router = useRouter();
@@ -31,6 +33,12 @@ function MyMatchesContent() {
   const { t } = useTranslation();
   const [matches, setMatches] = useState<any[]>([]);
   const [userTournaments, setUserTournaments] = useState<any[]>([]);
+  const [savedTeams, setSavedTeams] = useState<SavedTeam[]>([]);
+  const [selectedSavedTeam1Id, setSelectedSavedTeam1Id] = useState("");
+  const [selectedSavedTeam2Id, setSelectedSavedTeam2Id] = useState("");
+  const [matchLocationCity, setMatchLocationCity] = useState("");
+  const [matchLocationCountry, setMatchLocationCountry] = useState("");
+  const [showSavedTeamsModal, setShowSavedTeamsModal] = useState(false);
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "cards">("list");
@@ -95,13 +103,24 @@ function MyMatchesContent() {
     setLoading(false);
   }, [supabase]);
 
+  const fetchSavedTeams = useCallback(async (userId: string) => {
+    const { data, error } = await supabase
+      .from("saved_teams")
+      .select("*")
+      .eq("owner_id", userId)
+      .order("updated_at", { ascending: false });
+    if (!error && Array.isArray(data)) {
+      setSavedTeams(data as SavedTeam[]);
+    }
+  }, [supabase]);
+
   useEffect(() => {
     if (!user) {
       setLoading(false);
       return;
     }
-    Promise.all([fetchMyMatches(user.id), fetchUserTournaments(user.id)]);
-  }, [user, fetchMyMatches, fetchUserTournaments]);
+    Promise.all([fetchMyMatches(user.id), fetchUserTournaments(user.id), fetchSavedTeams(user.id)]);
+  }, [user, fetchMyMatches, fetchUserTournaments, fetchSavedTeams]);
 
   useEffect(() => {
     if (searchParams.get("create") === "true") {
@@ -163,13 +182,21 @@ function MyMatchesContent() {
         finalDate = parsedDate.toISOString();
       }
 
+      const saved1 = savedTeams.find((st) => st.id === selectedSavedTeam1Id) ?? null;
+      const saved2 = savedTeams.find((st) => st.id === selectedSavedTeam2Id) ?? null;
+
       const { error } = await supabase.from("matches").insert({
         organizer_id: user.id,
         sport_type: sportType,
-        participants: [{ name: team1.trim() }, { name: team2.trim() }],
+        participants: [
+          buildMatchParticipantFromSavedTeam(team1, saved1),
+          buildMatchParticipantFromSavedTeam(team2, saved2),
+        ],
         tournament_id: selectedTournamentId || null,
         status: "scheduled",
         scheduled_at: finalDate,
+        location_city: matchLocationCity.trim() || null,
+        location_country: matchLocationCountry.trim() || null,
       }).select();
 
       if (!error) {
@@ -177,6 +204,10 @@ function MyMatchesContent() {
         setShowModal(false);
         setTeam1("");
         setTeam2("");
+        setSelectedSavedTeam1Id("");
+        setSelectedSavedTeam2Id("");
+        setMatchLocationCity("");
+        setMatchLocationCountry("");
         setMatchDate("");
         fetchMyMatches(user.id);
       } else {
@@ -348,23 +379,82 @@ function MyMatchesContent() {
             </div>
 
             <div className="space-y-4">
+              {savedTeams.length > 0 || user ? (
+                <div className="flex items-center justify-between gap-2 pb-1 border-b border-outline-variant/60">
+                  <span className="text-[11px] text-text-muted">
+                    Reuse saved club squads &amp; rosters
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowSavedTeamsModal(true)}
+                    className="text-[11px] font-medium text-text-primary hover:underline cursor-pointer"
+                  >
+                    Manage Saved Teams ({savedTeams.length})
+                  </button>
+                </div>
+              ) : null}
+
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-text-muted mb-1.5">Team 1</label>
+                  {savedTeams.length > 0 && (
+                    <div className="mb-2">
+                      <SelectField
+                        value={selectedSavedTeam1Id}
+                        onChange={(val) => {
+                          setSelectedSavedTeam1Id(val);
+                          const picked = savedTeams.find((st) => st.id === val);
+                          if (picked) setTeam1(picked.name);
+                        }}
+                        options={[
+                          { value: "", label: "Pick saved team..." },
+                          ...savedTeams.map((st) => ({
+                            value: st.id,
+                            label: `${st.name} (${st.players?.length || 0})`,
+                          })),
+                        ]}
+                      />
+                    </div>
+                  )}
                   <input 
                     className="w-full px-3.5 py-2.5 bg-surface-container-high rounded-lg border border-outline-variant text-text-primary text-xs outline-none focus:border-outline-focus transition-colors" 
                     placeholder="Team Alpha"
                     value={team1}
-                    onChange={e => setTeam1(e.target.value)}
+                    onChange={e => {
+                      setTeam1(e.target.value);
+                      if (selectedSavedTeam1Id) setSelectedSavedTeam1Id("");
+                    }}
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-text-muted mb-1.5">Team 2</label>
+                  {savedTeams.length > 0 && (
+                    <div className="mb-2">
+                      <SelectField
+                        value={selectedSavedTeam2Id}
+                        onChange={(val) => {
+                          setSelectedSavedTeam2Id(val);
+                          const picked = savedTeams.find((st) => st.id === val);
+                          if (picked) setTeam2(picked.name);
+                        }}
+                        options={[
+                          { value: "", label: "Pick saved team..." },
+                          ...savedTeams.map((st) => ({
+                            value: st.id,
+                            label: `${st.name} (${st.players?.length || 0})`,
+                          })),
+                        ]}
+                      />
+                    </div>
+                  )}
                   <input 
                     className="w-full px-3.5 py-2.5 bg-surface-container-high rounded-lg border border-outline-variant text-text-primary text-xs outline-none focus:border-outline-focus transition-colors" 
                     placeholder="Team Beta"
                     value={team2}
-                    onChange={e => setTeam2(e.target.value)}
+                    onChange={e => {
+                      setTeam2(e.target.value);
+                      if (selectedSavedTeam2Id) setSelectedSavedTeam2Id("");
+                    }}
                   />
                 </div>
               </div>
@@ -401,6 +491,31 @@ function MyMatchesContent() {
                   onChange={setMatchDate}
                   placeholder="dd/mm/yyyy, --:--"
                 />
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-text-muted mb-1.5">City (Optional)</label>
+                  <input
+                    type="text"
+                    maxLength={80}
+                    value={matchLocationCity}
+                    onChange={(e) => setMatchLocationCity(e.target.value)}
+                    placeholder="e.g. Lisbon"
+                    className="w-full px-3.5 py-2.5 bg-surface-container-high rounded-lg border border-outline-variant text-text-primary text-xs outline-none focus:border-outline-focus transition-colors"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-text-muted mb-1.5">Country (Optional)</label>
+                  <input
+                    type="text"
+                    maxLength={80}
+                    value={matchLocationCountry}
+                    onChange={(e) => setMatchLocationCountry(e.target.value)}
+                    placeholder="e.g. Portugal"
+                    className="w-full px-3.5 py-2.5 bg-surface-container-high rounded-lg border border-outline-variant text-text-primary text-xs outline-none focus:border-outline-focus transition-colors"
+                  />
+                </div>
               </div>
 
               <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-outline-variant">
@@ -449,6 +564,15 @@ function MyMatchesContent() {
         isDanger={true}
       />
       </div>
+      {user && (
+        <SavedTeamsModal
+          isOpen={showSavedTeamsModal}
+          onClose={() => setShowSavedTeamsModal(false)}
+          supabase={supabase}
+          userId={user.id}
+          onTeamsUpdated={setSavedTeams}
+        />
+      )}
     </div>
   );
 }
