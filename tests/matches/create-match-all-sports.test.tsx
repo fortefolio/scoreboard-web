@@ -23,28 +23,23 @@ const insertMock = vi.fn().mockReturnValue({
   select: vi.fn().mockResolvedValue({ data: [{ id: "new-match-1" }], error: null }),
 });
 
+const mockSelectChain = () => ({
+  select: vi.fn().mockReturnValue({
+    eq: vi.fn().mockReturnValue({
+      order: vi.fn().mockResolvedValue({ data: [], error: null }),
+    }),
+  }),
+});
+
 const mockSupabase = {
   from: vi.fn((table: string) => {
     if (table === "matches") {
       return {
-        select: vi.fn().mockReturnValue({
-          eq: vi.fn().mockReturnValue({
-            order: vi.fn().mockResolvedValue({ data: [], error: null }),
-          }),
-        }),
+        ...mockSelectChain(),
         insert: insertMock,
       };
     }
-    if (table === "tournaments") {
-      return {
-        select: vi.fn().mockReturnValue({
-          eq: vi.fn().mockReturnValue({
-            order: vi.fn().mockResolvedValue({ data: [], error: null }),
-          }),
-        }),
-      };
-    }
-    return { select: vi.fn() };
+    return mockSelectChain();
   }),
 };
 
