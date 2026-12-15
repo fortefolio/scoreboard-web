@@ -9,6 +9,11 @@ import { toast } from "sonner";
 import GroupStandingsView from "@/components/GroupStandingsView";
 import AmericanoStandingsView from "@/components/AmericanoStandingsView";
 import { DetailPageSkeleton } from "@/components/Skeleton";
+import {
+  reorderParticipantSeeds,
+  shuffleParticipantSeedsList,
+  sortParticipantsBySeed,
+} from "@/lib/tournaments/seeding";
 import GroupMatchesView from "@/components/GroupMatchesView";
 import TournamentBracket from "@/components/TournamentBracket";
 import ConfirmationModal from "@/components/ConfirmationModal";
@@ -187,7 +192,7 @@ function TournamentContent() {
     if (!pData) {
       const { data: publicData } = await supabase
         .from("tournament_participants")
-        .select("id, name, seed, created_at")
+        .select("id, name, seed, checked_in, checked_in_at, created_at")
         .eq("tournament_id", tournamentId)
         .order("seed", { ascending: true, nullsFirst: false })
         .order("created_at", { ascending: true });
@@ -195,23 +200,14 @@ function TournamentContent() {
     }
 
     if (pData) {
-      const sorted = [...pData].sort((a, b) => {
-        const sA = a.seed ?? Number.MAX_SAFE_INTEGER;
-        const sB = b.seed ?? Number.MAX_SAFE_INTEGER;
-        if (sA !== sB) return sA - sB;
-        return new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
-      });
-      setParticipants(sorted);
+      setParticipants(sortParticipantsBySeed(pData));
     }
   };
 
   const moveParticipantSeed = async (index: number, direction: -1 | 1) => {
     const targetIdx = index + direction;
-    if (targetIdx < 0 || targetIdx >= participants.length) return;
-    const next = [...participants];
-    const [moved] = next.splice(index, 1);
-    next.splice(targetIdx, 0, moved);
-    const reindexed = next.map((p, i) => ({ ...p, seed: i + 1 }));
+    const reindexed = reorderParticipantSeeds(participants, index, direction);
+    if (!reindexed) return;
     setParticipants(reindexed);
 
     try {
@@ -223,6 +219,46 @@ function TournamentContent() {
       ]);
     } catch (err: any) {
       toast.error(`Failed to update seed: ${err?.message || "Unknown error"}`);
+      await loadParticipants();
+    }
+  };
+
+  const shuffleParticipantSeeds = async () => {
+    if (participants.length < 2) return;
+    const reindexed = shuffleParticipantSeedsList(participants);
+    setParticipants(reindexed);
+
+    try {
+      await Promise.all(
+        reindexed.map((p) =>
+          supabase.from("tournament_participants").update({ seed: p.seed }).eq("id", p.id)
+        )
+      );
+      toast.success("Seeds shuffled!");
+    } catch (err: any) {
+      toast.error(`Failed to shuffle seeds: ${err?.message || "Unknown error"}`);
+      await loadParticipants();
+    }
+  };
+
+  const toggleParticipantCheckIn = async (participant: any) => {
+    const nextCheckedIn = !Boolean(participant.checked_in);
+    const nextCheckedInAt = nextCheckedIn ? new Date().toISOString() : null;
+    setParticipants((prev) =>
+      prev.map((p) =>
+        p.id === participant.id
+          ? { ...p, checked_in: nextCheckedIn, checked_in_at: nextCheckedInAt }
+          : p
+      )
+    );
+
+    const { error } = await supabase
+      .from("tournament_participants")
+      .update({ checked_in: nextCheckedIn, checked_in_at: nextCheckedInAt })
+      .eq("id", participant.id);
+
+    if (error) {
+      toast.error(`Failed to update check-in: ${error.message}`);
       await loadParticipants();
     }
   };
@@ -421,7 +457,7 @@ function TournamentContent() {
           tournament_id: tournamentId,
           name: defaultName,
         })
-        .select("id, name, seed, created_at")
+        .select("id, name, seed, checked_in, checked_in_at, created_at")
         .single();
 
       if (error) throw error;
@@ -456,7 +492,7 @@ function TournamentContent() {
           contact_email: trimmedEmail,
           form_responses: newTeamFormResponses,
         })
-        .select("id, name, seed, created_at")
+        .select("id, name, seed, checked_in, checked_in_at, created_at")
         .single();
 
       if (error) throw error;
@@ -563,7 +599,7 @@ function TournamentContent() {
       const { data, error } = await supabase
         .from("tournament_participants")
         .insert(payload)
-        .select("id, name, seed, created_at");
+        .select("id, name, seed, checked_in, checked_in_at, created_at");
 
       if (error) throw error;
       if (data) {
@@ -927,6 +963,15 @@ function TournamentContent() {
                       )}
 
                       {/* Grid / List View Toggle */}
+                      {isOrganizer && participants.length > 0 && (
+                        <span className="h-9 px-2.5 rounded-lg bg-surface-container-high border border-outline-variant text-[11px] font-medium text-text-secondary inline-flex items-center gap-1.5 shrink-0">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                          <span>
+                            Checked in {participants.filter((p) => p.checked_in).length}/{participants.length}
+                          </span>
+                        </span>
+                      )}
+
                       <div className="h-9 flex items-center bg-surface-container-high p-1 rounded-lg border border-outline-variant shrink-0">
                         <button
                           type="button"
@@ -997,6 +1042,20 @@ function TournamentContent() {
                               >
                                 <span className="material-symbols-outlined text-[16px] text-text-muted">upload_file</span>
                                 Import CSV
+                              </button>
+                            )}
+
+                            {tournament.status === 'pending' && participants.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setIsRosterMenuOpen(false);
+                                  shuffleParticipantSeeds();
+                                }}
+                                className="w-full px-3.5 py-2 text-left text-xs font-medium text-text-primary hover:bg-surface-container-highest flex items-center gap-2.5 transition-colors cursor-pointer"
+                              >
+                                <span className="material-symbols-outlined text-[16px] text-text-muted">shuffle</span>
+                                Shuffle Seeds
                               </button>
                             )}
 
@@ -1128,6 +1187,25 @@ function TournamentContent() {
                             )}
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
+                            {isOrganizer && (
+                              <button
+                                type="button"
+                                onClick={() => toggleParticipantCheckIn(p)}
+                                className={`h-8 px-2.5 rounded-lg text-[11px] font-medium border transition-colors flex items-center gap-1 cursor-pointer ${
+                                  p.checked_in
+                                    ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25"
+                                    : "bg-surface-container-high text-text-muted border-outline-variant hover:text-text-primary"
+                                }`}
+                                title={p.checked_in ? "Checked in — click to undo" : "Mark as checked in"}
+                              >
+                                <span className="material-symbols-outlined text-[14px] leading-none">
+                                  {p.checked_in ? "check_circle" : "radio_button_unchecked"}
+                                </span>
+                                <span className="hidden sm:inline">
+                                  {p.checked_in ? "Checked In" : "Check In"}
+                                </span>
+                              </button>
+                            )}
                             {isOrganizer && tournament.status === 'pending' && (
                               <>
                                 <button
