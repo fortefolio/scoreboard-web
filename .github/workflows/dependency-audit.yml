@@ -22,21 +22,35 @@ jobs:
 
       - name: Generate Audit Report
         run: |
-          echo "## Dependency Vulnerability Audit Report - $(date +'%Y-%m-%d')" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
           npm audit --json > audit-report.json || true
-          
+
           node -e "
             const report = require('./audit-report.json');
             const meta = report.metadata?.vulnerabilities || {};
-            console.log('| Severity | Count |');
-            console.log('| :--- | :--- |');
-            console.log('| Critical | ' + (meta.critical || 0) + ' |');
-            console.log('| High | ' + (meta.high || 0) + ' |');
-            console.log('| Moderate | ' + (meta.moderate || 0) + ' |');
-            console.log('| Low | ' + (meta.low || 0) + ' |');
-            console.log('| Total Dependencies | ' + (report.metadata?.totalDependencies || 0) + ' |');
-          " >> $GITHUB_STEP_SUMMARY
+            const lines = [
+              '## Dependency Vulnerability Audit Report - ' + new Date().toISOString().slice(0, 10),
+              '',
+              '| Severity | Count |',
+              '| :--- | :--- |',
+              '| Critical | ' + (meta.critical || 0) + ' |',
+              '| High | ' + (meta.high || 0) + ' |',
+              '| Moderate | ' + (meta.moderate || 0) + ' |',
+              '| Low | ' + (meta.low || 0) + ' |',
+              '| Total Dependencies | ' + (report.metadata?.totalDependencies || 0) + ' |',
+            ];
+
+            const vulns = Object.values(report.vulnerabilities || {});
+            if (vulns.length > 0) {
+              lines.push('', '### Vulnerable Packages', '', '| Package | Severity | Direct | Fix Available |', '| :--- | :--- | :--- | :--- |');
+              for (const v of vulns) {
+                const fix = typeof v.fixAvailable === 'object'
+                  ? (v.fixAvailable.name + '@' + v.fixAvailable.version)
+                  : String(Boolean(v.fixAvailable));
+                lines.push('| ' + v.name + ' | ' + v.severity + ' | ' + (v.isDirect ? 'Yes' : 'No') + ' | ' + fix + ' |');
+              }
+            }
+            console.log(lines.join('\n'));
+          " | tee -a $GITHUB_STEP_SUMMARY
 
       - name: Enforce Zero High/Critical Vulnerabilities
         run: npm audit --omit=dev --audit-level=high
