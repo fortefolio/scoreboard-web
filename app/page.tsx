@@ -183,7 +183,7 @@ function HomeContent() {
       setLoading(true);
       let query = supabase
         .from("matches")
-        .select("*, tournaments(name), organizer:users!organizer_id(username)");
+        .select("*, tournaments(name, location_city, location_country), organizer:users!organizer_id(username)");
 
       if (!isSearchingMatches) {
         const { startIso, endIso } = getDayUtcBounds(selectedDay);
@@ -535,12 +535,16 @@ function HomeContent() {
           const court = (m.court || "").toLowerCase();
           const sport = (m.sport_type || "").toLowerCase();
           const organizer = (m.organizer?.username || "").toLowerCase();
+          const city = (m.location_city || m.tournaments?.location_city || "").toLowerCase();
+          const country = (m.location_country || m.tournaments?.location_country || "").toLowerCase();
           if (
             !p1.includes(query) &&
             !p2.includes(query) &&
             !tName.includes(query) &&
             !court.includes(query) &&
             !sport.includes(query) &&
+            !city.includes(query) &&
+            !country.includes(query) &&
             !(userQuery && organizer.includes(userQuery))
           ) {
             return false;
@@ -631,9 +635,13 @@ function HomeContent() {
           const name = (t.name || "").toLowerCase();
           const sport = (t.sport_type || "").toLowerCase();
           const organizer = (t.organizer?.username || "").toLowerCase();
+          const city = (t.location_city || "").toLowerCase();
+          const country = (t.location_country || "").toLowerCase();
           if (
             !name.includes(query) &&
             !sport.includes(query) &&
+            !city.includes(query) &&
+            !country.includes(query) &&
             !(userQuery && organizer.includes(userQuery))
           ) {
             return false;

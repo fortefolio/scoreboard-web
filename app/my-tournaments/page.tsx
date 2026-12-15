@@ -80,6 +80,8 @@ function MyTournamentsContent() {
   const [maxTeams, setMaxTeams] = useState<number | "">("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [locationCity, setLocationCity] = useState("");
+  const [locationCountry, setLocationCountry] = useState("");
   const [visibility, setVisibility] = useState<'public' | 'unlisted' | 'private'>('public');
 
   const resetForm = () => {
@@ -90,6 +92,8 @@ function MyTournamentsContent() {
     setMaxTeams("");
     setStartDate("");
     setEndDate("");
+    setLocationCity("");
+    setLocationCountry("");
     setVisibility("public");
   };
 
@@ -199,6 +203,8 @@ function MyTournamentsContent() {
       settings: settings,
       start_date: startDate || null,
       end_date: endDate || null,
+      location_city: locationCity.trim() || null,
+      location_country: locationCountry.trim() || null,
       visibility: visibility
     }).select("id").single();
 
@@ -347,14 +353,72 @@ function MyTournamentsContent() {
               ))}
             </div>
           ) : (
-            /* Desktop & Mobile Data Table */
-            <DataTable
-              data={paginatedTournaments}
-              columns={getTournamentColumns(tr, [], { showOrganizer: false })}
-              getRowKey={(tItem) => tItem.id}
-              onRowClick={(tItem) => router.push(`/tournament/${tItem.id}`)}
-              hideOnMobile={false}
-            />
+            <>
+              {/* Mobile 2-line Cards matching Mobile app */}
+              <div className="sm:hidden flex flex-col gap-2.5">
+                {paginatedTournaments.map((tItem) => {
+                  const isLive = tItem.status === "ongoing";
+                  const dateLocale = locale === "pt" ? "pt-PT" : "en-GB";
+                  const formatShort = (d?: string | null) =>
+                    d
+                      ? new Date(d).toLocaleDateString(dateLocale, {
+                          day: "numeric",
+                          month: "short",
+                        })
+                      : "";
+                  const dateRange =
+                    tItem.start_date && tItem.end_date
+                      ? `${formatShort(tItem.start_date)} - ${formatShort(tItem.end_date)}`
+                      : formatShort(tItem.start_date || tItem.created_at);
+
+                  return (
+                    <Link
+                      key={tItem.id}
+                      href={`/tournament/${tItem.id}`}
+                      className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-surface-container border border-outline-variant hover:border-outline transition-colors"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-xl bg-surface-container-high border border-outline-variant flex items-center justify-center shrink-0">
+                          <SportIcon sport={tItem.sport_type} className="w-4 h-4 text-text-secondary" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold text-text-primary truncate">
+                            {tItem.name}
+                          </div>
+                          <div className="text-xs text-text-muted truncate">
+                            {getSportTranslation(tItem.sport_type, tr)}
+                            {dateRange ? ` · ${dateRange}` : ""}
+                          </div>
+                        </div>
+                      </div>
+                      <span
+                        className={`text-xs font-medium shrink-0 inline-flex items-center gap-1.5 ${
+                          isLive ? "text-text-primary" : "text-text-muted"
+                        }`}
+                      >
+                        {isLive && <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />}
+                        {tItem.status === "ongoing"
+                          ? tr("status.live")
+                          : tItem.status === "completed"
+                            ? tr("status.completed")
+                            : tr("status.scheduled")}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Data Table */}
+              <div className="hidden sm:block">
+                <DataTable
+                  data={paginatedTournaments}
+                  columns={getTournamentColumns(tr, [], { showOrganizer: false })}
+                  getRowKey={(tItem) => tItem.id}
+                  onRowClick={(tItem) => router.push(`/tournament/${tItem.id}`)}
+                  hideOnMobile={false}
+                />
+              </div>
+            </>
           )}
 
           <Pagination
@@ -509,6 +573,36 @@ function MyTournamentsContent() {
                     className="w-full px-3.5 py-2.5 bg-surface-container-high rounded-lg border border-outline-variant text-text-primary text-xs outline-none focus:border-outline-focus transition-colors"
                     value={endDate}
                     onChange={e => setEndDate(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {/* Location (Optional) */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-text-muted mb-1.5">
+                    {isPt ? "Cidade (Opcional)" : "City (Optional)"}
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={80}
+                    value={locationCity}
+                    onChange={(e) => setLocationCity(e.target.value)}
+                    placeholder={isPt ? "ex. Lisboa" : "e.g. Lisbon"}
+                    className="w-full px-3.5 py-2.5 bg-surface-container-high rounded-xl border border-outline-variant text-text-primary text-xs font-medium outline-none focus:border-outline-focus transition-colors"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-text-muted mb-1.5">
+                    {isPt ? "País (Opcional)" : "Country (Optional)"}
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={80}
+                    value={locationCountry}
+                    onChange={(e) => setLocationCountry(e.target.value)}
+                    placeholder={isPt ? "ex. Portugal" : "e.g. Portugal"}
+                    className="w-full px-3.5 py-2.5 bg-surface-container-high rounded-xl border border-outline-variant text-text-primary text-xs font-medium outline-none focus:border-outline-focus transition-colors"
                   />
                 </div>
               </div>

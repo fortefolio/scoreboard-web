@@ -1,9 +1,50 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { useTranslation } from "@/lib/i18n/LanguageContext";
 import { buildOverlayUrl } from "@/lib/overlay/branding";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+
+const ALLOWED_LOGO_TYPES = new Set(["image/png", "image/webp", "image/jpeg"]);
+const MAX_LOGO_BYTES = 512 * 1024;
+const MAX_LOGO_DIM = 512;
+
+async function prepareLogoBlob(file: File): Promise<{ blob: Blob; ext: string; mime: string }> {
+  if (file.size <= MAX_LOGO_BYTES && typeof createImageBitmap !== "function") {
+    const ext = file.type === "image/webp" ? "webp" : file.type === "image/jpeg" ? "jpg" : "png";
+    return { blob: file, ext, mime: file.type };
+  }
+
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, MAX_LOGO_DIM / Math.max(bitmap.width, bitmap.height));
+  const targetW = Math.max(1, Math.round(bitmap.width * scale));
+  const targetH = Math.max(1, Math.round(bitmap.height * scale));
+
+  if (scale === 1 && file.size <= MAX_LOGO_BYTES) {
+    bitmap.close();
+    const ext = file.type === "image/webp" ? "webp" : file.type === "image/jpeg" ? "jpg" : "png";
+    return { blob: file, ext, mime: file.type };
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = targetW;
+  canvas.height = targetH;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    bitmap.close();
+    throw new Error("Canvas unavailable");
+  }
+  ctx.drawImage(bitmap, 0, 0, targetW, targetH);
+  bitmap.close();
+
+  const outMime = "image/webp";
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob((b) => resolve(b), outMime, 0.88)
+  );
+  if (!blob) throw new Error("Failed to compress image");
+  return { blob, ext: "webp", mime: outMime };
+}
 
 interface StreamOverlayModalProps {
   isOpen: boolean;
@@ -22,6 +63,8 @@ export default function StreamOverlayModal({ isOpen, onClose, matchId }: StreamO
   const [sponsorText, setSponsorText] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
   const [showBrand, setShowBrand] = useState(true);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!isOpen) return null;
 
@@ -43,6 +86,51 @@ export default function StreamOverlayModal({ isOpen, onClose, matchId }: StreamO
       setTimeout(() => setCopied(false), 2500);
     } catch {
       toast.error(locale === "pt" ? "Erro ao copiar URL" : "Failed to copy URL");
+    }
+  };
+
+  const handleLogoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (!ALLOWED_LOGO_TYPES.has(file.type)) {
+      toast.error(isPt ? "Usa PNG, WebP ou JPEG." : "Please use PNG, WebP, or JPEG.");
+      return;
+    }
+
+    setUploadingLogo(true);
+    try {
+      const { blob, ext, mime } = await prepareLogoBlob(file);
+      if (blob.size > MAX_LOGO_BYTES) {
+        toast.error(isPt ? "Imagem demasiado grande (máx. 512 KB)." : "Image too large (max 512 KB).");
+        return;
+      }
+
+      const supabase = getSupabaseBrowserClient();
+      const { data: userData } = await supabase.auth.getUser();
+      if (!userData?.user) {
+        toast.error(isPt ? "Inicia sessão para carregar um logótipo." : "Sign in to upload a logo.");
+        return;
+      }
+
+      const filePath = `${userData.user.id}/${Date.now()}.${ext}`;
+      const { error: uploadError } = await supabase.storage
+        .from("overlay-assets")
+        .upload(filePath, blob, { contentType: mime, upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      const { data: publicData } = supabase.storage
+        .from("overlay-assets")
+        .getPublicUrl(filePath);
+
+      setLogoUrl(publicData.publicUrl);
+      toast.success(isPt ? "Logótipo carregado!" : "Logo uploaded!");
+    } catch (err: any) {
+      toast.error(err?.message || (isPt ? "Falha ao carregar logótipo." : "Failed to upload logo."));
+    } finally {
+      setUploadingLogo(false);
     }
   };
 
@@ -177,13 +265,31 @@ export default function StreamOverlayModal({ isOpen, onClose, matchId }: StreamO
               placeholder={isPt ? "Nome do Clube / Patrocinador" : "Club / Sponsor Name"}
               className="bg-surface-container-high border border-outline-variant rounded-lg px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-muted/60 outline-none focus:border-outline"
             />
-            <input
-              type="url"
-              value={logoUrl}
-              onChange={(e) => setLogoUrl(e.target.value)}
-              placeholder="Logo URL (https://...)"
-              className="bg-surface-container-high border border-outline-variant rounded-lg px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-muted/60 outline-none focus:border-outline"
-            />
+            <div className="flex items-center gap-1.5">
+              <input
+                type="url"
+                value={logoUrl}
+                onChange={(e) => setLogoUrl(e.target.value)}
+                placeholder="Logo URL (https://...)"
+                className="flex-1 min-w-0 bg-surface-container-high border border-outline-variant rounded-lg px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-muted/60 outline-none focus:border-outline"
+              />
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/webp,image/jpeg"
+                onChange={handleLogoFileChange}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploadingLogo}
+                title={isPt ? "Carregar logótipo (PNG/WebP/JPG, máx 512KB)" : "Upload logo (PNG/WebP/JPG, max 512KB)"}
+                className="px-2.5 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant text-[11px] font-medium text-text-primary transition-colors cursor-pointer disabled:opacity-40 shrink-0"
+              >
+                {uploadingLogo ? "..." : isPt ? "Carregar" : "Upload"}
+              </button>
+            </div>
           </div>
 
           <div className="flex items-center gap-2">
