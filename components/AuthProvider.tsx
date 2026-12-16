@@ -46,7 +46,14 @@ export function AuthProvider({
         if (event === "SIGNED_OUT") {
           lastUserIdRef.current = null;
         }
-        router.refresh();
+        // Only refresh RSC tree when the active user actually changes and we are not on a 404 boundary
+        // (calling router.refresh() on a 404 route causes Next.js to hard-reload in an infinite loop).
+        const isNotFoundPage =
+          typeof document !== "undefined" &&
+          Boolean(document.querySelector("[data-not-found='true']"));
+        if (prevUserId !== nextUserId && !isNotFoundPage) {
+          router.refresh();
+        }
       } else if (event === "TOKEN_REFRESHED" && hadSession && !session) {
         clearOfflineQueue();
         lastUserIdRef.current = null;

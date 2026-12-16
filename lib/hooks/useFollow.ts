@@ -70,7 +70,10 @@ async function fetchFollowsForUser(
 
   setStoreState((prev) => ({ ...prev, userId, loading: true }));
 
-  const promise = (async () => {
+  /* eslint-disable prefer-const */
+  let promise: Promise<void> | undefined;
+  promise = (async () => {
+  /* eslint-enable prefer-const */
     try {
       const { data, error } = await supabase
         .from("follows")
