@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   calculateVolleyballScore,
   createInitialVolleyballScores,
+  type VolleyballScoresState,
 } from "./volleyball-engine";
 import { calculateTennisScore, createInitialTennisScores } from "./tennis-engine";
 
@@ -27,7 +28,7 @@ describe("Sport-Specific Rally & Racket Scoring Rules", () => {
   });
 
   it("Pickleball doubles Server 1 / Server 2 rotation", () => {
-    let state = { ...createInitialVolleyballScores(0), server_number: 2 as const };
+    let state: VolleyballScoresState = { ...createInitialVolleyballScores(0), server_number: 2 };
     const rules = { sport_type: "Pickleball", is_doubles: true };
 
     // Initial 0-0-2: receiving team wins rally -> side-out to Away Server 1

@@ -55,7 +55,7 @@ describe("Volleyball UI Interaction Tests — FPV Liga UNA Seguros (Clube Kairó
     const user = userEvent.setup();
     render(<VolleyballScoreboard matchData={mockVolleyball136Match} canEdit={true} />);
 
-    expect(screen.getByText("Selecionar Servidor Inicial")).toBeInTheDocument();
+    expect(screen.getByText(/WHO SERVES FIRST\?/i)).toBeInTheDocument();
 
     const kairosTossBtn = screen.getByRole("button", { name: "Clube Kairós" });
     await user.click(kairosTossBtn);

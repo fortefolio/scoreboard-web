@@ -38,6 +38,7 @@ export default function TennisScoreboard({
   const { t, translations, locale } = useTranslation();
   const [isFinalizeModalOpen, setIsFinalizeModalOpen] = useState(false);
   const undoStackRef = useRef<TennisScoresState[]>([]);
+  const [hasUndoHistory, setHasUndoHistory] = useState(false);
   const isPadel = matchData?.sport_type === "Padel";
   const isAmericano = rules?.scoring_mode === "americano";
   const pointsPerMatch = Math.max(8, Number(rules?.points_per_match) || 24);
@@ -230,6 +231,7 @@ export default function TennisScoreboard({
 
     const prevState = scoresRef.current;
     undoStackRef.current = [...undoStackRef.current.slice(-29), prevState];
+    setHasUndoHistory(true);
     const nextScores = calculateTennisScore(prevState, winnerIdx as 0 | 1, effectiveRules);
     const existingStats = (prevState.tennis as any)?.stats;
     if (existingStats) {
@@ -335,6 +337,7 @@ export default function TennisScoreboard({
     if (undoStackRef.current.length > 0) {
       const prev = undoStackRef.current[undoStackRef.current.length - 1];
       undoStackRef.current = undoStackRef.current.slice(0, -1);
+      setHasUndoHistory(undoStackRef.current.length > 0);
       scoresRef.current = prev;
       serverIdxRef.current = prev.serving_index;
       setPoints(prev.tennis.points);
@@ -515,7 +518,7 @@ export default function TennisScoreboard({
           <ScoreboardActionButton
             variant="secondary"
             onClick={() => handleCorrectPoint(idx)}
-            disabled={isAmericano ? americanoPoints[idx] <= 0 : points[idx] <= 0 && undoStackRef.current.length === 0}
+            disabled={isAmericano ? americanoPoints[idx] <= 0 : points[idx] <= 0 && !hasUndoHistory}
             title={translations.scoreboard.undo}
           >
             <span className="material-symbols-outlined text-[14px] landscape-compact:text-[13px]" aria-hidden="true">undo</span>
