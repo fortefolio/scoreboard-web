@@ -4,11 +4,19 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
-import { useTranslation } from "@/lib/i18n/LanguageContext";
+import { useTranslation, getSportTranslation } from "@/lib/i18n";
 import { Locale } from "@/lib/i18n/types";
 import { openStripeBillingPortal } from "@/lib/stripe/billing";
 import SelectField from "@/components/SelectField";
-import { SUPPORTED_SPORTS } from "@/lib/sports";
+import SportIcon from "@/components/SportIcon";
+import { SUPPORTED_SPORTS, type SportSlug } from "@/lib/sports";
+import {
+  buildDefaultPerSportPrefs,
+  resolvePerSportPrefs,
+  getSportNotifStatusLabel,
+  type PerSportNotifMap,
+  type SportNotifPref,
+} from "@/lib/notifications/sportPrefs";
 import { toast } from "sonner";
 import UpgradeModal from "@/components/subscription/UpgradeModal";
 import { validatePassword } from "@/lib/auth/passwordValidation";
@@ -74,6 +82,7 @@ interface NotificationPreferences {
   // Legacy keys (read fallback)
   tennis_padel_granularity?: "none" | "set" | "game";
   volleyball_granularity?: "none" | "set" | "point";
+  by_sport?: PerSportNotifMap;
 }
 
 interface UserPreferences {
@@ -112,18 +121,8 @@ export default function SettingsPage() {
   const [notifUmpireInvited, setNotifUmpireInvited] = useState<boolean>(true);
   const [notifMatchStarted, setNotifMatchStarted] = useState<boolean>(true);
   const [notifMatchEnded, setNotifMatchEnded] = useState<boolean>(true);
-  const [notifTennisEnabled, setNotifTennisEnabled] = useState<boolean>(true);
-  const [notifTennisSets, setNotifTennisSets] = useState<boolean>(true);
-  const [notifTennisGames, setNotifTennisGames] = useState<boolean>(false);
-  const [notifVolleyEnabled, setNotifVolleyEnabled] = useState<boolean>(true);
-  const [notifVolleySets, setNotifVolleySets] = useState<boolean>(true);
-  const [notifVolleyPoints, setNotifVolleyPoints] = useState<boolean>(false);
-  const [notifFootballEnabled, setNotifFootballEnabled] = useState<boolean>(true);
-  const [notifFootballGoals, setNotifFootballGoals] = useState<boolean>(true);
-  const [notifFootballCards, setNotifFootballCards] = useState<boolean>(true);
-  const [notifBasketballEnabled, setNotifBasketballEnabled] = useState<boolean>(true);
-  const [notifBasketballPoints, setNotifBasketballPoints] = useState<boolean>(true);
-  const [notifBasketballQuarters, setNotifBasketballQuarters] = useState<boolean>(true);
+  const [notifBySport, setNotifBySport] = useState<PerSportNotifMap>(() => buildDefaultPerSportPrefs());
+  const [expandedSportSlug, setExpandedSportSlug] = useState<SportSlug | null>(null);
   const [savingPreferences, setSavingPreferences] = useState(false);
 
   // Security Tab State
@@ -146,11 +145,23 @@ export default function SettingsPage() {
 
     const fetchUserProfile = async () => {
       try {
-        const { data, error } = await supabase
+        let { data, error } = await supabase
           .from("users")
           .select("username, display_name, subscription_tier, preferences")
           .eq("id", user.id)
           .maybeSingle();
+
+        if (error) {
+          const fallback = await supabase
+            .from("users")
+            .select("username, subscription_tier")
+            .eq("id", user.id)
+            .maybeSingle();
+          if (!fallback.error && fallback.data) {
+            data = fallback.data as any;
+            error = null;
+          }
+        }
 
         if (!error && data) {
           const userHandle = data.username || "";
@@ -175,34 +186,7 @@ export default function SettingsPage() {
           setNotifUmpireInvited(notif.umpire_invited !== false);
           setNotifMatchStarted(notif.match_started !== false);
           setNotifMatchEnded(notif.match_ended !== false);
-          setNotifTennisEnabled(notif.tennis_padel_enabled !== false);
-          setNotifTennisSets(
-            notif.tennis_padel_sets !== undefined
-              ? notif.tennis_padel_sets
-              : notif.tennis_padel_granularity !== "none"
-          );
-          setNotifTennisGames(
-            notif.tennis_padel_games !== undefined
-              ? notif.tennis_padel_games
-              : notif.tennis_padel_granularity === "game"
-          );
-          setNotifVolleyEnabled(notif.volleyball_enabled !== false);
-          setNotifVolleySets(
-            notif.volleyball_sets !== undefined
-              ? notif.volleyball_sets
-              : notif.volleyball_granularity !== "none"
-          );
-          setNotifVolleyPoints(
-            notif.volleyball_points !== undefined
-              ? notif.volleyball_points
-              : notif.volleyball_granularity === "point"
-          );
-          setNotifFootballEnabled(notif.football_enabled !== false);
-          setNotifFootballGoals(notif.football_goals !== false);
-          setNotifFootballCards(notif.football_cards !== false);
-          setNotifBasketballEnabled(notif.basketball_enabled !== false);
-          setNotifBasketballPoints(notif.basketball_points !== false);
-          setNotifBasketballQuarters(notif.basketball_quarters !== false);
+          setNotifBySport(resolvePerSportPrefs(notif));
         }
 
         const { data: subData } = await supabase.rpc("get_my_subscription");
@@ -335,18 +319,7 @@ export default function SettingsPage() {
           umpire_invited: notifUmpireInvited,
           match_started: notifMatchStarted,
           match_ended: notifMatchEnded,
-          tennis_padel_enabled: notifTennisEnabled,
-          tennis_padel_sets: notifTennisSets,
-          tennis_padel_games: notifTennisGames,
-          volleyball_enabled: notifVolleyEnabled,
-          volleyball_sets: notifVolleySets,
-          volleyball_points: notifVolleyPoints,
-          football_enabled: notifFootballEnabled,
-          football_goals: notifFootballGoals,
-          football_cards: notifFootballCards,
-          basketball_enabled: notifBasketballEnabled,
-          basketball_points: notifBasketballPoints,
-          basketball_quarters: notifBasketballQuarters,
+          by_sport: notifBySport,
         },
       };
 
@@ -544,8 +517,11 @@ export default function SettingsPage() {
           </p>
         </header>
 
-        {/* Tab Selection Bar */}
-        <div className="flex bg-surface-container-low p-1 rounded-xl border border-outline-variant mb-8 overflow-x-auto no-scrollbar gap-1 max-w-full">
+        {/* Tab Selection Bar (sticky on scroll) */}
+        <div
+          data-testid="settings-tabs-bar"
+          className="sticky top-16 z-20 flex bg-surface-container-low/95 backdrop-blur-md p-1 rounded-xl border border-outline-variant mb-8 overflow-x-auto no-scrollbar gap-1 max-w-full"
+        >
           <button
             type="button"
             onClick={() => setActiveTab("profile")}
@@ -663,76 +639,87 @@ export default function SettingsPage() {
                 <label className="block text-xs font-medium text-text-secondary mb-1.5">
                   {t("settings.profile.tier")}
                 </label>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-surface-container-high rounded-lg border border-outline-variant">
+                <div className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-3 bg-surface-container-high rounded-lg border border-outline-variant">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <span
-                      className={`w-2 h-2 rounded-full ${
+                      className={`w-2 h-2 rounded-full shrink-0 ${
                         subscriptionTier === "pro" ? "bg-emerald-400" : "bg-text-muted"
                       }`}
                     />
-                    <span className="text-xs font-medium text-text-primary uppercase tracking-wide">
-                      {subscriptionTier} Plan
-                    </span>
+                    <div className="min-w-0">
+                      <span className="block text-xs font-medium text-text-primary">
+                        {subscriptionTier === "pro"
+                          ? locale === "pt"
+                            ? "Plano Pro"
+                            : "Pro Plan"
+                          : locale === "pt"
+                          ? "Plano Gratuito"
+                          : "Free Plan"}
+                      </span>
+                      <span className="block text-[11px] text-text-muted truncate">
+                        {subscriptionTier === "free"
+                          ? locale === "pt"
+                            ? "Torneios, quadros e overlays disponíveis no Pro"
+                            : "Unlock tournament brackets, umpires & overlays"
+                          : subDetails?.cancel_at_period_end && subDetails?.current_period_end
+                          ? `${locale === "pt" ? "Cancela a" : "Cancels on"} ${new Date(
+                              subDetails.current_period_end
+                            ).toLocaleDateString()}`
+                          : subDetails?.provider === "voucher" && subDetails.current_period_end
+                          ? `${locale === "pt" ? "Ativo via voucher até" : "Active via voucher until"} ${new Date(
+                              subDetails.current_period_end
+                            ).toLocaleDateString()}`
+                          : subDetails?.provider === "apple" ||
+                            subDetails?.provider === "google" ||
+                            subDetails?.provider === "revenuecat"
+                          ? locale === "pt"
+                            ? "Subscrito via App Store / Google Play"
+                            : "Subscribed via App Store / Google Play"
+                          : locale === "pt"
+                          ? "Todas as ferramentas de torneios e arbitragem ativas"
+                          : "Full tournament and referee tools unlocked"}
+                      </span>
+                    </div>
                   </div>
 
                   {subscriptionTier === "free" ? (
                     <button
                       type="button"
                       onClick={() => setShowUpgradeModal(true)}
-                      className="bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant text-text-primary text-xs font-medium px-3.5 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
+                      className="bg-surface-container hover:bg-surface-container-highest border border-outline-variant text-text-primary text-xs font-medium px-3 py-1.5 rounded-lg transition-colors cursor-pointer shrink-0"
                     >
-                      <span className="material-symbols-outlined text-[15px] text-amber-400">star</span>
-                      <span>{locale === "pt" ? "Aderir ao Pro Organizer (€3.99/mês)" : "Upgrade to Pro (€3.99/mo)"}</span>
+                      {locale === "pt" ? "Aderir ao Pro (€3.99/mês)" : "Upgrade to Pro (€3.99/mo)"}
                     </button>
                   ) : subDetails?.provider === "stripe" ? (
                     <button
                       type="button"
                       onClick={handleOpenBillingPortal}
                       disabled={openingPortal}
-                      className="bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant text-text-primary text-xs font-medium px-3.5 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      className="bg-surface-container hover:bg-surface-container-highest border border-outline-variant text-text-primary text-xs font-medium px-3 py-1.5 rounded-lg transition-colors cursor-pointer disabled:opacity-50 shrink-0"
                     >
-                      {openingPortal ? (
-                        <div className="w-3.5 h-3.5 border-2 border-text-muted border-t-text-primary rounded-full animate-spin" />
-                      ) : (
-                        <span>{locale === "pt" ? "Gerir Faturação / Cancelar" : "Manage Billing & Cards"}</span>
-                      )}
+                      {openingPortal
+                        ? locale === "pt"
+                          ? "A abrir..."
+                          : "Opening..."
+                        : locale === "pt"
+                        ? "Gerir faturação"
+                        : "Manage billing"}
                     </button>
                   ) : subDetails?.provider === "voucher" ? (
-                    <div className="flex items-center gap-2.5 bg-surface-container-high px-3 py-1.5 rounded-lg border border-outline-variant">
-                      <div className="text-xs font-medium text-text-primary">
-                        <span>{locale === "pt" ? "Ativo via Voucher" : "Active via Club Voucher"}</span>
-                        {subDetails.current_period_end && (
-                          <span className="block text-[10px] text-text-muted">
-                            {locale === "pt" ? "Válido até: " : "Valid until: "}
-                            {new Date(subDetails.current_period_end).toLocaleDateString()}
-                          </span>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setShowUpgradeModal(true)}
-                        className="text-xs text-text-muted hover:text-text-primary underline cursor-pointer ml-1"
-                      >
-                        {locale === "pt" ? "Ativar outro" : "Redeem another"}
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2.5 bg-surface-container-high px-3 py-1.5 rounded-lg border border-outline-variant">
-                      <div className="text-xs font-medium text-text-primary">
-                        <span>{locale === "pt" ? "Acesso Pro Ativo" : "Active Pro Organizer"}</span>
-                        <span className="block text-[10px] text-text-muted">
-                          {locale === "pt" ? "Todas as ferramentas de torneios desbloqueadas" : "Full tournament & referee tools unlocked"}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setShowUpgradeModal(true)}
-                        className="text-xs text-text-muted hover:text-text-primary underline cursor-pointer ml-1"
-                      >
-                        {locale === "pt" ? "Resgatar voucher" : "Redeem voucher"}
-                      </button>
-                    </div>
-                  )}
+                    <button
+                      type="button"
+                      onClick={() => setShowUpgradeModal(true)}
+                      className="bg-surface-container hover:bg-surface-container-highest border border-outline-variant text-text-secondary hover:text-text-primary text-xs font-medium px-3 py-1.5 rounded-lg transition-colors cursor-pointer shrink-0"
+                    >
+                      {locale === "pt" ? "Resgatar voucher" : "Redeem voucher"}
+                    </button>
+                  ) : subDetails?.provider === "apple" ||
+                    subDetails?.provider === "google" ||
+                    subDetails?.provider === "revenuecat" ? (
+                    <span className="text-[11px] text-text-muted shrink-0">
+                      {locale === "pt" ? "Gerir na loja" : "Manage in store"}
+                    </span>
+                  ) : null}
                 </div>
               </div>
 
@@ -872,7 +859,7 @@ export default function SettingsPage() {
                 }`}
               >
               {/* Global / Generic Notifications */}
-              <div className="space-y-2.5 max-w-md">
+              <div className="space-y-2.5">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
                   {t("settings.notifications.generalTitle")}
                 </p>
@@ -930,228 +917,163 @@ export default function SettingsPage() {
               </div>
 
               {/* Sport-Specific Notifications */}
-              <div className="space-y-4 max-w-md pt-2 border-t border-outline-variant">
+              <div className="space-y-4 pt-2 border-t border-outline-variant">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-text-muted pt-2">
                   {t("settings.notifications.sportSpecificTitle")}
                 </p>
 
-                <div className="space-y-4">
-                  {/* Tennis & Padel */}
-                  <div className="rounded-xl border border-outline-variant overflow-hidden bg-surface-container-low">
-                    <div className="bg-surface-container-highest px-4 py-2.5 border-b border-outline-variant flex items-center justify-between gap-4">
-                      <div>
-                        <span className="block text-xs font-bold uppercase tracking-wider text-text-primary">
-                          {t("settings.notifications.tennisPadel")}
-                        </span>
-                        <span className="block text-[11px] text-text-muted mt-0.5">
-                          {t("settings.notifications.tennisPadelHint")}
-                        </span>
-                      </div>
-                      <ToggleSwitch
-                        checked={notifTennisEnabled}
-                        onChange={setNotifTennisEnabled}
-                        ariaLabel={t("settings.notifications.tennisPadel")}
-                        testId="web-notif-switch-tennis-all"
-                      />
-                    </div>
-                    <div
-                      className={`px-4 py-1 divide-y divide-outline-variant/60 transition-opacity ${
-                        notifTennisEnabled ? "" : "opacity-45 pointer-events-none"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-4 py-3">
-                        <div>
-                          <span className="block text-xs font-medium text-text-primary">
-                            {t("settings.notifications.tennisPadelSets")}
-                          </span>
-                          <span className="block text-[11px] text-text-muted">
-                            {t("settings.notifications.tennisPadelSetsDesc")}
-                          </span>
-                        </div>
-                        <ToggleSwitch
-                          checked={notifTennisSets}
-                          onChange={setNotifTennisSets}
-                          ariaLabel={t("settings.notifications.tennisPadelSets")}
-                          testId="web-notif-switch-tennis-sets"
-                        />
-                      </div>
-                      <div className="flex items-center justify-between gap-4 py-3">
-                        <div>
-                          <span className="block text-xs font-medium text-text-primary">
-                            {t("settings.notifications.tennisPadelGames")}
-                          </span>
-                          <span className="block text-[11px] text-text-muted">
-                            {t("settings.notifications.tennisPadelGamesDesc")}
-                          </span>
-                        </div>
-                        <ToggleSwitch
-                          checked={notifTennisGames}
-                          onChange={setNotifTennisGames}
-                          ariaLabel={t("settings.notifications.tennisPadelGames")}
-                          testId="web-notif-switch-tennis-games"
-                        />
-                      </div>
-                    </div>
-                  </div>
+                <div className="space-y-2">
+                  {SUPPORTED_SPORTS.map((s) => {
+                    const pref = notifBySport[s.slug];
+                    const isExpanded = expandedSportSlug === s.slug;
+                    const status = getSportNotifStatusLabel(pref, s.scoringModel, locale);
+                    const updateSportPref = (patch: Partial<SportNotifPref>) => {
+                      setNotifBySport((prev) => ({
+                        ...prev,
+                        [s.slug]: { ...prev[s.slug], ...patch },
+                      }));
+                    };
 
-                  {/* Volleyball */}
-                  <div className="rounded-xl border border-outline-variant overflow-hidden bg-surface-container-low">
-                    <div className="bg-surface-container-highest px-4 py-2.5 border-b border-outline-variant flex items-center justify-between gap-4">
-                      <span className="block text-xs font-bold uppercase tracking-wider text-text-primary">
-                        {t("settings.notifications.volleyball")}
-                      </span>
-                      <ToggleSwitch
-                        checked={notifVolleyEnabled}
-                        onChange={setNotifVolleyEnabled}
-                        ariaLabel={t("settings.notifications.volleyball")}
-                        testId="web-notif-switch-volley-all"
-                      />
-                    </div>
-                    <div
-                      className={`px-4 py-1 divide-y divide-outline-variant/60 transition-opacity ${
-                        notifVolleyEnabled ? "" : "opacity-45 pointer-events-none"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-4 py-3">
-                        <div>
-                          <span className="block text-xs font-medium text-text-primary">
-                            {t("settings.notifications.volleyballSets")}
-                          </span>
-                          <span className="block text-[11px] text-text-muted">
-                            {t("settings.notifications.volleyballSetsDesc")}
-                          </span>
-                        </div>
-                        <ToggleSwitch
-                          checked={notifVolleySets}
-                          onChange={setNotifVolleySets}
-                          ariaLabel={t("settings.notifications.volleyballSets")}
-                          testId="web-notif-switch-volley-sets"
-                        />
-                      </div>
-                      <div className="flex items-center justify-between gap-4 py-3">
-                        <div>
-                          <span className="block text-xs font-medium text-text-primary">
-                            {t("settings.notifications.volleyballPoints")}
-                          </span>
-                          <span className="block text-[11px] text-text-muted">
-                            {t("settings.notifications.volleyballPointsDesc")}
-                          </span>
-                        </div>
-                        <ToggleSwitch
-                          checked={notifVolleyPoints}
-                          onChange={setNotifVolleyPoints}
-                          ariaLabel={t("settings.notifications.volleyballPoints")}
-                          testId="web-notif-switch-volley-points"
-                        />
-                      </div>
-                    </div>
-                  </div>
+                    const subRows =
+                      s.scoringModel === "racket_games"
+                        ? [
+                            {
+                              key: "sets" as const,
+                              label: t("settings.notifications.tennisPadelSets"),
+                              desc: t("settings.notifications.tennisPadelSetsDesc"),
+                              value: Boolean(pref.sets),
+                            },
+                            {
+                              key: "games" as const,
+                              label: t("settings.notifications.tennisPadelGames"),
+                              desc: t("settings.notifications.tennisPadelGamesDesc"),
+                              value: Boolean(pref.games),
+                            },
+                          ]
+                        : s.scoringModel === "rally_sets"
+                        ? [
+                            {
+                              key: "sets" as const,
+                              label: t("settings.notifications.volleyballSets"),
+                              desc: t("settings.notifications.volleyballSetsDesc"),
+                              value: Boolean(pref.sets),
+                            },
+                            {
+                              key: "points" as const,
+                              label: t("settings.notifications.volleyballPoints"),
+                              desc: t("settings.notifications.volleyballPointsDesc"),
+                              value: Boolean(pref.points),
+                            },
+                          ]
+                        : s.scoringModel === "goals"
+                        ? [
+                            {
+                              key: "goals" as const,
+                              label: t("settings.notifications.footballGoals"),
+                              desc: t("settings.notifications.footballGoalsDesc"),
+                              value: Boolean(pref.goals),
+                            },
+                            {
+                              key: "cards" as const,
+                              label: t("settings.notifications.footballCards"),
+                              desc: t("settings.notifications.footballCardsDesc"),
+                              value: Boolean(pref.cards),
+                            },
+                          ]
+                        : [
+                            {
+                              key: "points" as const,
+                              label: t("settings.notifications.basketballPoints"),
+                              desc: t("settings.notifications.basketballPointsDesc"),
+                              value: Boolean(pref.points),
+                            },
+                            {
+                              key: "quarters" as const,
+                              label: t("settings.notifications.basketballQuarters"),
+                              desc: t("settings.notifications.basketballQuartersDesc"),
+                              value: Boolean(pref.quarters),
+                            },
+                          ];
 
-                  {/* Football */}
-                  <div className="rounded-xl border border-outline-variant overflow-hidden bg-surface-container-low">
-                    <div className="bg-surface-container-highest px-4 py-2.5 border-b border-outline-variant flex items-center justify-between gap-4">
-                      <span className="block text-xs font-bold uppercase tracking-wider text-text-primary">
-                        {t("settings.notifications.football")}
-                      </span>
-                      <ToggleSwitch
-                        checked={notifFootballEnabled}
-                        onChange={setNotifFootballEnabled}
-                        ariaLabel={t("settings.notifications.football")}
-                        testId="web-notif-switch-football-all"
-                      />
-                    </div>
-                    <div
-                      className={`px-4 py-1 divide-y divide-outline-variant/60 transition-opacity ${
-                        notifFootballEnabled ? "" : "opacity-45 pointer-events-none"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-4 py-3">
-                        <div>
-                          <span className="block text-xs font-medium text-text-primary">
-                            {t("settings.notifications.footballGoals")}
-                          </span>
-                          <span className="block text-[11px] text-text-muted">
-                            {t("settings.notifications.footballGoalsDesc")}
-                          </span>
-                        </div>
-                        <ToggleSwitch
-                          checked={notifFootballGoals}
-                          onChange={setNotifFootballGoals}
-                          ariaLabel={t("settings.notifications.footballGoals")}
-                          testId="web-notif-switch-football-goals"
-                        />
-                      </div>
-                      <div className="flex items-center justify-between gap-4 py-3">
-                        <div>
-                          <span className="block text-xs font-medium text-text-primary">
-                            {t("settings.notifications.footballCards")}
-                          </span>
-                          <span className="block text-[11px] text-text-muted">
-                            {t("settings.notifications.footballCardsDesc")}
-                          </span>
-                        </div>
-                        <ToggleSwitch
-                          checked={notifFootballCards}
-                          onChange={setNotifFootballCards}
-                          ariaLabel={t("settings.notifications.footballCards")}
-                          testId="web-notif-switch-football-cards"
-                        />
-                      </div>
-                    </div>
-                  </div>
+                    return (
+                      <div
+                        key={s.slug}
+                        className="rounded-xl border border-outline-variant overflow-hidden bg-surface-container-low"
+                      >
+                        <button
+                          type="button"
+                          data-testid={`web-notif-accordion-${s.slug}`}
+                          onClick={() => setExpandedSportSlug(isExpanded ? null : s.slug)}
+                          className={`w-full px-4 py-3 flex items-center justify-between gap-4 cursor-pointer transition-colors text-left ${
+                            isExpanded
+                              ? "bg-surface-container-high"
+                              : "bg-surface-container-low hover:bg-surface-container-high/60"
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className="w-5 flex items-center justify-center shrink-0 text-text-muted">
+                              <SportIcon sport={s.value} className="text-[16px]" />
+                            </span>
+                            <span className="text-xs font-medium text-text-primary truncate">
+                              {getSportTranslation(s.value, t)}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-3 shrink-0">
+                            <span
+                              className={`text-[11px] font-medium tabular-nums ${
+                                status.active ? "text-text-secondary" : "text-text-muted"
+                              }`}
+                            >
+                              {status.label}
+                            </span>
+                            <span className="material-symbols-outlined text-[16px] text-text-muted">
+                              {isExpanded ? "expand_more" : "chevron_right"}
+                            </span>
+                          </div>
+                        </button>
 
-                  {/* Basketball */}
-                  <div className="rounded-xl border border-outline-variant overflow-hidden bg-surface-container-low">
-                    <div className="bg-surface-container-highest px-4 py-2.5 border-b border-outline-variant flex items-center justify-between gap-4">
-                      <span className="block text-xs font-bold uppercase tracking-wider text-text-primary">
-                        {t("settings.notifications.basketball")}
-                      </span>
-                      <ToggleSwitch
-                        checked={notifBasketballEnabled}
-                        onChange={setNotifBasketballEnabled}
-                        ariaLabel={t("settings.notifications.basketball")}
-                        testId="web-notif-switch-basketball-all"
-                      />
-                    </div>
-                    <div
-                      className={`px-4 py-1 divide-y divide-outline-variant/60 transition-opacity ${
-                        notifBasketballEnabled ? "" : "opacity-45 pointer-events-none"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-4 py-3">
-                        <div>
-                          <span className="block text-xs font-medium text-text-primary">
-                            {t("settings.notifications.basketballPoints")}
-                          </span>
-                          <span className="block text-[11px] text-text-muted">
-                            {t("settings.notifications.basketballPointsDesc")}
-                          </span>
-                        </div>
-                        <ToggleSwitch
-                          checked={notifBasketballPoints}
-                          onChange={setNotifBasketballPoints}
-                          ariaLabel={t("settings.notifications.basketballPoints")}
-                          testId="web-notif-switch-basketball-points"
-                        />
+                        {isExpanded && (
+                          <div className="px-4 py-1 divide-y divide-outline-variant/60 border-t border-outline-variant">
+                            <div className="flex items-center justify-between gap-4 py-3">
+                              <span className="block text-xs font-medium text-text-primary">
+                                {locale === "pt" ? "Ativar alertas" : "Enable alerts"}
+                              </span>
+                              <ToggleSwitch
+                                checked={pref.enabled}
+                                onChange={(val) => updateSportPref({ enabled: val })}
+                                ariaLabel={`${getSportTranslation(s.value, t)} alerts`}
+                                testId={`web-notif-switch-${s.slug}-enabled`}
+                              />
+                            </div>
+                            <div
+                              className={`divide-y divide-outline-variant/60 transition-opacity ${
+                                pref.enabled ? "" : "opacity-45 pointer-events-none"
+                              }`}
+                            >
+                              {subRows.map((sub) => (
+                                <div key={sub.key} className="flex items-center justify-between gap-4 py-3">
+                                  <div>
+                                    <span className="block text-xs font-medium text-text-primary">
+                                      {sub.label}
+                                    </span>
+                                    <span className="block text-[11px] text-text-muted">
+                                      {sub.desc}
+                                    </span>
+                                  </div>
+                                  <ToggleSwitch
+                                    checked={sub.value}
+                                    onChange={(val) => updateSportPref({ [sub.key]: val })}
+                                    ariaLabel={sub.label}
+                                    testId={`web-notif-switch-${s.slug}-${sub.key}`}
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
-                      <div className="flex items-center justify-between gap-4 py-3">
-                        <div>
-                          <span className="block text-xs font-medium text-text-primary">
-                            {t("settings.notifications.basketballQuarters")}
-                          </span>
-                          <span className="block text-[11px] text-text-muted">
-                            {t("settings.notifications.basketballQuartersDesc")}
-                          </span>
-                        </div>
-                        <ToggleSwitch
-                          checked={notifBasketballQuarters}
-                          onChange={setNotifBasketballQuarters}
-                          ariaLabel={t("settings.notifications.basketballQuarters")}
-                          testId="web-notif-switch-basketball-quarters"
-                        />
-                      </div>
-                    </div>
-                  </div>
+                    );
+                  })}
                 </div>
               </div>
               </div>

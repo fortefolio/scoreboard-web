@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 import MatchListItem from "@/components/MatchListItem";
 import { SportFavoriteButton } from "@/components/FollowButton";
 import { DataTableColumn, EntityStatusCell } from "@/components/DataTable";
+import { extractMatchSetEntries, formatMatchScore } from "@/components/entityTableColumns";
 import { useTranslation } from "@/lib/i18n";
-import { extractSetsData, countSetsWon } from "@/lib/scoring/sets";
 import { formatTeamOrPlayerName } from "@/lib/utils/formatName";
 
 export interface MatchGroup {
@@ -16,7 +16,15 @@ export interface MatchGroup {
   tournamentName: string | null;
   sportType: string | null;
   organizerUsername: string | null;
+  locationText: string | null;
   matches: any[];
+}
+
+export function formatMatchLocation(m: any): string | null {
+  const city = m.location_city || m.tournaments?.location_city || "";
+  const country = m.location_country || m.tournaments?.location_country || "";
+  const loc = [city, country].filter(Boolean).join(", ");
+  return loc || null;
 }
 
 /**
@@ -36,6 +44,7 @@ export function groupMatchesByTournament(matches: any[]): MatchGroup[] {
         tournamentName: m.tournaments?.name || null,
         sportType: m.sport_type || null,
         organizerUsername: m.organizer?.username || null,
+        locationText: formatMatchLocation(m),
         matches: [],
       };
       map.set(key, group);
@@ -44,34 +53,6 @@ export function groupMatchesByTournament(matches: any[]): MatchGroup[] {
   }
 
   return Array.from(map.values());
-}
-
-function formatMatchScore(m: any): { score0: number; score1: number } {
-  const rawSetData = extractSetsData(m.scores);
-  if (m.sport_type === "Football") {
-    return {
-      score0: m.scores?.football?.goals?.[0] ?? m.scores?.goals?.[0] ?? m.scores?.current?.home ?? 0,
-      score1: m.scores?.football?.goals?.[1] ?? m.scores?.goals?.[1] ?? m.scores?.current?.away ?? 0,
-    };
-  }
-  if (m.sport_type === "Basketball") {
-    return {
-      score0:
-        m.scores?.basketball?.total_points?.[0] ??
-        m.scores?.total_points?.[0] ??
-        m.scores?.current?.home ??
-        0,
-      score1:
-        m.scores?.basketball?.total_points?.[1] ??
-        m.scores?.total_points?.[1] ??
-        m.scores?.current?.away ??
-        0,
-    };
-  }
-  return {
-    score0: countSetsWon(rawSetData, 0),
-    score1: countSetsWon(rawSetData, 1),
-  };
 }
 
 function formatShortDate(dateValue?: string | null): string {
@@ -152,11 +133,16 @@ export default function GroupedMatchList({
                       {showOrganizer && group.organizerUsername && (
                         <Link
                           href={`/user/${encodeURIComponent(group.organizerUsername)}`}
-                          className="hidden sm:inline-flex items-center min-h-6 text-xs font-medium text-text-muted hover:text-text-primary hover:underline truncate"
+                          className="inline-flex items-center min-h-6 text-xs font-medium text-text-muted hover:text-text-primary hover:underline truncate"
                           title={`@${group.organizerUsername}`}
                         >
                           @{group.organizerUsername}
                         </Link>
+                      )}
+                      {group.locationText && (
+                        <span className="text-xs text-text-muted truncate">
+                          · {group.locationText}
+                        </span>
                       )}
                     </div>
                   </>
@@ -198,22 +184,42 @@ export default function GroupedMatchList({
                 {/* Mobile Match Rows */}
                 <div className="md:hidden divide-y divide-outline-variant">
                   {group.matches.map((m) => (
-                    <MatchListItem key={m.id} match={m} />
+                    <MatchListItem
+                      key={m.id}
+                      match={m}
+                      showMeta={!group.tournamentId}
+                    />
                   ))}
                 </div>
 
                 {/* Desktop Table Rows (show Organizer column only for standalone matches) */}
+                {(() => {
+                  const hasAnySets = group.matches.some(
+                    (m) => m.status !== "scheduled" && extractMatchSetEntries(m).length > 0
+                  );
+                  const showOrganizerCol = showOrganizer && !group.tournamentId;
+                  const showLocationCol =
+                    !showOrganizer &&
+                    !group.tournamentId &&
+                    group.matches.some((m) => Boolean(formatMatchLocation(m)));
+                  return (
                 <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left border-collapse table-fixed">
                     <thead>
                       <tr className="border-b border-outline-variant text-text-muted text-[11px] font-medium bg-surface-container-high/20">
                         <th className="py-2.5 px-6">{t("common.teamsOrPlayers")}</th>
-                        {!group.tournamentId && (
-                          <th className="py-2.5 px-4 text-left w-36">{isPt ? "Organizador" : "Organizer"}</th>
+                        {showOrganizerCol && (
+                          <th className="py-2.5 px-4 text-left w-44">{isPt ? "Organizador" : "Organizer"}</th>
                         )}
-                        <th className="py-2.5 px-4 text-center w-24">{t("common.score")}</th>
+                        {showLocationCol && (
+                          <th className="py-2.5 px-4 text-left w-44">{isPt ? "Localização" : "Location"}</th>
+                        )}
                         <th className="py-2.5 px-4 text-center w-28">{t("common.status")}</th>
-                        <th className="py-2.5 px-6 text-right w-36">{t("common.date")}</th>
+                        <th className="py-2.5 px-4 text-right w-36">{t("common.date")}</th>
+                        {hasAnySets && (
+                          <th className="py-2.5 px-3 text-right w-28">Sets</th>
+                        )}
+                        <th className="py-2.5 px-6 text-right w-20">{t("common.score")}</th>
                         {extraColumns.map((col) => (
                           <th
                             key={col.key}
@@ -234,7 +240,9 @@ export default function GroupedMatchList({
                       {group.matches.map((m) => {
                         const team0 = formatTeamOrPlayerName(m.participants?.[0]?.name) || "TBD";
                         const team1 = formatTeamOrPlayerName(m.participants?.[1]?.name) || "TBD";
+                        const isScheduled = m.status === "scheduled";
                         const { score0, score1 } = formatMatchScore(m);
+                        const setEntries = !isScheduled ? extractMatchSetEntries(m) : [];
                         return (
                           <tr
                             key={m.id}
@@ -266,32 +274,64 @@ export default function GroupedMatchList({
                                 </div>
                               </div>
                             </td>
-                            {!group.tournamentId && (
-                              <td className="py-3.5 px-4 text-xs text-text-muted truncate w-36">
+                            {showOrganizerCol && (
+                              <td className="py-3.5 px-4 text-xs text-text-muted truncate w-44">
                                 {m.organizer?.username ? (
                                   <Link
                                     href={`/user/${m.organizer.username}`}
                                     onClick={(e) => e.stopPropagation()}
-                                    className="hover:text-text-primary transition-colors"
+                                    className="hover:text-text-primary transition-colors block truncate"
                                   >
                                     @{m.organizer.username}
                                   </Link>
                                 ) : (
                                   "—"
                                 )}
+                                {formatMatchLocation(m) && (
+                                  <span className="text-[11px] text-text-muted/80 block truncate">
+                                    {formatMatchLocation(m)}
+                                  </span>
+                                )}
                               </td>
                             )}
-                            <td className="py-3.5 px-4 text-center w-24">
-                              <div className="inline-flex flex-col items-center justify-center gap-1 leading-tight font-digital tabular-nums text-base font-semibold text-text-primary">
-                                <span>{score0}</span>
-                                <span>{score1}</span>
-                              </div>
-                            </td>
+                            {showLocationCol && (
+                              <td className="py-3.5 px-4 text-xs text-text-muted truncate w-44">
+                                {formatMatchLocation(m) || "—"}
+                              </td>
+                            )}
                             <td className="py-3.5 px-4 text-center w-28">
                               <EntityStatusCell status={m.status} t={t} />
                             </td>
-                            <td className="py-3.5 px-6 text-right w-36 font-mono tabular-nums text-xs text-text-muted whitespace-nowrap">
+                            <td className="py-3.5 px-4 text-right w-36 font-mono tabular-nums text-xs text-text-muted whitespace-nowrap">
                               {formatShortDate(m.scheduled_at || m.created_at)}
+                            </td>
+                            {hasAnySets && (
+                              <td className="py-3.5 px-3 text-right w-28">
+                                {setEntries.length > 0 ? (
+                                  <div className="inline-flex items-center justify-end gap-2 font-digital tabular-nums text-sm text-text-muted leading-tight">
+                                    {setEntries.map((s, idx) => (
+                                      <div key={idx} className="flex flex-col items-center gap-1 min-w-[18px]">
+                                        <span className={s.isCurrent ? "text-text-secondary" : s.s0 > s.s1 ? "text-text-primary" : ""}>
+                                          {s.s0}
+                                        </span>
+                                        <span className={s.isCurrent ? "text-text-secondary" : s.s1 > s.s0 ? "text-text-primary" : ""}>
+                                          {s.s1}
+                                        </span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                ) : null}
+                              </td>
+                            )}
+                            <td className="py-3.5 px-6 text-right w-20">
+                              <div className="inline-flex flex-col items-end justify-center gap-1 leading-tight font-digital tabular-nums text-base font-semibold text-text-primary border-l border-outline-variant/60 pl-3">
+                                <span className={isScheduled ? "text-text-muted font-normal" : ""}>
+                                  {isScheduled ? "–" : score0}
+                                </span>
+                                <span className={isScheduled ? "text-text-muted font-normal" : ""}>
+                                  {isScheduled ? "–" : score1}
+                                </span>
+                              </div>
                             </td>
                             {extraColumns.map((col) => (
                               <td
@@ -314,6 +354,8 @@ export default function GroupedMatchList({
                     </tbody>
                   </table>
                 </div>
+                  );
+                })()}
               </>
             )}
           </section>

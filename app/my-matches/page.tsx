@@ -187,6 +187,8 @@ function MyMatchesContent() {
 
       const { error } = await supabase.from("matches").insert({
         organizer_id: user.id,
+        umpire_id: user.id,
+        umpire_invite_status: "accepted",
         sport_type: sportType,
         participants: [
           buildMatchParticipantFromSavedTeam(team1, saved1),

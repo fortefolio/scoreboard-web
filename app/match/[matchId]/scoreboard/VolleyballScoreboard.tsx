@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
 import {
@@ -15,6 +16,7 @@ import { recordMatchEventAtomic } from "@/lib/scoring/atomicScoring";
 import ConfirmationModal from "@/components/ConfirmationModal";
 import { useTranslation, getSportTranslation } from "@/lib/i18n";
 import { getDefaultTournamentRules } from "@/lib/sports";
+import { calculateVolleyballScore, type VolleyballScoresState } from "@/lib/scoring/volleyball-engine";
 import { SubstitutionModal } from "@/components/scoreboard/ScoreAttributionBar";
 import type { RosterPlayer, SetSubstitutionEntry } from "@/lib/rosters/roster";
 
@@ -29,6 +31,11 @@ export default function VolleyballScoreboard({
 }) {
   const { t, translations, locale } = useTranslation();
   const isBeachVolleyball = matchData?.sport_type === "Beach Volleyball";
+  const isIndoorVolleyball = matchData?.sport_type === "Volleyball";
+  const isBadminton = matchData?.sport_type === "Badminton";
+  const isTableTennis = matchData?.sport_type === "Table Tennis";
+  const isPickleball = matchData?.sport_type === "Pickleball";
+  const defaultTimeouts = isBeachVolleyball || isTableTennis ? 1 : 2;
   const sportDefaults = getDefaultTournamentRules(matchData?.sport_type || "Volleyball");
   const defaultMaxSets = rules?.max_sets || sportDefaults.max_sets || 5;
   const defaultPointsPerSet = rules?.points_per_set || sportDefaults.points_per_set || 25;
@@ -40,7 +47,14 @@ export default function VolleyballScoreboard({
   const [setsWon, setSetsWon] = useState({ home: 0, away: 0 });
   const [setHistory, setSetHistory] = useState<{ home: number; away: number }[]>([]);
   const [serverIdx, setServerIdx] = useState<number | null>(matchData?.scores?.serving_index ?? null);
-  const [timeouts, setTimeouts] = useState({ home: 2, away: 2 });
+  const [serverNumber, setServerNumber] = useState<1 | 2 | undefined>(matchData?.scores?.server_number);
+  const [timeouts, setTimeouts] = useState({
+    home: matchData?.scores?.volleyball?.timeouts?.home ?? defaultTimeouts,
+    away: matchData?.scores?.volleyball?.timeouts?.away ?? defaultTimeouts,
+  });
+  const [undoStack, setUndoStack] = useState<any[]>([]);
+  const [techTimeoutAlert, setTechTimeoutAlert] = useState(false);
+  const [changeEndsAlert, setChangeEndsAlert] = useState(false);
   const [isTossing, setIsTossing] = useState(false);
   const [isFinalizeModalOpen, setIsFinalizeModalOpen] = useState(false);
   const [isSubModalOpen, setIsSubModalOpen] = useState(false);
@@ -84,9 +98,12 @@ export default function VolleyballScoreboard({
       setSetsWon({ home: hWins, away: aWins });
 
       setServerIdx(matchData.scores.serving_index ?? null);
+      setServerNumber(matchData.scores.server_number);
       if (matchData.scores.volleyball?.timeouts) {
         setTimeouts(matchData.scores.volleyball.timeouts);
       }
+      setTechTimeoutAlert(Boolean(matchData.scores.volleyball?.technical_timeout));
+      setChangeEndsAlert(Boolean(matchData.scores.volleyball?.change_ends));
     }
   }, [matchData?.scores]);
 
@@ -117,16 +134,65 @@ export default function VolleyballScoreboard({
       return;
     }
 
-    // Optimistic UI update
-    setCurrentPoints((prev) => ({
-      ...prev,
-      [side]: prev[side] + 1,
-    }));
+    const prevSnapshot = {
+      ...(matchData?.scores || {}),
+      current: { ...currentPoints },
+      sets: setHistory,
+      set_scores: setHistory,
+      current_set: setHistory.length + 1,
+      serving_index: serverIdx as 0 | 1,
+      ...(serverNumber !== undefined ? { server_number: serverNumber } : {}),
+      volleyball: {
+        ...(matchData?.scores?.volleyball || {}),
+        timeouts: { ...timeouts },
+      },
+    };
+    setUndoStack((prev) => [...prev.slice(-29), prevSnapshot]);
+
+    const nextEngineState = calculateVolleyballScore(
+      prevSnapshot as VolleyballScoresState,
+      side,
+      {
+        sport_type: matchData?.sport_type,
+        max_sets: defaultMaxSets,
+        points_per_set: defaultPointsPerSet,
+        deciding_set_points: defaultDecidingPoints,
+        point_cap: pointCap,
+        scoring_mode: rules?.scoring_mode,
+        is_doubles: rules?.is_doubles,
+      }
+    );
+
+    const setAdvanced = nextEngineState.sets.length > setHistory.length;
+    const nextTimeouts = setAdvanced ? { home: defaultTimeouts, away: defaultTimeouts } : timeouts;
+    if (setAdvanced) {
+      setTimeouts(nextTimeouts);
+      setSetHistory(nextEngineState.sets.map((s) => ({ home: s.home, away: s.away })));
+      setSetsWon({ home: nextEngineState.final_sets[0], away: nextEngineState.final_sets[1] });
+    }
+
+    setCurrentPoints(nextEngineState.current);
+    setServerIdx(nextEngineState.serving_index);
+    setServerNumber(nextEngineState.server_number);
+    setTechTimeoutAlert(Boolean(nextEngineState.volleyball.technical_timeout));
+    setChangeEndsAlert(Boolean(nextEngineState.volleyball.change_ends));
+
+    const newScores = {
+      ...prevSnapshot,
+      ...nextEngineState,
+      volleyball: {
+        ...prevSnapshot.volleyball,
+        ...nextEngineState.volleyball,
+        timeouts: nextTimeouts,
+      },
+    };
 
     const { error } = await recordMatchEventAtomic(supabase, {
       matchId: matchData.id,
-      eventData: { 
-        type: "point_won", 
+      newScores,
+      newStatus: nextEngineState.match_won ? "completed" : undefined,
+      eventData: {
+        type: "point_won",
         side,
       },
     });
@@ -137,8 +203,58 @@ export default function VolleyballScoreboard({
     }
   };
 
+  const handleToggleServe = async (idx: 0 | 1) => {
+    if (!canEdit) return;
+    setServerIdx(idx);
+    const { error } = await recordMatchEventAtomic(supabase, {
+      matchId: matchData.id,
+      eventData: { type: "toggle_serve", serving_index: idx },
+      newScores: {
+        ...(matchData?.scores || {}),
+        serving_index: idx,
+      },
+    });
+    if (error) {
+      console.error("Error toggling server:", error);
+      toast.error("Erro ao atualizar servidor");
+    }
+  };
+
   const handleUndoPoint = async (side: "home" | "away") => {
-    if (!canEdit || currentPoints[side] <= 0) return;
+    if (!canEdit) return;
+    if (currentPoints[side] <= 0 && undoStack.length === 0) return;
+
+    if (undoStack.length > 0) {
+      const prev = undoStack[undoStack.length - 1];
+      setUndoStack((s) => s.slice(0, -1));
+      setCurrentPoints(prev.current ?? { home: 0, away: 0 });
+      const prevSets = (prev.sets ?? []).map((s: any) => ({
+        home: s.team1 ?? s.home ?? 0,
+        away: s.team2 ?? s.away ?? 0,
+      }));
+      setSetHistory(prevSets);
+      setSetsWon({
+        home: prevSets.filter((s: any) => s.home > s.away).length,
+        away: prevSets.filter((s: any) => s.away > s.home).length,
+      });
+      setServerIdx(prev.serving_index ?? serverIdx);
+      setServerNumber(prev.server_number);
+      if (prev.volleyball?.timeouts) setTimeouts(prev.volleyball.timeouts);
+      setTechTimeoutAlert(false);
+      setChangeEndsAlert(false);
+
+      await recordMatchEventAtomic(supabase, {
+        matchId: matchData.id,
+        newScores: prev,
+        eventData: {
+          type: "correct_score",
+          side,
+          current: prev.current,
+        },
+      });
+      toast.info("Ponto corrigido (-1)");
+      return;
+    }
 
     const newPoints = {
       ...currentPoints,
@@ -231,10 +347,17 @@ export default function VolleyballScoreboard({
     currentPoints.home >= pointCap - 1 && 
     currentPoints.away >= pointCap - 1;
 
-  // Court switch reminder (e.g. at 8 points in deciding 5th set, or multiples of 7 in beach volleyball)
-  const isCourtSwitch = isBeachVolleyball
-    ? (currentPoints.home + currentPoints.away) > 0 && (currentPoints.home + currentPoints.away) % 7 === 0
-    : isDecidingSet && (currentPoints.home === 8 || currentPoints.away === 8);
+  // Court switch reminder
+  const isCourtSwitch =
+    changeEndsAlert ||
+    (isBeachVolleyball
+      ? (currentPoints.home + currentPoints.away) > 0 &&
+        (currentPoints.home + currentPoints.away) % (isDecidingSet ? 5 : 7) === 0
+      : isBadminton
+      ? isDecidingSet && (currentPoints.home === 11 || currentPoints.away === 11)
+      : isTableTennis
+      ? isDecidingSet && (currentPoints.home === 5 || currentPoints.away === 5)
+      : !isPickleball && isDecidingSet && (currentPoints.home === 8 || currentPoints.away === 8));
 
   const renderTeamColumn = (side: "home" | "away") => {
     const isHome = side === "home";
@@ -253,6 +376,9 @@ export default function VolleyballScoreboard({
             <span className="inline-flex items-center gap-1.5 text-xs compact:text-[11px] font-medium text-text-primary bg-surface-container-high px-2.5 compact:px-2 py-0.5 rounded-md border border-outline-variant">
               <span className="w-1.5 h-1.5 rounded-full bg-text-primary"></span>
               {translations.scoreboard.serving}
+              {isPickleball && serverNumber !== undefined && (
+                <span className="ml-1 text-[10px] font-bold opacity-80">#{serverNumber}</span>
+              )}
             </span>
           ) : (
             <span className="inline-flex items-center text-text-muted text-xs compact:text-[11px] font-medium px-2 py-0.5">
@@ -297,7 +423,7 @@ export default function VolleyballScoreboard({
           <ScoreboardActionButton
             variant="secondary"
             onClick={() => handleUndoPoint(side)}
-            disabled={points <= 0}
+            disabled={points <= 0 && undoStack.length === 0}
             title={translations.scoreboard.undo}
           >
             <span className="material-symbols-outlined text-[14px] landscape-compact:text-[13px]" aria-hidden="true">undo</span>
@@ -318,7 +444,7 @@ export default function VolleyballScoreboard({
           </ScoreboardActionButton>
           <ScoreboardActionButton
             variant="secondary"
-            onClick={() => setServerIdx(idx)}
+            onClick={() => handleToggleServe(idx as 0 | 1)}
             className="flex-1"
             title={translations.scoreboard.volleyball.toggleServe}
           >
@@ -332,26 +458,45 @@ export default function VolleyballScoreboard({
 
   return (
     <div className="w-full max-w-5xl mx-auto flex flex-col items-center flex-1 min-h-0">
-      {/* Toss Server Banner if serverIdx is null */}
-      {serverIdx === null && (
-        <div className="w-full bg-surface-container border border-outline-variant rounded-xl p-4 flex flex-col items-center mb-6">
-          <div className="flex items-center gap-2 mb-3">
-            <span className="material-symbols-outlined text-text-secondary text-base">paid</span>
-            <span className="text-xs font-medium text-text-primary">
-              Selecionar Servidor Inicial
-            </span>
-          </div>
-          <div className="flex gap-3 w-full max-w-md">
-            {[0, 1].map((idx) => (
-              <button
-                key={idx}
-                onClick={() => handleToss(idx)}
-                disabled={isTossing || !canEdit}
-                className="flex-1 h-9 bg-text-primary hover:opacity-90 text-surface-container-lowest rounded-lg text-xs font-medium transition-opacity cursor-pointer disabled:opacity-50"
+      {/* First Server Selector Modal */}
+      {serverIdx === null && canEdit && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="volleyball-first-server-title"
+          className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-[100] animate-in fade-in duration-200"
+        >
+          <div className="w-full max-w-sm bg-surface-container rounded-2xl shadow-2xl border border-outline-variant p-6 text-center">
+            <h3 id="volleyball-first-server-title" className="text-base font-semibold text-text-primary">
+              {translations.scoreboard.volleyball.firstServePrompt}
+            </h3>
+            <p className="text-xs text-text-muted mt-1 mb-5">
+              {locale === "pt"
+                ? "Escolhe quem serve primeiro para iniciar o jogo"
+                : "Choose who serves first to start the match"}
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              {[0, 1].map((idx) => (
+                <button
+                  key={idx}
+                  onClick={() => handleToss(idx)}
+                  disabled={isTossing || !canEdit}
+                  className="flex-1 bg-text-primary hover:bg-white text-surface-container-lowest py-2.5 px-4 rounded-lg text-xs font-medium transition-colors disabled:opacity-50 cursor-pointer truncate"
+                >
+                  {matchData.participants?.[idx]?.name ||
+                    (locale === "pt" ? `Equipa ${idx + 1}` : `Team ${idx + 1}`)}
+                </button>
+              ))}
+            </div>
+            {matchData?.id && (
+              <Link
+                href={`/match/${matchData.id}`}
+                className="inline-flex items-center gap-1.5 mt-4 text-xs text-text-muted hover:text-text-primary transition-colors"
               >
-                {matchData.participants?.[idx]?.name || `Equipa ${idx + 1}`}
-              </button>
-            ))}
+                <span className="material-symbols-outlined text-sm">arrow_back</span>
+                {locale === "pt" ? "Voltar ao jogo" : "Back to match"}
+              </Link>
+            )}
           </div>
         </div>
       )}
@@ -365,7 +510,7 @@ export default function VolleyballScoreboard({
         teamAway={teamAway}
         rightSlot={
           <div className="flex items-center gap-2">
-            {canEdit && !isBeachVolleyball && (
+            {canEdit && isIndoorVolleyball && (
               <button
                 type="button"
                 onClick={() => setIsSubModalOpen(true)}
@@ -407,13 +552,35 @@ export default function VolleyballScoreboard({
       />
 
       {/* Alert Banners */}
-      {(isCourtSwitch || isDeuce || isAdvantage || isHardCapReached) && (
+      {(isCourtSwitch || techTimeoutAlert || isDeuce || isAdvantage || isHardCapReached) && (
         <div className="w-full mb-6 space-y-2.5">
+          {techTimeoutAlert && (
+            <div className="bg-sky-500/10 border border-sky-500/30 px-4 py-2.5 rounded-xl flex items-center gap-2.5">
+              <span className="material-symbols-outlined text-sky-400 text-base">timer</span>
+              <p className="text-sky-200 text-xs font-medium">
+                {locale === "pt"
+                  ? "Tempo Técnico Obrigatório (21 pts)"
+                  : "Technical Timeout (21 pts)"}
+              </p>
+            </div>
+          )}
           {isCourtSwitch && (
             <div className="bg-amber-500/10 border border-amber-500/30 px-4 py-2.5 rounded-xl flex items-center gap-2.5">
               <span className="material-symbols-outlined text-amber-400 text-base">sync_alt</span>
               <p className="text-amber-200 text-xs font-medium">
-                Troca de Campo Obrigatória aos {isBeachVolleyball ? "múltiplos de 7 pontos" : "8 pontos na negra"}
+                {locale === "pt"
+                  ? `Troca de Campo Obrigatória (${
+                      isBeachVolleyball
+                        ? isDecidingSet
+                          ? "múltiplos de 5 pontos"
+                          : "múltiplos de 7 pontos"
+                        : isBadminton
+                        ? "11 pontos na negra"
+                        : isTableTennis
+                        ? "5 pontos na negra"
+                        : "8 pontos na negra"
+                    })`
+                  : "Mandatory Court Switch"}
               </p>
             </div>
           )}
@@ -480,7 +647,7 @@ export default function VolleyballScoreboard({
               <span>{translations.scoreboard.volleyball.deuceAdv2}</span>
             </div>
 
-            {canEdit && !isBeachVolleyball && (
+            {canEdit && isIndoorVolleyball && (
               <button
                 type="button"
                 onClick={() => setIsSubModalOpen(true)}
@@ -498,12 +665,12 @@ export default function VolleyballScoreboard({
       />
 
       {/* Set by Set Breakdown Table */}
-      <ScoreboardSummaryCard title="Resumo por Set">
+      <ScoreboardSummaryCard title={locale === "pt" ? "Resumo por Set" : "Set Summary"}>
         <div className="overflow-x-auto">
           <table className="w-full text-center text-sm">
             <thead>
               <tr className="border-b border-outline-variant text-text-muted text-xs font-medium">
-                <th className="py-2.5 px-4 text-left">Equipa</th>
+                <th className="py-2.5 px-4 text-left">{locale === "pt" ? "Equipa" : "Team"}</th>
                 {Array.from({ length: defaultMaxSets }).map((_, idx) => (
                   <th key={idx} className="py-2.5 px-3">Set {idx + 1}</th>
                 ))}
@@ -573,7 +740,7 @@ export default function VolleyballScoreboard({
         isDanger
       />
 
-      {!isBeachVolleyball && (
+      {isIndoorVolleyball && (
         <SubstitutionModal
           isOpen={isSubModalOpen}
           onClose={() => setIsSubModalOpen(false)}

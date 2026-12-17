@@ -52,7 +52,11 @@ describe("VolleyballScoreboard UI Interaction & Real Stats Tests", () => {
     expect(screen.getAllByText("Nuss / Kloth (USA)")[0]).toBeInTheDocument();
     expect(screen.getAllByText("Beach Volleyball")[0]).toBeInTheDocument();
     expect(screen.getAllByText("FIVB Beach Pro Tour Finals")[0]).toBeInTheDocument();
-    expect(screen.getByText(/Selecionar Servidor Inicial/i)).toBeInTheDocument();
+    expect(screen.getByText(/WHO SERVES FIRST\?/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Back to match/i })).toHaveAttribute(
+      "href",
+      "/match/match-voley-1"
+    );
   });
 
   it("handles first server toss selection and dismisses the banner", async () => {

@@ -73,7 +73,7 @@ function MatchAtmosphereBackgroundComponent({
         {/* Layer 2a: Semi-transparent Occlusion Mask (No backdrop-blur to avoid scroll GPU invalidation) */}
         <div
           className={`absolute inset-0 ${
-            isUmpire ? "bg-[#0b0d14]/85" : "bg-[#0b0d14]/75"
+            isUmpire ? "bg-[#0b0d14]/75" : "bg-[#0b0d14]/65"
           }`}
         />
 

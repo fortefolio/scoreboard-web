@@ -66,6 +66,8 @@ export default function FootballScoreboard({
 }) {
   const activeSupabase = supabaseClient || supabase;
   const { t, translations, locale } = useTranslation();
+  const isFutsal = matchData?.sport_type === "Futsal";
+  const sportType = matchData?.sport_type || "Football";
   // Scoring & Match State
   const [goals, setGoals] = useState({ home: 0, away: 0 });
   const [period, setPeriod] = useState("1ª Parte");
@@ -86,6 +88,9 @@ export default function FootballScoreboard({
   const [redCards, setRedCards] = useState({ home: 0, away: 0 });
   const [corners, setCorners] = useState({ home: 0, away: 0 });
   const [fouls, setFouls] = useState({ home: 0, away: 0 });
+  const [timeouts, setTimeouts] = useState<{ home: number; away: number }>(
+    matchData?.scores?.football?.timeouts || { home: 1, away: 1 }
+  );
   const [rosters, setRosters] = useState<[RosterPlayer[], RosterPlayer[]]>([
     (matchData?.participants?.[0]?.players as RosterPlayer[]) || [],
     (matchData?.participants?.[1]?.players as RosterPlayer[]) || [],
@@ -384,11 +389,19 @@ export default function FootballScoreboard({
     if (newPeriod === "2ª Parte") {
       if (elapsedSeconds < halfMinutes * 60) newSeconds = halfMinutes * 60;
       nextStoppage = 0;
+      if (isFutsal) {
+        setFouls({ home: 0, away: 0 });
+        setTimeouts({ home: 1, away: 1 });
+      }
     }
     if (newPeriod === "Prolongamento") {
       if (elapsedSeconds < halfMinutes * 2 * 60) newSeconds = halfMinutes * 2 * 60;
       nextStoppage = 0;
       nextWentToExtraTime = true;
+      if (isFutsal) {
+        setFouls({ home: 0, away: 0 });
+        setTimeouts({ home: 1, away: 1 });
+      }
     }
     if (newPeriod === "Intervalo" || newPeriod === "Penáltis" || newPeriod === "Fim do Jogo") {
       setIsClockRunning(false);
@@ -566,6 +579,11 @@ export default function FootballScoreboard({
             <span className="px-2 py-0.5 rounded-md bg-surface-container-high text-text-secondary border border-outline-variant font-medium">
               {translations.scoreboard.foulsShort} <span className="font-digital text-sm compact:text-xs text-text-primary">{teamFouls ?? 0}</span>
             </span>
+            {isFutsal && teamFouls >= 5 && (
+              <span className="px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-400 border border-rose-500/40 font-semibold text-[11px]">
+                {locale === "pt" ? "5+ Faltas (10m)" : "5+ Fouls (10m)"}
+              </span>
+            )}
             {showPenaltiesPill && (
               <span className="px-2 py-0.5 rounded-md bg-surface-container-high text-text-secondary border border-outline-variant font-medium">
                 {locale === "pt" ? "Pen:" : "Pen:"}{" "}
@@ -665,8 +683,8 @@ export default function FootballScoreboard({
     <div className="w-full max-w-5xl mx-auto flex flex-col items-center flex-1 min-h-0">
       {/* Top Banner / Match Info */}
       <ScoreboardHeader
-        sportType="Football"
-        sportLabel={getSportTranslation("Football", t)}
+        sportType={sportType}
+        sportLabel={getSportTranslation(sportType, t)}
         eventName={getMatchEventName(matchData) || (locale === "pt" ? "Jogo Isolado" : "Single Match")}
         teamHome={teamHome}
         teamAway={teamAway}
@@ -739,8 +757,8 @@ export default function FootballScoreboard({
       {/* Main Scoreboard Display (3 Columns) */}
       <ScoreboardMainCard
         compactHeader={{
-          sportType: "Football",
-          sportLabel: getSportTranslation("Football", t),
+          sportType,
+          sportLabel: getSportTranslation(sportType, t),
           eventName: getMatchEventName(matchData) || (locale === "pt" ? "Jogo Isolado" : "Single Match"),
           statusBadge: formatFootballPeriodLabel(period, locale),
           onFinish: canEdit ? handleFinalizeMatch : undefined,
@@ -760,7 +778,18 @@ export default function FootballScoreboard({
                 className="text-3xl md:text-4xl font-digital text-text-primary py-2 px-6 rounded-xl bg-surface-container-high border border-outline-variant tracking-wide cursor-pointer select-none"
                 title="Clique para Iniciar/Pausar o Cronómetro"
               >
-                {formatTime(elapsedSeconds)}
+                {isFutsal
+                  ? formatTime(
+                      Math.max(
+                        0,
+                        (period === "2ª Parte"
+                          ? halfMinutes * 2 * 60
+                          : period === "Prolongamento"
+                          ? (halfMinutes * 2 + extraTimeMinutes) * 60
+                          : halfMinutes * 60) - elapsedSeconds
+                      )
+                    )
+                  : formatTime(elapsedSeconds)}
               </div>
             </div>
 
@@ -788,17 +817,19 @@ export default function FootballScoreboard({
                   {isClockRunning ? (locale === "pt" ? "Pausar" : "Pause") : (locale === "pt" ? "Iniciar" : "Start")}
                 </button>
 
-                <button
-                  onClick={() => {
-                    const nextStoppage = (stoppageMinutes + 1) % 10;
-                    setStoppageMinutes(nextStoppage);
-                    persistFootballState({ stoppageMinutes: nextStoppage });
-                  }}
-                  className="h-8 px-2.5 bg-surface-container-high hover:bg-surface-container-highest text-text-secondary hover:text-text-primary text-xs font-medium rounded-lg border border-outline-variant transition-colors cursor-pointer"
-                  title="Ajustar Minutos de Compensação"
-                >
-                  +1m
-                </button>
+                {!isFutsal && (
+                  <button
+                    onClick={() => {
+                      const nextStoppage = (stoppageMinutes + 1) % 10;
+                      setStoppageMinutes(nextStoppage);
+                      persistFootballState({ stoppageMinutes: nextStoppage });
+                    }}
+                    className="h-8 px-2.5 bg-surface-container-high hover:bg-surface-container-highest text-text-secondary hover:text-text-primary text-xs font-medium rounded-lg border border-outline-variant transition-colors cursor-pointer"
+                    title="Ajustar Minutos de Compensação"
+                  >
+                    +1m
+                  </button>
+                )}
 
                 <button
                   onClick={() => {
@@ -836,17 +867,17 @@ export default function FootballScoreboard({
       />
 
       {/* Match Statistics & Summary Table */}
-      <ScoreboardSummaryCard title="Estatísticas Oficiais do Encontro">
+      <ScoreboardSummaryCard title={locale === "pt" ? "Estatísticas do Encontro" : "Match Statistics"}>
         <div className="overflow-x-auto">
           <table className="w-full text-center text-sm">
             <thead>
               <tr className="border-b border-outline-variant text-text-muted text-xs font-medium">
-                <th className="py-2.5 px-4 text-left">Equipa</th>
-                <th className="py-2.5 px-3">Golos</th>
-                <th className="py-2.5 px-3">Amarelos</th>
-                <th className="py-2.5 px-3">Vermelhos</th>
-                <th className="py-2.5 px-3">Cantos</th>
-                <th className="py-2.5 px-3">Faltas</th>
+                <th className="py-2.5 px-4 text-left">{locale === "pt" ? "Equipa" : "Team"}</th>
+                <th className="py-2.5 px-3">{locale === "pt" ? "Golos" : "Goals"}</th>
+                <th className="py-2.5 px-3">{locale === "pt" ? "Amarelos" : "Yellow"}</th>
+                <th className="py-2.5 px-3">{locale === "pt" ? "Vermelhos" : "Red"}</th>
+                <th className="py-2.5 px-3">{locale === "pt" ? "Cantos" : "Corners"}</th>
+                <th className="py-2.5 px-3">{locale === "pt" ? "Faltas" : "Fouls"}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant font-digital text-base">

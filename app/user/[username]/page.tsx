@@ -70,7 +70,7 @@ function UserProfileContent({
         const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawParam);
         let userQuery = supabase
           .from("users")
-          .select("id, username, subscription_tier, created_at");
+          .select("id, username, display_name, subscription_tier, created_at");
 
         if (isUuid) {
           userQuery = userQuery.or(`id.eq.${rawParam},username.ilike.${rawParam}`);
@@ -83,7 +83,7 @@ function UserProfileContent({
         if (userErr || !userData) {
           const { data: fallbackUsers } = await supabase
             .from("users")
-            .select("id, username, subscription_tier, created_at")
+            .select("id, username, display_name, subscription_tier, created_at")
             .ilike("username", `${rawParam}%`)
             .limit(1);
 
@@ -292,8 +292,12 @@ function UserProfileContent({
             <div className="min-w-0">
               <div className="flex items-center gap-2.5 flex-wrap">
                 <h1 className="text-xl sm:text-2xl font-medium tracking-tight text-text-primary truncate">
-                  @{displayName}
+                  {targetUser?.display_name || `@${displayName}`}
                 </h1>
+                {targetUser?.display_name &&
+                  targetUser.display_name.toLowerCase() !== displayName.toLowerCase() && (
+                    <span className="text-xs font-mono text-text-muted">@{displayName}</span>
+                  )}
                 {targetUser.subscription_tier === "pro" ? (
                   <span className="px-2 py-0.5 rounded bg-text-primary text-surface-container-lowest text-[11px] font-mono font-medium tracking-wide">
                     Pro

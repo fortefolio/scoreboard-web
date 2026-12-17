@@ -1,11 +1,24 @@
 export interface VolleyballRules {
-  sport_type?: "Volleyball" | "Beach Volleyball" | "volleyball" | "beach_volleyball";
+  sport_type?:
+    | "Volleyball"
+    | "Beach Volleyball"
+    | "Badminton"
+    | "Table Tennis"
+    | "Pickleball"
+    | "volleyball"
+    | "beach_volleyball"
+    | "badminton"
+    | "table_tennis"
+    | "pickleball"
+    | string;
   max_sets?: number;
   match_format?: "best_of_1" | "best_of_3" | "best_of_5";
   points_per_set?: number;
   deciding_set_points?: number;
   point_cap?: number | null;
   deciding_set_cap?: number | null;
+  scoring_mode?: "rally" | "side_out";
+  is_doubles?: boolean;
 }
 
 export interface VolleyballRallyLogEntry {
@@ -33,6 +46,7 @@ export interface VolleyballScoresState {
   final_sets: [number, number];
   current_set: number;
   serving_index: 0 | 1;
+  server_number?: 1 | 2;
   match_won: boolean;
   volleyball: {
     current_set_rallies: VolleyballRallyLogEntry[];
@@ -41,6 +55,7 @@ export interface VolleyballScoresState {
     change_ends: boolean;
     technical_timeout: boolean;
     is_deciding_set: boolean;
+    initial_set_server?: 0 | 1;
   };
 }
 
@@ -81,40 +96,85 @@ export function calculateVolleyballScore(
     return prevScores;
   }
 
-  const sportLower = (rules.sport_type || "Volleyball").toLowerCase();
-  const isBeach = sportLower === "beach_volleyball" || sportLower === "beach volleyball";
+  const sportLower = (rules.sport_type || "Volleyball").toLowerCase().replace(/\s+/g, "_");
+  const isBeach = sportLower === "beach_volleyball";
+  const isBadminton = sportLower === "badminton";
+  const isTableTennis = sportLower === "table_tennis";
+  const isPickleball = sportLower === "pickleball";
+  const isSideOutScoring = isPickleball && rules.scoring_mode !== "rally";
+
   const maxSets =
     rules.max_sets ??
-    (rules.match_format === "best_of_5" ? 5 : rules.match_format === "best_of_1" ? 1 : 3);
+    (rules.match_format === "best_of_5"
+      ? 5
+      : rules.match_format === "best_of_1"
+      ? 1
+      : isTableTennis
+      ? 5
+      : 3);
   const setsToWin = Math.ceil(maxSets / 2);
 
   const sets: VolleyballSetResult[] = [...(prevScores.sets ?? prevScores.set_scores ?? [])];
   const currentSet = prevScores.current_set ?? sets.length + 1;
   const isDecidingSet = maxSets > 1 && sets.length === maxSets - 1;
 
+  const defaultRegularPts = isBeach || isBadminton ? 21 : isTableTennis || isPickleball ? 11 : 25;
+  const defaultDecidingPts = isBadminton ? 21 : isTableTennis || isPickleball ? 11 : 15;
+
   const targetPoints = isDecidingSet
-    ? rules.deciding_set_points ?? 15
-    : rules.points_per_set ?? (isBeach ? 21 : 25);
+    ? rules.deciding_set_points ?? defaultDecidingPts
+    : rules.points_per_set ?? defaultRegularPts;
 
   const pointCap =
     isDecidingSet && rules.deciding_set_cap !== undefined
       ? rules.deciding_set_cap
-      : rules.point_cap ?? null;
+      : rules.point_cap !== undefined
+      ? rules.point_cap
+      : isBadminton
+      ? 30
+      : null;
 
   let p1Current = prevScores.current?.home ?? 0;
   let p2Current = prevScores.current?.away ?? 0;
   const prevServer: 0 | 1 = prevScores.serving_index ?? 0;
+  const prevServerNum: 1 | 2 = prevScores.server_number ?? (rules.is_doubles ? 2 : 1);
+  const initialSetServer: 0 | 1 = prevScores.volleyball?.initial_set_server ?? prevServer;
   const winnerIdx: 0 | 1 = side === "home" ? 0 : 1;
 
-  if (side === "home") {
-    p1Current += 1;
+  let isSideout = winnerIdx !== prevServer;
+  let servingIdx: 0 | 1 = winnerIdx;
+  let serverNumber: 1 | 2 | undefined = isPickleball && rules.is_doubles ? prevServerNum : undefined;
+
+  if (isSideOutScoring) {
+    if (winnerIdx === prevServer) {
+      if (side === "home") p1Current += 1;
+      else p2Current += 1;
+      servingIdx = prevServer;
+    } else if (rules.is_doubles && prevServerNum === 1) {
+      // Doubles side-out from Server 1 -> Server 2 on same team
+      servingIdx = prevServer;
+      serverNumber = 2;
+      isSideout = false;
+    } else {
+      // Side-out to receiving team (0 points awarded)
+      servingIdx = winnerIdx;
+      if (rules.is_doubles) serverNumber = 1;
+    }
   } else {
-    p2Current += 1;
+    if (side === "home") {
+      p1Current += 1;
+    } else {
+      p2Current += 1;
+    }
   }
 
-  const isSideout = winnerIdx !== prevServer;
-  const servingIdx: 0 | 1 = winnerIdx;
   const totalPts = p1Current + p2Current;
+
+  if (isTableTennis) {
+    const inDeuce = p1Current >= targetPoints - 1 && p2Current >= targetPoints - 1;
+    const flips = inDeuce ? totalPts : Math.floor(totalPts / 2);
+    servingIdx = flips % 2 === 0 ? initialSetServer : ((1 - initialSetServer) as 0 | 1);
+  }
 
   const currentSetPoints = [
     ...(prevScores.volleyball?.current_set_points ?? []),
@@ -158,7 +218,29 @@ export function calculateVolleyballScore(
     if (!isDecidingSet && !setWon && totalPts === 21) {
       techTimeout = true;
     }
-  } else {
+  } else if (isBadminton) {
+    if (setWon) {
+      changeEnds = true;
+    } else if (
+      isDecidingSet &&
+      Math.max(p1Current, p2Current) === 11 &&
+      Math.min(p1Current, p2Current) < 11 &&
+      ((side === "home" && p1Current === 11) || (side === "away" && p2Current === 11))
+    ) {
+      changeEnds = true;
+    }
+  } else if (isTableTennis) {
+    if (setWon) {
+      changeEnds = true;
+    } else if (
+      isDecidingSet &&
+      Math.max(p1Current, p2Current) === 5 &&
+      Math.min(p1Current, p2Current) < 5 &&
+      ((side === "home" && p1Current === 5) || (side === "away" && p2Current === 5))
+    ) {
+      changeEnds = true;
+    }
+  } else if (!isPickleball) {
     if (setWon) {
       changeEnds = true;
     } else if (
@@ -169,6 +251,8 @@ export function calculateVolleyballScore(
     ) {
       changeEnds = true;
     }
+  } else if (setWon) {
+    changeEnds = true;
   }
 
   if (setWon) {
@@ -199,7 +283,8 @@ export function calculateVolleyballScore(
       set_scores: sets,
       final_sets: [setsP1, setsP2],
       current_set: matchWon ? currentSet : currentSet + 1,
-      serving_index: servingIdx,
+      serving_index: isTableTennis ? ((1 - initialSetServer) as 0 | 1) : servingIdx,
+      ...(serverNumber !== undefined ? { server_number: serverNumber } : {}),
       match_won: matchWon,
       volleyball: {
         current_set_rallies: [],
@@ -208,6 +293,7 @@ export function calculateVolleyballScore(
         change_ends: changeEnds,
         technical_timeout: false,
         is_deciding_set: !matchWon && maxSets > 1 && sets.length === maxSets - 1,
+        initial_set_server: isTableTennis ? ((1 - initialSetServer) as 0 | 1) : servingIdx,
       },
     };
   }
@@ -229,6 +315,7 @@ export function calculateVolleyballScore(
     final_sets: [setsP1, setsP2],
     current_set: currentSet,
     serving_index: servingIdx,
+    ...(serverNumber !== undefined ? { server_number: serverNumber } : {}),
     match_won: false,
     volleyball: {
       current_set_rallies: currentSetRallies,
@@ -237,6 +324,7 @@ export function calculateVolleyballScore(
       change_ends: changeEnds,
       technical_timeout: techTimeout,
       is_deciding_set: isDecidingSet,
+      initial_set_server: initialSetServer,
     },
   };
 }

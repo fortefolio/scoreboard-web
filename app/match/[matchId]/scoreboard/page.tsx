@@ -13,7 +13,7 @@ import FootballScoreboard from "./FootballScoreboard";
 import BasketballScoreboard from "./BasketballScoreboard";
 import MatchAtmosphereBackground from "@/components/match/MatchAtmosphereBackground";
 import StreamOverlayModal from "@/components/match/StreamOverlayModal";
-import { isGoalBasedSport, isRacketGameSport } from "@/lib/sports";
+import { getDefaultTournamentRules, isGoalBasedSport, isRacketGameSport } from "@/lib/sports";
 import { ScoreboardProvider } from "@/components/scoreboard/ScoreboardLayout";
 
 function ScoreboardContent() {
@@ -31,7 +31,7 @@ function ScoreboardContent() {
   const canEdit = Boolean(
     authUser?.id &&
       match &&
-      (authUser.id === match.umpire_id ||
+      ((authUser.id === match.umpire_id && match.umpire_invite_status === "accepted") ||
         authUser.id === match.organizer_id ||
         authUser.id === match.tournaments?.organizer_id)
   );
@@ -55,11 +55,9 @@ function ScoreboardContent() {
       setMatch(mData);
         
         // Resolve Rules Hierarchy
-        const isVolleyball = mData.sport_type === 'Volleyball' || mData.sport_type === 'Beach Volleyball';
-        const baseDefaults = { 
-          max_sets: isVolleyball ? (mData.sport_type === 'Beach Volleyball' ? 3 : 5) : 3, 
-          points_per_set: mData.sport_type === 'Beach Volleyball' ? 21 : (isVolleyball ? 25 : 21),
-          point_cap: null 
+        const baseDefaults = {
+          point_cap: null,
+          ...getDefaultTournamentRules(mData.sport_type),
         };
 
         let resolvedRules;
@@ -156,7 +154,7 @@ function ScoreboardContent() {
 
   return (
     <div
-      className="fixed inset-0 z-40 h-dvh bg-background text-on-background p-4 md:p-6 compact:p-2 flex flex-col items-center overflow-hidden"
+      className="fixed inset-0 z-40 h-dvh bg-background text-on-background p-4 md:p-6 compact:p-2 flex flex-col items-center overflow-y-auto [@media(max-height:850px)]:overflow-hidden compact:overflow-hidden"
     >
       <MatchAtmosphereBackground
         sportType={match.sport_type}

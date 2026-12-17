@@ -4,6 +4,7 @@ export interface TennisRules {
   max_sets?: number;
   match_format?: "best_of_1" | "best_of_3" | "best_of_5";
   match_tiebreak?: boolean;
+  match_tiebreak_points?: number;
   final_set_tiebreak_points?: number;
 }
 
@@ -130,7 +131,7 @@ export function calculateTennisScore(
   // B. Check for Game Win
   if (wasTiebreakGame) {
     const tbPointsToWin = isMatchTiebreak
-      ? 10
+      ? rules.match_tiebreak_points ?? 10
       : currentSetIdx === maxSets
       ? finalSetTbPoints
       : 7;
@@ -256,7 +257,7 @@ export function calculateTennisScore(
       games,
       sets,
       current_set: currentSetIdx,
-      is_tiebreak: isTiebreak,
+      is_tiebreak: isTiebreak || isMatchTiebreak,
       tiebreak_initial_server: tbInitServer,
       current_set_games: currentSetGames,
       current_game_points: currentGamePoints,

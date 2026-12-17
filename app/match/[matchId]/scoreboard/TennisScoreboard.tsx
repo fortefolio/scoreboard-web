@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
 import {
@@ -36,12 +37,13 @@ export default function TennisScoreboard({
 }) {
   const { t, translations, locale } = useTranslation();
   const [isFinalizeModalOpen, setIsFinalizeModalOpen] = useState(false);
+  const undoStackRef = useRef<TennisScoresState[]>([]);
   const isPadel = matchData?.sport_type === "Padel";
   const isAmericano = rules?.scoring_mode === "americano";
   const pointsPerMatch = Math.max(8, Number(rules?.points_per_match) || 24);
   const defaultMaxSets = rules?.max_sets || 3;
   const setsToWin = Math.ceil(defaultMaxSets / 2);
-  const isGoldenPoint = isPadel || rules?.golden_point || rules?.no_ad || false; // Padel traditionally plays golden point at 40-40
+  const isGoldenPoint = rules?.golden_point ?? rules?.no_ad ?? (isPadel ? true : false); // Padel traditionally plays golden point at 40-40 unless explicitly overridden
   const effectiveRules: TennisRules = { ...rules, no_ad: isGoldenPoint };
 
   const getInitialSets = (data: any) => {
@@ -227,6 +229,7 @@ export default function TennisScoreboard({
     }
 
     const prevState = scoresRef.current;
+    undoStackRef.current = [...undoStackRef.current.slice(-29), prevState];
     const nextScores = calculateTennisScore(prevState, winnerIdx as 0 | 1, effectiveRules);
     const existingStats = (prevState.tennis as any)?.stats;
     if (existingStats) {
@@ -322,6 +325,37 @@ export default function TennisScoreboard({
         eventData: {
           type: "correct_point",
           side: idx === 0 ? "home" : "away",
+        },
+      });
+      if (error) toast.error("Erro ao corrigir ponto.");
+      else toast.success("Ponto corrigido.");
+      return;
+    }
+
+    if (undoStackRef.current.length > 0) {
+      const prev = undoStackRef.current[undoStackRef.current.length - 1];
+      undoStackRef.current = undoStackRef.current.slice(0, -1);
+      scoresRef.current = prev;
+      serverIdxRef.current = prev.serving_index;
+      setPoints(prev.tennis.points);
+      setGames(prev.tennis.games);
+      setSetHistory(
+        prev.tennis.sets.map((s) => ({
+          home: s.team1 ?? s.home ?? 0,
+          away: s.team2 ?? s.away ?? 0,
+        }))
+      );
+      setServerIdx(prev.serving_index);
+      setIsTiebreakState(prev.tennis.is_tiebreak);
+
+      const { error } = await recordMatchEventAtomic(supabase, {
+        matchId: matchData.id,
+        newScores: prev,
+        newStatus: prev.match_won ? "completed" : "ongoing",
+        eventData: {
+          type: "correct_point",
+          side: idx === 0 ? "home" : "away",
+          points: prev.tennis.points,
         },
       });
       if (error) toast.error("Erro ao corrigir ponto.");
@@ -481,7 +515,7 @@ export default function TennisScoreboard({
           <ScoreboardActionButton
             variant="secondary"
             onClick={() => handleCorrectPoint(idx)}
-            disabled={isAmericano ? americanoPoints[idx] <= 0 : points[idx] <= 0}
+            disabled={isAmericano ? americanoPoints[idx] <= 0 : points[idx] <= 0 && undoStackRef.current.length === 0}
             title={translations.scoreboard.undo}
           >
             <span className="material-symbols-outlined text-[14px] landscape-compact:text-[13px]" aria-hidden="true">undo</span>
@@ -529,14 +563,13 @@ export default function TennisScoreboard({
           className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-[100] animate-in fade-in duration-200"
         >
           <div className="w-full max-w-sm bg-surface-container rounded-2xl shadow-2xl border border-outline-variant p-6 text-center">
-            <div className="w-10 h-10 rounded-xl bg-surface-container-high border border-outline-variant flex items-center justify-center mx-auto mb-3 text-text-primary">
-              <span className="material-symbols-outlined text-lg">paid</span>
-            </div>
             <h3 id="select-first-server-title" className="text-base font-semibold text-text-primary">
-              Select First Server
+              {locale === "pt" ? "Selecionar Primeiro Servidor" : "Select First Server"}
             </h3>
             <p className="text-xs text-text-muted mt-1 mb-5">
-              Choose who serves first to start the match
+              {locale === "pt"
+                ? "Escolhe quem serve primeiro para iniciar o jogo"
+                : "Choose who serves first to start the match"}
             </p>
             <div className="flex flex-col sm:flex-row gap-2.5">
               {[0, 1].map((idx) => (
@@ -550,6 +583,15 @@ export default function TennisScoreboard({
                 </button>
               ))}
             </div>
+            {matchData?.id && (
+              <Link
+                href={`/match/${matchData.id}`}
+                className="inline-flex items-center gap-1.5 mt-4 text-xs text-text-muted hover:text-text-primary transition-colors"
+              >
+                <span className="material-symbols-outlined text-sm">arrow_back</span>
+                {locale === "pt" ? "Voltar ao jogo" : "Back to match"}
+              </Link>
+            )}
           </div>
         </div>
       )}
@@ -682,22 +724,26 @@ export default function TennisScoreboard({
 
       {/* Set-by-Set Breakdown Table */}
       <ScoreboardSummaryCard
-        title="Set Summary & Statistics"
-        subtitle={`Best of ${defaultMaxSets} sets (${setsToWin} to win)`}
+        title={locale === "pt" ? "Resumo por Set e Estatísticas" : "Set Summary & Statistics"}
+        subtitle={
+          locale === "pt"
+            ? `Melhor de ${defaultMaxSets} sets (${setsToWin} para vencer)`
+            : `Best of ${defaultMaxSets} sets (${setsToWin} to win)`
+        }
       >
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="text-text-muted border-b border-outline-variant text-xs font-medium">
-              <th className="py-2.5">Team / Player</th>
+              <th className="py-2.5">{locale === "pt" ? "Equipa / Jogador" : "Team / Player"}</th>
               {Array.from({ length: defaultMaxSets }).map((_, i) => (
                 <th key={i} className="py-2.5 text-center">
                   S{i + 1}
                 </th>
               ))}
-              <th className="py-2.5 text-center">Games</th>
-              <th className="py-2.5 text-center">Points</th>
+              <th className="py-2.5 text-center">{locale === "pt" ? "Jogos" : "Games"}</th>
+              <th className="py-2.5 text-center">{locale === "pt" ? "Pontos" : "Points"}</th>
               <th className="py-2.5 text-center">Aces</th>
-              <th className="py-2.5 text-center">Double Faults</th>
+              <th className="py-2.5 text-center">{locale === "pt" ? "Duplas Faltas" : "Double Faults"}</th>
               <th className="py-2.5 text-center text-text-primary font-semibold">Sets</th>
             </tr>
           </thead>

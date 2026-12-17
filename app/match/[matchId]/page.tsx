@@ -98,7 +98,7 @@ async function MatchDetailsLoader({ params }: Props) {
 
     const [umpireRes, organizerRes] = await Promise.all([
       mData.umpire_id
-        ? supabase.from("users").select("id, username").eq("id", mData.umpire_id).single()
+        ? supabase.from("users").select("id, username, display_name").eq("id", mData.umpire_id).single()
         : Promise.resolve({ data: null }),
       needOrganizerFetch
         ? supabase.from("users").select("id, username").eq("id", ownerId).single()

@@ -27,12 +27,24 @@ export function formatSinglePlayerName(name: string): string {
   // If only 1 name (e.g. "Duda", "Hughes", "Cheng"), do not abbreviate
   if (words.length < 2) return baseName + suffix;
 
+  const isAcronymOrInitial = (w: string) =>
+    w.endsWith(".") ||
+    (w.length <= 3 && w === w.toUpperCase() && !w.includes("-"));
+
+  // Very long multi-word team/club names (4+ words and > 28 chars):
+  // abbreviate leading words and keep the trailing 1-2 words intact.
+  if (words.length >= 4 && baseName.length > 28) {
+    const tailCount = words.slice(-2).join(" ").length <= 16 ? 2 : 1;
+    const head = words
+      .slice(0, words.length - tailCount)
+      .map((w) => (isAcronymOrInitial(w) ? w : `${w.charAt(0)}.`));
+    const tail = words.slice(words.length - tailCount);
+    return `${[...head, ...tail].join(" ")}${suffix}`;
+  }
+
   const firstWord = words[0];
   // Preserve already abbreviated names ("A.", "J.") or team acronyms ("SL", "FC", "VC", "CD")
-  if (
-    firstWord.endsWith(".") ||
-    (firstWord.length <= 3 && firstWord === firstWord.toUpperCase() && !firstWord.includes("-"))
-  ) {
+  if (isAcronymOrInitial(firstWord)) {
     return baseName + suffix;
   }
 

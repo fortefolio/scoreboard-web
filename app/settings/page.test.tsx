@@ -153,41 +153,36 @@ describe("SettingsPage Component", () => {
 
     const allNotifSwitch = screen.getByTestId("web-notif-switch-all");
     const umpireSwitch = screen.getByTestId("web-notif-switch-umpire");
-    const tennisAllSwitch = screen.getByTestId("web-notif-switch-tennis-all");
-    const tennisSetsSwitch = screen.getByTestId("web-notif-switch-tennis-sets");
-    const tennisGamesSwitch = screen.getByTestId("web-notif-switch-tennis-games");
-    const volleyAllSwitch = screen.getByTestId("web-notif-switch-volley-all");
-    const footballAllSwitch = screen.getByTestId("web-notif-switch-football-all");
-    const footballGoalsSwitch = screen.getByTestId("web-notif-switch-football-goals");
-    const footballCardsSwitch = screen.getByTestId("web-notif-switch-football-cards");
-    const basketballAllSwitch = screen.getByTestId("web-notif-switch-basketball-all");
-    const basketballPointsSwitch = screen.getByTestId("web-notif-switch-basketball-points");
-    const basketballQuartersSwitch = screen.getByTestId("web-notif-switch-basketball-quarters");
 
     expect(allNotifSwitch).toHaveAttribute("aria-checked", "true");
     expect(umpireSwitch).toHaveAttribute("role", "switch");
     expect(umpireSwitch).toHaveAttribute("aria-checked", "true");
-    expect(tennisAllSwitch).toHaveAttribute("aria-checked", "true");
+
+    // All 10 sport accordions render collapsed and disabled by default
+    expect(screen.getByTestId("web-notif-accordion-badminton")).toBeInTheDocument();
+    expect(screen.getByTestId("web-notif-accordion-futsal")).toBeInTheDocument();
+    expect(screen.getByTestId("web-notif-accordion-tennis")).toBeInTheDocument();
+
+    // Expand Tennis accordion and disable it independently
+    fireEvent.click(screen.getByTestId("web-notif-accordion-tennis"));
+    const tennisEnabledSwitch = await screen.findByTestId("web-notif-switch-tennis-enabled");
+    const tennisSetsSwitch = screen.getByTestId("web-notif-switch-tennis-sets");
+    const tennisGamesSwitch = screen.getByTestId("web-notif-switch-tennis-games");
+
+    expect(tennisEnabledSwitch).toHaveAttribute("aria-checked", "true");
     expect(tennisSetsSwitch).toHaveAttribute("aria-checked", "true");
     expect(tennisGamesSwitch).toHaveAttribute("aria-checked", "false");
-    expect(volleyAllSwitch).toHaveAttribute("aria-checked", "true");
-    expect(footballAllSwitch).toHaveAttribute("aria-checked", "true");
-    expect(footballGoalsSwitch).toHaveAttribute("aria-checked", "true");
-    expect(footballCardsSwitch).toHaveAttribute("aria-checked", "true");
-    expect(basketballAllSwitch).toHaveAttribute("aria-checked", "true");
-    expect(basketballPointsSwitch).toHaveAttribute("aria-checked", "true");
-    expect(basketballQuartersSwitch).toHaveAttribute("aria-checked", "true");
+
+    fireEvent.click(tennisEnabledSwitch);
+    expect(tennisEnabledSwitch).toHaveAttribute("aria-checked", "false");
+
+    // Expand Badminton and verify it remains independently enabled
+    fireEvent.click(screen.getByTestId("web-notif-accordion-badminton"));
+    const badmintonEnabledSwitch = await screen.findByTestId("web-notif-switch-badminton-enabled");
+    expect(badmintonEnabledSwitch).toHaveAttribute("aria-checked", "true");
 
     fireEvent.click(umpireSwitch);
     expect(umpireSwitch).toHaveAttribute("aria-checked", "false");
-    fireEvent.click(footballCardsSwitch);
-    expect(footballCardsSwitch).toHaveAttribute("aria-checked", "false");
-    fireEvent.click(basketballQuartersSwitch);
-    expect(basketballQuartersSwitch).toHaveAttribute("aria-checked", "false");
-    fireEvent.click(tennisAllSwitch);
-    expect(tennisAllSwitch).toHaveAttribute("aria-checked", "false");
-    fireEvent.click(basketballAllSwitch);
-    expect(basketballAllSwitch).toHaveAttribute("aria-checked", "false");
     fireEvent.click(allNotifSwitch);
     expect(allNotifSwitch).toHaveAttribute("aria-checked", "false");
   });
@@ -241,5 +236,57 @@ describe("SettingsPage Component", () => {
       expect(mockSignOut).toHaveBeenCalled();
       expect(mockPush).toHaveBeenCalledWith("/");
     });
+  });
+
+  it("keeps the Settings tab bar sticky at the top on scroll", async () => {
+    render(<SettingsPage />);
+
+    const tabsBar = await screen.findByTestId("settings-tabs-bar");
+    expect(tabsBar.className).toContain("sticky");
+  });
+
+  it("shows Manage billing and Cancels on date for canceling Stripe PRO subscriptions", async () => {
+    mockSupabase.rpc.mockImplementation((fn: string) => {
+      if (fn === "get_my_subscription") {
+        return Promise.resolve({
+          data: {
+            tier: "pro",
+            provider: "stripe",
+            cancel_at_period_end: true,
+            current_period_end: "2027-01-15T00:00:00Z",
+          },
+          error: null,
+        });
+      }
+      return Promise.resolve({ data: null, error: null });
+    });
+
+    render(<SettingsPage />);
+
+    expect(await screen.findByText("Pro Plan")).toBeInTheDocument();
+    expect(screen.getByText(/Cancels on /i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Manage billing/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Redeem voucher/i })).not.toBeInTheDocument();
+  });
+
+  it("shows store hint without Redeem voucher for mobile IAP PRO subscriptions", async () => {
+    mockSupabase.rpc.mockImplementation((fn: string) => {
+      if (fn === "get_my_subscription") {
+        return Promise.resolve({
+          data: {
+            tier: "pro",
+            provider: "apple",
+          },
+          error: null,
+        });
+      }
+      return Promise.resolve({ data: null, error: null });
+    });
+
+    render(<SettingsPage />);
+
+    expect(await screen.findByText("Subscribed via App Store / Google Play")).toBeInTheDocument();
+    expect(screen.getByText("Manage in store")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Redeem voucher/i })).not.toBeInTheDocument();
   });
 });

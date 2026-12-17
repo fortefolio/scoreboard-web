@@ -29,6 +29,19 @@ describe("formatSinglePlayerName", () => {
   it("preserves already abbreviated names", () => {
     expect(formatSinglePlayerName("A. Coello")).toBe("A. Coello");
   });
+
+  it("abbreviates leading words on very long multi-word club names", () => {
+    expect(
+      formatTeamOrPlayerName(
+        "Clube Pêl Droed Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch Football Club"
+      )
+    ).toBe("C. P. D. L. Football Club");
+    expect(
+      formatTeamOrPlayerName(
+        "Nooit opgeven altijd doorgaan, Aangenaam door vermaak en nuttig door ontspanning, Combinatie Breda"
+      )
+    ).toBe("N. o. a. d. A. d. v. e. n. d. o. Combinatie Breda");
+  });
 });
 
 describe("formatTeamOrPlayerName", () => {

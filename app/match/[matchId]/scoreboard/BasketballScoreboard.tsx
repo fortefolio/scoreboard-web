@@ -152,14 +152,25 @@ export default function BasketballScoreboard({
     while (updatedQuarters.length <= qIdx) {
       updatedQuarters.push({ home: 0, away: 0 });
     }
-    updatedQuarters[qIdx] = {
-      home: side === "home" ? Math.max(0, updatedQuarters[qIdx].home + points) : updatedQuarters[qIdx].home,
-      away: side === "away" ? Math.max(0, updatedQuarters[qIdx].away + points) : updatedQuarters[qIdx].away,
-    };
+    if (points < 0) {
+      let targetIdx = qIdx;
+      while (targetIdx > 0 && updatedQuarters[targetIdx][side] <= 0) {
+        targetIdx--;
+      }
+      updatedQuarters[targetIdx] = {
+        ...updatedQuarters[targetIdx],
+        [side]: Math.max(0, updatedQuarters[targetIdx][side] + points),
+      };
+    } else {
+      updatedQuarters[qIdx] = {
+        ...updatedQuarters[qIdx],
+        [side]: Math.max(0, updatedQuarters[qIdx][side] + points),
+      };
+    }
     setQuarters(updatedQuarters);
 
     // Reset shot clock on made basket
-    setShotClock(24);
+    setShotClock(defaultShotClock);
 
     const updatedScores = {
       ...matchData.scores,
@@ -224,7 +235,7 @@ export default function BasketballScoreboard({
   const changePeriod = async (period: string) => {
     if (!canEdit) return;
     setCurrentPeriod(period);
-    setQuarterSeconds(defaultQuarterMinutes * 60);
+    setQuarterSeconds(period === "OT" ? 5 * 60 : defaultQuarterMinutes * 60);
     setShotClock(defaultShotClock);
     setIsClockRunning(false);
     setIsShotClockRunning(false);
@@ -616,12 +627,12 @@ export default function BasketballScoreboard({
       )}
 
       {/* Quarter by Quarter Breakdown Table */}
-      <ScoreboardSummaryCard title="Resumo por Período">
+      <ScoreboardSummaryCard title={locale === "pt" ? "Resumo por Período" : "Quarter Breakdown"}>
         <div className="overflow-x-auto">
           <table className="w-full text-center text-sm">
             <thead>
               <tr className="border-b border-outline-variant text-text-muted text-xs font-medium">
-                <th className="py-2.5 px-4 text-left">Equipa</th>
+                <th className="py-2.5 px-4 text-left">{locale === "pt" ? "Equipa" : "Team"}</th>
                 <th className="py-2.5 px-3">Q1</th>
                 <th className="py-2.5 px-3">Q2</th>
                 <th className="py-2.5 px-3">Q3</th>

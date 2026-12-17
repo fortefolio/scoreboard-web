@@ -44,6 +44,35 @@ test.describe("Live Scoreboard 6-Sport Parity Capture (Landscape Mobile)", () =>
       );
       expect(overflow, `Horizontal overflow on ${m.name}`).toBe(false);
       await page.screenshot({ path: path.join(OUT_DIR, `${m.name}.png`), fullPage: false });
+
+      // Interactive scoring + Undo parity check per core sport engine
+      if (m.name === "01-scoreboard-tennis") {
+        await page.locator('button[title="POINT"]').first().click();
+        await expect(page.locator("body")).toContainText("40", { timeout: 5_000 });
+        await page.locator('button[title="-1"]').first().click();
+        await expect(page.locator("body")).toContainText("30", { timeout: 5_000 });
+
+        // End Match modal parity check (open + screenshot + cancel)
+        await page.getByRole("button", { name: /End Match/i }).first().click();
+        await expect(page.getByRole("button", { name: /^Cancel$/i })).toBeVisible({ timeout: 5_000 });
+        await page.screenshot({ path: path.join(OUT_DIR, "01b-end-match-modal.png"), fullPage: false });
+        await page.getByRole("button", { name: /^Cancel$/i }).click();
+      } else if (m.name === "02-scoreboard-basketball") {
+        await page.locator('button[title="+1"]').first().click();
+        await expect(page.locator("body")).toContainText("73", { timeout: 5_000 });
+        await page.locator('button[title="-1"]').first().click();
+        await expect(page.locator("body")).toContainText("72", { timeout: 5_000 });
+      } else if (m.name === "03-scoreboard-football") {
+        await page.locator('button[title="+1 GOAL"]').first().click();
+        await expect(page.locator("body")).toContainText("3", { timeout: 5_000 });
+        await page.locator('button[title="-1"]').first().click();
+        await expect(page.locator("body")).toContainText("2", { timeout: 5_000 });
+      } else if (m.name === "04-scoreboard-volleyball") {
+        await page.locator('button[title="POINT"]').first().click();
+        await expect(page.locator("body")).toContainText("3", { timeout: 5_000 });
+        await page.locator('button[title="-1"]').first().click();
+        await expect(page.locator("body")).toContainText("2", { timeout: 5_000 });
+      }
     }
 
     expect(errors, "Uncaught page errors").toEqual([]);

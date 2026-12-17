@@ -7,6 +7,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { useNotifications } from "@/lib/hooks/useNotifications";
 import { formatVersusTitle } from "@/lib/utils/formatName";
 import { useTranslation } from "@/lib/i18n/LanguageContext";
+import { getSportTranslation } from "@/lib/i18n";
 import { NotificationListSkeleton } from "@/components/Skeleton";
 import {
   extractNotificationScorePill,
@@ -156,6 +157,15 @@ export default function NotificationsPage() {
                           ? t("notifications.umpireInvitation")
                           : t("notifications.matchUpdate")}
                       </span>
+
+                      {(data.sport_type || matchDetails.sport || matchDetails.sport_type) && (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-surface-container-high text-text-secondary border border-outline-variant">
+                          {getSportTranslation(
+                            data.sport_type || matchDetails.sport || matchDetails.sport_type,
+                            t
+                          )}
+                        </span>
+                      )}
 
                       <span className="text-[11px] text-text-muted font-mono">
                         {isInvitation && matchDetails.scheduled_at

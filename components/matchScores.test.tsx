@@ -98,4 +98,27 @@ describe("Match score font-digital and vertical layout regressions", () => {
     );
     expect(screen.queryByRole("button", { name: /follow/i })).not.toBeInTheDocument();
   });
+
+  it("renders per-set scores alongside sets won in desktop getMatchColumns for set-based sports", () => {
+    const badmintonMatch = {
+      id: "match-badminton-1",
+      sport_type: "Badminton",
+      status: "ongoing",
+      participants: [{ name: "Badminton #1" }, { name: "Badminton #2" }],
+      scores: {
+        sets: [{ home: 21, away: 14 }],
+        current: { home: 5, away: 3 },
+      },
+    };
+    const cols = getMatchColumns((k) => k);
+    const scoreCol = cols.find((c) => c.key === "score");
+    render(<>{scoreCol!.render(badmintonMatch)}</>);
+
+    expect(screen.getByText("1")).toBeInTheDocument();
+    expect(screen.getByText("0")).toBeInTheDocument();
+    expect(screen.getByText("21")).toBeInTheDocument();
+    expect(screen.getByText("14")).toBeInTheDocument();
+    expect(screen.getByText("5")).toBeInTheDocument();
+    expect(screen.getByText("3")).toBeInTheDocument();
+  });
 });

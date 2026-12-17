@@ -10,7 +10,79 @@ import { formatTeamOrPlayerName } from "@/lib/utils/formatName";
 import { getMatchEventName } from "@/lib/utils/matchEventName";
 import { isGoalBasedSport } from "@/lib/sports";
 
-function formatMatchScore(m: any): { score0: number | string; score1: number | string } {
+export interface MatchSetEntry {
+  s0: number;
+  s1: number;
+  isCurrent?: boolean;
+}
+
+export function extractMatchSetEntries(m: any): MatchSetEntry[] {
+  if (isGoalBasedSport(m.sport_type) || m.sport_type === "Basketball") {
+    return [];
+  }
+  const rawSetData = extractSetsData(m.scores);
+  const entries: MatchSetEntry[] = Array.isArray(rawSetData)
+    ? rawSetData
+        .filter((s: any) => s && typeof s === "object")
+        .map((s: any) => ({
+          s0: Number(s.team1 ?? s.home ?? 0),
+          s1: Number(s.team2 ?? s.away ?? 0),
+        }))
+    : [];
+
+  const isLive = m.status === "ongoing" || m.status === "live";
+  if (isLive) {
+    const cur =
+      m.scores?.tennis?.games ??
+      m.scores?.games ??
+      m.scores?.current;
+    if (cur && typeof cur === "object") {
+      const c0 = Number(Array.isArray(cur) ? cur[0] ?? 0 : cur.home ?? cur.team1 ?? 0);
+      const c1 = Number(Array.isArray(cur) ? cur[1] ?? 0 : cur.away ?? cur.team2 ?? 0);
+      if (c0 > 0 || c1 > 0) {
+        entries.push({ s0: c0, s1: c1, isCurrent: true });
+      }
+    }
+  }
+  return entries;
+}
+
+export function renderMatchScoreCell(m: any) {
+  const { score0, score1 } = formatMatchScore(m);
+  const setEntries = extractMatchSetEntries(m);
+
+  if (setEntries.length === 0) {
+    return (
+      <div className="inline-flex flex-col items-end justify-center gap-1 leading-tight font-digital tabular-nums text-base font-semibold text-text-primary w-full">
+        <span>{score0}</span>
+        <span>{score1}</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="inline-flex items-center justify-end gap-3 font-digital tabular-nums leading-tight w-full">
+      <div className="flex items-center gap-2 text-sm text-text-muted">
+        {setEntries.map((s, idx) => (
+          <div key={idx} className="flex flex-col items-center gap-1 min-w-[20px]">
+            <span className={s.isCurrent ? "text-text-secondary" : s.s0 > s.s1 ? "text-text-primary" : ""}>
+              {s.s0}
+            </span>
+            <span className={s.isCurrent ? "text-text-secondary" : s.s1 > s.s0 ? "text-text-primary" : ""}>
+              {s.s1}
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-col items-end gap-1 border-l border-outline-variant/60 pl-2.5 min-w-[22px] text-base font-semibold text-text-primary">
+        <span>{score0}</span>
+        <span>{score1}</span>
+      </div>
+    </div>
+  );
+}
+
+export function formatMatchScore(m: any): { score0: number | string; score1: number | string } {
   if (m.scores?.walkover) {
     return {
       score0: m.scores.winner_index === 0 ? "W.O." : "–",
@@ -141,22 +213,6 @@ export function getMatchColumns(
         );
       },
     },
-    {
-      key: "score",
-      header: t("common.score"),
-      align: "center",
-      headerClassName: "w-24",
-      cellClassName: "w-24",
-      render: (m) => {
-        const { score0, score1 } = formatMatchScore(m);
-        return (
-          <div className="inline-flex flex-col items-center justify-center gap-1 leading-tight font-digital tabular-nums text-base font-semibold text-text-primary">
-            <span>{score0}</span>
-            <span>{score1}</span>
-          </div>
-        );
-      },
-    },
     ...(showOrganizer
       ? [
           {
@@ -180,9 +236,17 @@ export function getMatchColumns(
       key: "date",
       header: t("common.date"),
       align: "right",
-      headerClassName: "w-36 px-6",
-      cellClassName: "w-36 px-6 font-mono tabular-nums text-xs text-text-muted whitespace-nowrap",
+      headerClassName: "w-36 px-4",
+      cellClassName: "w-36 px-4 font-mono tabular-nums text-xs text-text-muted whitespace-nowrap",
       render: (m) => formatShortDate(m.scheduled_at || m.created_at),
+    },
+    {
+      key: "score",
+      header: t("common.score"),
+      align: "right",
+      headerClassName: "w-40 px-6",
+      cellClassName: "w-40 px-6",
+      render: (m) => renderMatchScoreCell(m),
     },
     ...extraColumns,
   ];

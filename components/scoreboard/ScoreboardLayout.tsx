@@ -157,7 +157,7 @@ export function ScoreboardMainCard({
     ) : null);
 
   return (
-    <div className="w-full flex-1 flex flex-col justify-between bg-surface-container rounded-2xl border border-outline-variant p-6 md:p-8 compact:p-3.5 mb-6 compact:mb-0 relative overflow-hidden">
+    <div className="w-full flex-1 flex flex-col justify-between bg-surface-container/70 rounded-2xl border border-outline-variant p-6 md:p-8 compact:p-3.5 mb-6 compact:mb-0 relative overflow-hidden">
       {renderedMobileHeader && (
         <div className="hidden compact:flex items-center justify-between gap-2 pb-2 mb-2 border-b border-outline-variant/60 shrink-0">
           {renderedMobileHeader}
@@ -201,7 +201,7 @@ export function ScoreboardSummaryCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="block compact:hidden w-full bg-surface-container rounded-xl border border-outline-variant overflow-hidden p-5 mb-6">
+    <div className="block compact:hidden [@media(max-height:850px)]:hidden w-full shrink-0 bg-surface-container/75 rounded-xl border border-outline-variant overflow-hidden p-5 mb-6">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3 border-b border-outline-variant pb-2.5">
         <span className="text-xs font-semibold text-text-primary">{title}</span>
         {subtitle && <span className="text-xs text-text-muted">{subtitle}</span>}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import SportIcon from "@/components/SportIcon";
 import { countSetsWon, extractSetsData } from "@/lib/scoring/sets";
+import { extractMatchSetEntries } from "@/components/entityTableColumns";
 import { formatTeamOrPlayerName } from "@/lib/utils/formatName";
 import { useTranslation, getSportTranslation } from "@/lib/i18n";
 import { FollowButton, SportFavoriteButton } from "@/components/FollowButton";
@@ -11,9 +12,11 @@ import { isGoalBasedSport } from "@/lib/sports";
 export default function MatchListItem({
   match,
   showFavorite = true,
+  showMeta = true,
 }: {
   match: any;
   showFavorite?: boolean;
+  showMeta?: boolean;
 }) {
   const { t } = useTranslation();
 
@@ -57,49 +60,31 @@ export default function MatchListItem({
   const score1 = isScheduled ? "–" : getMainScore(1);
   const isOngoing = match.status === "ongoing";
   const isCompleted = match.status === "completed";
+  const setEntries = !isScheduled ? extractMatchSetEntries(match) : [];
+  const city = match.location_city || match.tournaments?.location_city || "";
+  const country = match.location_country || match.tournaments?.location_country || "";
+  const locationText = [city, country].filter(Boolean).join(", ");
+  const organizerUsername = match.organizer?.username || null;
+  const metaParts = [
+    organizerUsername ? `@${organizerUsername}` : null,
+    locationText || null,
+  ].filter(Boolean);
 
   return (
-    <div className="w-full bg-surface-container rounded-xl border border-outline-variant p-3 flex items-center justify-between gap-2.5 hover:bg-surface-container-high/40 transition-colors">
-      {showFavorite ? (
-        <SportFavoriteButton
-          entityId={match.id}
-          entityType="match"
-          organizerId={match.organizer_id}
-          sport={match.sport_type}
-          size="md"
-        />
-      ) : (
-        <div className="w-10 h-10 rounded-xl bg-surface-container-high border border-outline-variant flex items-center justify-center shrink-0">
-          <SportIcon sport={match.sport_type} className="text-[22px] text-text-secondary" />
+    <div className="w-full bg-surface-container rounded-xl border border-outline-variant overflow-hidden flex flex-col hover:bg-surface-container-high/40 transition-colors">
+      {/* Small Header: @organizer · City, Country (left) + Live/Status (right) */}
+      <div className="px-3 py-1.5 bg-surface-container-high/30 border-b border-outline-variant/50 flex items-center justify-between gap-2 min-w-0">
+        <div className="text-[11px] text-text-muted truncate min-w-0">
+          {showMeta && metaParts.length > 0 ? metaParts.join(" · ") : ""}
         </div>
-      )}
-
-      <Link href={`/match/${match.id}`} className="flex items-center gap-2.5 min-w-0 flex-1">
-        {/* Teams Column (40px total height to align 1:1 with the sport icon box) */}
-        <div className="flex flex-col justify-center gap-1 min-w-0 flex-1">
-          <div className="h-[18px] flex items-center min-w-0">
-            <span className="text-xs sm:text-sm font-medium text-text-primary truncate leading-none block">
-              {name0}
-            </span>
-          </div>
-          <div className="h-[18px] flex items-center min-w-0">
-            <span className="text-xs sm:text-sm font-medium text-text-primary truncate leading-none block">
-              {name1}
-            </span>
-          </div>
-        </div>
-      </Link>
-
-      {/* Right: Fixed-width Status and Far-Right Scores */}
-      <div className="flex items-center gap-2 shrink-0">
-        <div className="w-[68px] flex justify-end shrink-0">
+        <div className="flex items-center justify-end shrink-0">
           {isOngoing ? (
             <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-text-primary whitespace-nowrap">
               <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
               {t("status.live")}
             </span>
           ) : (
-            <span className="text-[11px] text-text-muted whitespace-nowrap truncate">
+            <span className="text-[11px] text-text-muted whitespace-nowrap">
               {isCompleted
                 ? t("status.completed")
                 : match.status === "cancelled"
@@ -110,25 +95,74 @@ export default function MatchListItem({
             </span>
           )}
         </div>
+      </div>
 
-        <div className="flex flex-col items-end justify-center gap-1 w-8 shrink-0 pl-2 border-l border-outline-variant">
-          <div className="leading-tight">
-            <span
-              className={`font-digital tabular-nums text-base font-semibold ${
-                isScheduled ? "text-text-muted font-normal" : "text-text-primary"
-              }`}
-            >
-              {score0}
-            </span>
+      {/* Main Row: 40px Sport Icon + Teams + Scores */}
+      <div className="p-3 flex items-center justify-between gap-2.5">
+        {showFavorite ? (
+          <SportFavoriteButton
+            entityId={match.id}
+            entityType="match"
+            organizerId={match.organizer_id}
+            sport={match.sport_type}
+            size="md"
+          />
+        ) : (
+          <div className="w-10 h-10 rounded-xl bg-surface-container-high border border-outline-variant flex items-center justify-center shrink-0">
+            <SportIcon sport={match.sport_type} className="text-[22px] text-text-secondary" />
           </div>
-          <div className="leading-tight">
-            <span
-              className={`font-digital tabular-nums text-base font-semibold ${
-                isScheduled ? "text-text-muted font-normal" : "text-text-primary"
-              }`}
-            >
-              {score1}
-            </span>
+        )}
+
+        <Link href={`/match/${match.id}`} className="flex items-center gap-2.5 min-w-0 flex-1">
+          {/* Teams Column (40px total height to align 1:1 with the sport icon box) */}
+          <div className="flex flex-col justify-center gap-1 min-w-0 flex-1">
+            <div className="h-[18px] flex items-center min-w-0">
+              <span className="text-xs sm:text-sm font-medium text-text-primary truncate leading-none block">
+                {name0}
+              </span>
+            </div>
+            <div className="h-[18px] flex items-center min-w-0">
+              <span className="text-xs sm:text-sm font-medium text-text-primary truncate leading-none block">
+                {name1}
+              </span>
+            </div>
+          </div>
+        </Link>
+
+        <div className="flex items-center justify-end gap-2.5 shrink-0">
+          {setEntries.length > 0 && (
+            <div className="flex items-center gap-1.5 font-digital tabular-nums text-xs text-text-muted leading-tight">
+              {setEntries.map((s, idx) => (
+                <div key={idx} className="flex flex-col items-center gap-1 min-w-[14px]">
+                  <span className={s.isCurrent ? "text-text-secondary" : s.s0 > s.s1 ? "text-text-primary" : ""}>
+                    {s.s0}
+                  </span>
+                  <span className={s.isCurrent ? "text-text-secondary" : s.s1 > s.s0 ? "text-text-primary" : ""}>
+                    {s.s1}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="flex flex-col items-end justify-center gap-1 pl-2.5 border-l border-outline-variant min-w-6">
+            <div className="leading-tight">
+              <span
+                className={`font-digital tabular-nums text-base font-semibold ${
+                  isScheduled ? "text-text-muted font-normal" : "text-text-primary"
+                }`}
+              >
+                {score0}
+              </span>
+            </div>
+            <div className="leading-tight">
+              <span
+                className={`font-digital tabular-nums text-base font-semibold ${
+                  isScheduled ? "text-text-muted font-normal" : "text-text-primary"
+                }`}
+              >
+                {score1}
+              </span>
+            </div>
           </div>
         </div>
       </div>

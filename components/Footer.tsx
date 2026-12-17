@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslation } from "@/lib/i18n/LanguageContext";
+import pkg from "../package.json";
 
 export default function Footer() {
   const pathname = usePathname();
@@ -73,7 +74,7 @@ export default function Footer() {
               {t("footer.tagline")}
             </p>
             <p className="font-mono text-[11px] text-text-tertiary">
-              © {currentYear} ScoreBoard · {t("footer.allRightsReserved")}
+              © {currentYear} ScoreBoard · {t("footer.allRightsReserved")} · v{pkg.version}
             </p>
           </div>
         </div>

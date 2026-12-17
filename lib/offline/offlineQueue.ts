@@ -168,13 +168,11 @@ export async function flushOfflineQueue(
         }
 
         if (res?.error) {
-          const isNetworkError =
-            res.error?.message?.includes("network") ||
-            res.error?.message?.includes("fetch") ||
-            res.error?.message?.includes("offline") ||
-            res.error?.code === "ECONNREFUSED";
-
-          if (isNetworkError) {
+          const msg = String(res.error?.message || "").toLowerCase();
+          const isDuplicate =
+            res.error?.code === "23505" || msg.includes("duplicate");
+          if (!isDuplicate) {
+            // Preserve event in queue for retry on network, auth (401), or transient server errors
             break;
           }
         }

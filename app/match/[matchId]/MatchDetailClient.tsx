@@ -366,55 +366,67 @@ export default function MatchDetailClient({
   }, [currentUser?.id]);
 
   useEffect(() => {
+    let cancelled = false;
+
     const fetchAll = async () => {
-      const [matchRes, eventsRes] = await Promise.all([
-        supabase
-          .from("matches")
-          .select("*, tournaments(*)")
-          .eq("id", matchIdStr)
-          .single(),
-        supabase
-          .from("match_events")
-          .select("*")
-          .eq("match_id", matchIdStr)
-          .order("created_at", { ascending: true }),
-      ]);
-
-      const { data: mData, error: mError } = matchRes;
-
-      if (mError) {
-        console.error("Supabase Error fetching match:", mError);
-        toast.error(`Error fetching match: ${mError.message}`);
-        setLoading(false);
-        return;
-      }
-
-      if (eventsRes.data) {
-        setMatchEvents(eventsRes.data);
-      }
-
-      if (mData) {
-        const ownerId = mData.organizer_id || mData.tournaments?.organizer_id;
-        const needOrganizerFetch = Boolean(ownerId && ownerId !== mData.umpire_id);
-
-        const [umpireRes, organizerRes] = await Promise.all([
-          mData.umpire_id
-            ? supabase.from("users").select("id, username").eq("id", mData.umpire_id).single()
-            : Promise.resolve({ data: null }),
-          needOrganizerFetch
-            ? supabase.from("users").select("id, username").eq("id", ownerId).single()
-            : Promise.resolve({ data: null }),
+      try {
+        const [matchRes, eventsRes] = await Promise.all([
+          supabase
+            .from("matches")
+            .select("*, tournaments(*)")
+            .eq("id", matchIdStr)
+            .single(),
+          supabase
+            .from("match_events")
+            .select("*")
+            .eq("match_id", matchIdStr)
+            .order("created_at", { ascending: true }),
         ]);
 
-        const umpireData = umpireRes.data ?? null;
-        const organizerData =
-          ownerId && ownerId === mData.umpire_id ? umpireData : (organizerRes.data ?? null);
+        if (cancelled) return;
 
-        const matchWithUmpire = { ...mData, umpire: umpireData, organizer: organizerData };
-        setMatch(matchWithUmpire);
-        setRules(resolveMatchRules(mData));
+        const { data: mData, error: mError } = matchRes;
+
+        if (mError) {
+          console.error("Supabase Error fetching match:", mError);
+          toast.error(`Error fetching match: ${mError.message}`);
+          setLoading(false);
+          return;
+        }
+
+        if (eventsRes.data) {
+          setMatchEvents(eventsRes.data);
+        }
+
+        if (mData) {
+          const ownerId = mData.organizer_id || mData.tournaments?.organizer_id;
+          const needOrganizerFetch = Boolean(ownerId && ownerId !== mData.umpire_id);
+
+          const [umpireRes, organizerRes] = await Promise.all([
+            mData.umpire_id
+              ? supabase.from("users").select("id, username, display_name").eq("id", mData.umpire_id).single()
+              : Promise.resolve({ data: null }),
+            needOrganizerFetch
+              ? supabase.from("users").select("id, username").eq("id", ownerId).single()
+              : Promise.resolve({ data: null }),
+          ]);
+
+          if (cancelled) return;
+
+          const umpireData = umpireRes.data ?? null;
+          const organizerData =
+            ownerId && ownerId === mData.umpire_id ? umpireData : (organizerRes.data ?? null);
+
+          const matchWithUmpire = { ...mData, umpire: umpireData, organizer: organizerData };
+          setMatch(matchWithUmpire);
+          setRules(resolveMatchRules(mData));
+        }
+        setLoading(false);
+      } catch (err: any) {
+        if (cancelled) return;
+        console.error("Supabase Error fetching match:", err);
+        setLoading(false);
       }
-      setLoading(false);
     };
 
     fetchAll();
@@ -503,6 +515,7 @@ export default function MatchDetailClient({
     }
 
     return () => {
+      cancelled = true;
       window.removeEventListener("pageshow", handlePageShow);
       window.removeEventListener("focus", handlePageShow);
       document.removeEventListener("visibilitychange", handleRefreshOnReturn);
@@ -951,9 +964,9 @@ export default function MatchDetailClient({
           </div>
 
           <div className="relative flex flex-col items-center">
-            <div className="w-full max-w-xl sm:max-w-2xl grid grid-cols-[1fr_auto_1fr] gap-2 sm:gap-6 md:gap-8 items-center mb-4">
+            <div className="w-full max-w-xl sm:max-w-2xl grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 sm:gap-6 md:gap-8 items-start mb-4">
               {/* Left Team Box */}
-              <div className="flex flex-col items-center gap-2.5 sm:gap-4">
+              <div className="flex flex-col items-center gap-2.5 sm:gap-4 min-w-0 w-full">
                 <div className="w-20 h-20 sm:w-28 sm:h-28 md:w-36 md:h-36 rounded-2xl sm:rounded-3xl bg-surface-container border border-outline-variant flex items-center justify-center">
                   {match.status === "scheduled" ? (
                     <span className="font-sans font-medium text-lg sm:text-2xl md:text-3xl text-text-secondary">
@@ -965,13 +978,16 @@ export default function MatchDetailClient({
                     </span>
                   )}
                 </div>
-                <h2 className="font-sans font-medium text-xs sm:text-lg md:text-xl text-center text-text-primary max-w-[120px] sm:max-w-[200px] md:max-w-[280px] leading-tight">
+                <h2
+                  title={match.participants?.[0]?.name || undefined}
+                  className="font-sans font-medium text-xs sm:text-lg md:text-xl text-center text-text-primary w-full max-w-[140px] sm:max-w-[220px] md:max-w-[280px] leading-tight line-clamp-2 [overflow-wrap:anywhere]"
+                >
                   {formatTeamOrPlayerName(match.participants?.[0]?.name) || "TBD"}
                 </h2>
               </div>
 
               {/* Center - Countdown or VS + Status & Date */}
-              <div className="flex flex-col items-center justify-center gap-1.5 min-w-[60px] sm:min-w-[100px] md:min-w-[120px] text-center">
+              <div className="flex flex-col items-center justify-center self-center gap-1.5 min-w-[60px] sm:min-w-[100px] md:min-w-[120px] text-center">
                 {match.status !== "ongoing" && match.status !== "completed" ? (
                   <>
                     <CountdownTimer scheduledAt={match.scheduled_at} />
@@ -1035,7 +1051,7 @@ export default function MatchDetailClient({
               </div>
 
               {/* Right Team Box */}
-              <div className="flex flex-col items-center gap-2.5 sm:gap-4">
+              <div className="flex flex-col items-center gap-2.5 sm:gap-4 min-w-0 w-full">
                 <div className="w-20 h-20 sm:w-28 sm:h-28 md:w-36 md:h-36 rounded-2xl sm:rounded-3xl bg-surface-container border border-outline-variant flex items-center justify-center">
                   {match.status === "scheduled" ? (
                     <span className="font-sans font-medium text-lg sm:text-2xl md:text-3xl text-text-secondary">
@@ -1047,7 +1063,10 @@ export default function MatchDetailClient({
                     </span>
                   )}
                 </div>
-                <h2 className="font-sans font-medium text-xs sm:text-lg md:text-xl text-center text-text-primary max-w-[120px] sm:max-w-[200px] md:max-w-[280px] leading-tight">
+                <h2
+                  title={match.participants?.[1]?.name || undefined}
+                  className="font-sans font-medium text-xs sm:text-lg md:text-xl text-center text-text-primary w-full max-w-[140px] sm:max-w-[220px] md:max-w-[280px] leading-tight line-clamp-2 [overflow-wrap:anywhere]"
+                >
                   {formatTeamOrPlayerName(match.participants?.[1]?.name) || "TBD"}
                 </h2>
               </div>
@@ -2496,9 +2515,10 @@ export default function MatchDetailClient({
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm text-text-primary truncate">
-                    {match.umpire.username || match.umpire.display_name || "Official"}
+                    {match.umpire.display_name || match.umpire.username || "Official"}
                   </p>
                   <p className="text-[11px] font-medium text-text-muted">
+                    {match.umpire.username ? `@${match.umpire.username} · ` : ""}
                     {t("match.officialUmpire")}
                     {currentUser?.id === match.umpire.id && ` (${locale === "pt" ? "Você" : "You"})`}
                   </p>
@@ -2587,11 +2607,15 @@ export default function MatchDetailClient({
                         >
                           <div className="flex flex-col">
                             <span className="font-medium text-xs text-text-primary">
-                              {u.username || "No Name"}
+                              {u.display_name || (u.username ? `@${u.username}` : "No Name")}
                             </span>
-                            <span className="text-[11px] text-text-muted truncate">
-                              {u.email}
-                            </span>
+                            {u.display_name &&
+                              u.username &&
+                              u.display_name.toLowerCase() !== u.username.toLowerCase() && (
+                                <span className="text-[11px] text-text-muted truncate">
+                                  @{u.username}
+                                </span>
+                              )}
                           </div>
                           <span className="text-xs font-medium text-text-primary">
                             Select

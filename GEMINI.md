@@ -1,3 +1,9 @@
+# Cross-Platform Parity Verification (Web ↔ Mobile)
+- **Every feature, bug fix, or UI/behavior change in `scoreboard-web` MUST be checked against `../scoreboard-mobile`** (and vice versa), even when the request only mentions one platform.
+- Before finishing any task:
+  1. Inspect the corresponding screen/component/helper in `../scoreboard-mobile/src/` and apply the matching fix (or document intentional platform differences in `../docs/WEB_MOBILE_DEVIANCE_MAP.md`).
+  2. Run relevant tests in **both** `scoreboard-web` and `scoreboard-mobile`.
+
 # Auth & session management
 
 This project uses `@supabase/ssr`. Do not regress to the patterns below.

@@ -25,7 +25,7 @@ export function NotificationIcon({
 
   const type = data?.type || "";
   const eventKind = data?.event_kind || "";
-  const sportType = data?.sport_type;
+  const sportType = data?.sport_type || data?.match_details?.sport || data?.match_details?.sport_type;
 
   if (
     eventKind === "red_card" ||
@@ -41,6 +41,10 @@ export function NotificationIcon({
     title.startsWith("Cartão Amarelo")
   ) {
     return <span className="w-2.5 h-3.5 rounded-xs bg-amber-400 inline-block shrink-0" />;
+  }
+
+  if (sportType) {
+    return <SportIcon sport={sportType} className={`${sizeClass} text-text-secondary`} />;
   }
 
   if (
@@ -65,10 +69,6 @@ export function NotificationIcon({
         timer_off
       </span>
     );
-  }
-
-  if (sportType) {
-    return <SportIcon sport={sportType} className={`${sizeClass} text-text-secondary`} />;
   }
 
   return (

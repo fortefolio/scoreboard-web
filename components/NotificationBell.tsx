@@ -8,6 +8,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { useNotifications } from "@/lib/hooks/useNotifications";
 import { formatVersusTitle } from "@/lib/utils/formatName";
 import { useTranslation } from "@/lib/i18n/LanguageContext";
+import { getSportTranslation } from "@/lib/i18n";
 import {
   extractNotificationScorePill,
   formatNotificationRelativeTime,
@@ -130,6 +131,15 @@ export default function NotificationBell() {
                           isInvitation={isInvitation}
                           sizeClass="text-[15px]"
                         />
+                        {(data.sport_type || matchDetails.sport || matchDetails.sport_type) && (
+                          <span>
+                            {getSportTranslation(
+                              data.sport_type || matchDetails.sport || matchDetails.sport_type,
+                              t
+                            )}
+                            {" · "}
+                          </span>
+                        )}
                         <span>{dateText}</span>
                       </div>
                       
