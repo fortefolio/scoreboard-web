@@ -123,6 +123,12 @@ export default function TennisScoreboard({
       setSetHistory(getInitialSets(matchData));
       setServerIdx(matchData.scores.serving_index ?? null);
       setIsTiebreakState(normalized.tennis.is_tiebreak);
+      if (isAmericano && matchData.scores.current) {
+        setAmericanoPoints([
+          matchData.scores.current.home ?? 0,
+          matchData.scores.current.away ?? 0,
+        ]);
+      }
 
       if (matchData.scores.tennis?.stats) {
         setAces(matchData.scores.tennis.stats.aces || { home: 0, away: 0 });
@@ -172,19 +178,18 @@ export default function TennisScoreboard({
     setServerIdx(selectedIdx);
     setIsTossing(true);
 
-    const { error } = await supabase.from("match_events").insert([
-      {
-        match_id: matchData.id,
-        event_data: { type: "start_scoreboard" },
+    const { error } = await recordMatchEventAtomic(supabase, {
+      matchId: matchData.id,
+      newScores: {
+        ...(matchData?.scores || {}),
+        serving_index: selectedIdx,
       },
-      {
-        match_id: matchData.id,
-        event_data: {
-          type: "toss_coin",
-          winner_index: selectedIdx,
-        },
+      newStatus: "ongoing",
+      eventData: {
+        type: "toss_coin",
+        winner_index: selectedIdx,
       },
-    ]);
+    });
 
     if (error) {
       console.error("Error starting scoreboard:", error);
@@ -192,7 +197,10 @@ export default function TennisScoreboard({
     setIsTossing(false);
   };
 
-  const handlePoint = async (winnerIdx: number) => {
+  const handlePoint = async (
+    winnerIdx: number,
+    extraEventData?: Record<string, any>
+  ) => {
     if (!canEdit) return;
     const side = winnerIdx === 0 ? "home" : "away";
 
@@ -258,6 +266,7 @@ export default function TennisScoreboard({
       eventData: {
         type: "point_won",
         side,
+        ...(extraEventData || {}),
       },
     });
 
@@ -272,18 +281,15 @@ export default function TennisScoreboard({
     const side = idx === 0 ? "home" : "away";
     const updated = { ...aces, [side]: aces[side] + 1 };
     setAces(updated);
+    scoresRef.current = {
+      ...scoresRef.current,
+      tennis: {
+        ...scoresRef.current.tennis,
+        stats: { aces: updated, double_faults: doubleFaults },
+      } as any,
+    };
 
-    // Save ace stat & trigger point
-    await handlePoint(idx);
-
-    await recordMatchEventAtomic(supabase, {
-      matchId: matchData.id,
-      eventData: {
-        type: "tennis_stat",
-        stat: "ace",
-        side,
-      },
-    });
+    await handlePoint(idx, { stat: "ace", stat_side: side });
     toast.success(`Ás de ${formatTeamOrPlayerName(idx === 0 ? teamHome : teamAway)}!`);
   };
 
@@ -293,18 +299,15 @@ export default function TennisScoreboard({
     const oppIdx = serverPlayerIdx === 0 ? 1 : 0;
     const updated = { ...doubleFaults, [side]: doubleFaults[side] + 1 };
     setDoubleFaults(updated);
+    scoresRef.current = {
+      ...scoresRef.current,
+      tennis: {
+        ...scoresRef.current.tennis,
+        stats: { aces, double_faults: updated },
+      } as any,
+    };
 
-    // Double fault gives point to opponent
-    await handlePoint(oppIdx);
-
-    await recordMatchEventAtomic(supabase, {
-      matchId: matchData.id,
-      eventData: {
-        type: "tennis_stat",
-        stat: "double_fault",
-        side,
-      },
-    });
+    await handlePoint(oppIdx, { stat: "double_fault", stat_side: side });
     toast.error(`Dupla Falta de ${formatTeamOrPlayerName(serverPlayerIdx === 0 ? teamHome : teamAway)}.`);
   };
 

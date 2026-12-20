@@ -143,6 +143,7 @@ export default function FootballScoreboard({
       current: { home: newGoals.home, away: newGoals.away },
       goals: [newGoals.home, newGoals.away],
       football: {
+        ...(matchData.scores?.football || {}),
         goals: [newGoals.home, newGoals.away],
         period: newPeriod,
         elapsed_seconds: newElapsed,

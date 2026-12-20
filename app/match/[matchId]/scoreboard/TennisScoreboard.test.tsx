@@ -48,7 +48,7 @@ describe("TennisScoreboard UI Interaction & Real Stats Tests", () => {
     vi.clearAllMocks();
   });
 
-  it("sends both start_scoreboard and toss_coin events when a server is selected", async () => {
+  it("sends toss_coin event when a server is selected", async () => {
     const user = userEvent.setup();
     render(<TennisScoreboard matchData={mockMatchData} canEdit={true} />);
 
@@ -62,24 +62,20 @@ describe("TennisScoreboard UI Interaction & Real Stats Tests", () => {
     // Verify Supabase calls
     await waitFor(() => {
       expect(insertMock).toHaveBeenCalled();
-      
+
       const call = insertMock.mock.calls[0];
       const table = call[0];
       const payload = call[1];
-      
+
       expect(table).toBe("match_events");
       expect(payload).toEqual([
-        {
+        expect.objectContaining({
           match_id: "match-123",
-          event_data: { type: "start_scoreboard" }
-        },
-        {
-          match_id: "match-123",
-          event_data: { 
-            type: "toss_coin", 
-            winner_index: 0 
-          }
-        }
+          event_data: {
+            type: "toss_coin",
+            winner_index: 0,
+          },
+        }),
       ]);
     });
   });
@@ -172,9 +168,9 @@ describe("TennisScoreboard UI Interaction & Real Stats Tests", () => {
           expect.objectContaining({
             match_id: "match-123",
             event_data: expect.objectContaining({
-              type: "tennis_stat",
+              type: "point_won",
               stat: "ace",
-              side: "home",
+              stat_side: "home",
             }),
           }),
         ])
@@ -192,9 +188,9 @@ describe("TennisScoreboard UI Interaction & Real Stats Tests", () => {
           expect.objectContaining({
             match_id: "match-123",
             event_data: expect.objectContaining({
-              type: "tennis_stat",
+              type: "point_won",
               stat: "double_fault",
-              side: "home",
+              stat_side: "home",
             }),
           }),
         ])

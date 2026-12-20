@@ -221,8 +221,32 @@ export default function BasketballScoreboard({
   // Toggle clock
   const toggleClock = () => {
     if (!canEdit) return;
-    setIsClockRunning((prev) => !prev);
-    setIsShotClockRunning((prev) => !prev);
+    const nextRunning = !isClockRunning;
+    setIsClockRunning(nextRunning);
+    setIsShotClockRunning(nextRunning);
+
+    const updatedScores = {
+      ...matchData.scores,
+      current: { home: scores.home, away: scores.away },
+      basketball: {
+        ...(matchData.scores?.basketball || {}),
+        period: currentPeriod,
+        quarters,
+        fouls: teamFouls,
+        timeouts,
+        quarter_seconds: quarterSeconds,
+        is_clock_running: nextRunning,
+      },
+    };
+    void recordMatchEventAtomic(supabase, {
+      matchId: matchData.id,
+      newScores: updatedScores,
+      eventData: {
+        type: nextRunning ? "clock_resumed" : "clock_paused",
+        period: currentPeriod,
+        quarter_seconds: quarterSeconds,
+      },
+    });
   };
 
   // Reset shot clock

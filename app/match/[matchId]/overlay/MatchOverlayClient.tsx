@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { formatTeamOrPlayerName } from "@/lib/utils/formatName";
 import { extractSetsData } from "@/lib/scoring/sets";
+import { isGoalBasedSport, isRacketGameSport, isRallySetSport } from "@/lib/sports";
 import { parseOverlayBranding } from "@/lib/overlay/branding";
 
 const TENNIS_POINTS = ["0", "15", "30", "40", "AD"];
@@ -113,10 +114,11 @@ export default function MatchOverlayClient() {
   );
 
   const sport = match.sport_type;
-  const isTennisOrPadel = sport === "Tennis" || sport === "Padel";
-  const isVolleyball = sport === "Volleyball" || sport === "Beach Volleyball";
+  const isTennisOrPadel = isRacketGameSport(sport);
+  const isAmericano = isTennisOrPadel && match.settings?.scoring_mode === "americano";
+  const isVolleyball = isRallySetSport(sport);
   const isBasketball = sport === "Basketball";
-  const isFootball = sport === "Football";
+  const isFootball = isGoalBasedSport(sport);
 
   // Score extraction
   const setsData = extractSetsData(match.scores) || [];
@@ -126,37 +128,65 @@ export default function MatchOverlayClient() {
   // Current tennis/padel games & points
   const currentGames = match.scores?.tennis?.games || [0, 0];
   const rawPoints = match.scores?.tennis?.points || [0, 0];
-  const isTiebreak = Boolean(match.scores?.tennis?.in_tiebreak);
+  const isTiebreak = Boolean(match.scores?.is_tiebreak ?? match.scores?.tennis?.in_tiebreak);
   const isGoldenPoint = Boolean(match.scores?.tennis?.is_golden_point);
 
-  const point1 = isTiebreak 
-    ? rawPoints[0] 
+  const point1 = isAmericano
+    ? match.scores?.current?.home ?? 0
+    : isTiebreak
+    ? rawPoints[0]
     : isGoldenPoint && rawPoints[0] === 3 && rawPoints[1] === 3
     ? "GP"
     : TENNIS_POINTS[rawPoints[0]] ?? rawPoints[0];
 
-  const point2 = isTiebreak 
-    ? rawPoints[1] 
+  const point2 = isAmericano
+    ? match.scores?.current?.away ?? 0
+    : isTiebreak
+    ? rawPoints[1]
     : isGoldenPoint && rawPoints[0] === 3 && rawPoints[1] === 3
     ? "GP"
     : TENNIS_POINTS[rawPoints[1]] ?? rawPoints[1];
 
-  const serverIdx = match.scores?.serving_index ?? null;
+  const serverIdx =
+    match.scores?.serving_index ??
+    (match.scores?.volleyball?.serving_team === "team1"
+      ? 0
+      : match.scores?.volleyball?.serving_team === "team2"
+      ? 1
+      : null);
 
-  // Volleyball current set points
-  const volleyPoints = match.scores?.volleyball?.current_set_points || [0, 0];
-  const volleyServer = match.scores?.volleyball?.serving_team ?? null;
+  // Rally-set current points
+  const volleyPoints = [
+    match.scores?.volleyball?.current_points?.[0] ??
+      match.scores?.current?.home ??
+      match.scores?.volleyball?.current_set_points?.[0] ??
+      0,
+    match.scores?.volleyball?.current_points?.[1] ??
+      match.scores?.current?.away ??
+      match.scores?.volleyball?.current_set_points?.[1] ??
+      0,
+  ];
 
   // Basketball / Football total scores
-  const basketballScore = match.scores?.basketball?.total || [
-    match.team1_score ?? match.scores?.home ?? 0,
-    match.team2_score ?? match.scores?.away ?? 0,
-  ];
-  const currentPeriod = match.scores?.basketball?.current_period || "Q1";
+  const basketballScore = match.scores?.basketball?.total_points ||
+    match.scores?.basketball?.total || [
+      match.scores?.current?.home ?? match.team1_score ?? match.scores?.home ?? 0,
+      match.scores?.current?.away ?? match.team2_score ?? match.scores?.away ?? 0,
+    ];
+  const currentPeriod =
+    match.scores?.basketball?.period || match.scores?.basketball?.current_period || "Q1";
 
   const footballScore = [
-    match.team1_score ?? match.scores?.home ?? 0,
-    match.team2_score ?? match.scores?.away ?? 0,
+    match.scores?.current?.home ??
+      match.scores?.football?.goals?.[0] ??
+      match.team1_score ??
+      match.scores?.home ??
+      0,
+    match.scores?.current?.away ??
+      match.scores?.football?.goals?.[1] ??
+      match.team2_score ??
+      match.scores?.away ??
+      0,
   ];
 
   const isLive = match.status === "ongoing";
@@ -174,9 +204,7 @@ export default function MatchOverlayClient() {
     const teamName = idx === 0 ? team1Name : team2Name;
     const setsWon = idx === 0 ? team1SetsWon : team2SetsWon;
     const livePoint = idx === 0 ? point1 : point2;
-    const isServing =
-      serverIdx === idx ||
-      (isVolleyball && volleyServer === (idx === 0 ? "team1" : "team2"));
+    const isServing = serverIdx === idx;
 
     return (
       <div className="flex items-center justify-between px-4 py-2">
@@ -191,13 +219,13 @@ export default function MatchOverlayClient() {
 
         {/* Scores Cluster */}
         <div className="flex items-center gap-1.5 shrink-0 font-mono tabular-nums">
-          {(isTennisOrPadel || isVolleyball) && (
+          {((isTennisOrPadel && !isAmericano) || isVolleyball) && (
             <div className="w-7 h-7 rounded-md bg-surface-container-high flex items-center justify-center font-medium text-xs text-text-secondary border border-outline-variant">
               {setsWon}
             </div>
           )}
 
-          {isTennisOrPadel && (
+          {isTennisOrPadel && !isAmericano && (
             <div className="w-8 h-8 rounded-md bg-surface-container-highest text-text-primary flex items-center justify-center font-semibold text-sm border border-outline-variant">
               {currentGames[idx]}
             </div>

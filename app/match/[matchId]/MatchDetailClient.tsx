@@ -28,7 +28,7 @@ import ReportModal from "@/components/ReportModal";
 import RosterModal from "@/components/RosterModal";
 import { EventAttributionModal, type EditableGoalEvent } from "@/components/scoreboard/ScoreAttributionBar";
 import { isTeamRosterSport, splitRosterByRole, getDefaultMaxSubstitutions, type RosterPlayer } from "@/lib/rosters/roster";
-import { isGoalBasedSport } from "@/lib/sports";
+import { getDefaultTournamentRules, isGoalBasedSport, isRacketGameSport, isRallySetSport } from "@/lib/sports";
 
 const getStatusTranslation = (status: string, t: (key: string, p?: any) => string) => {
   switch (status) {
@@ -123,9 +123,15 @@ const CountdownTimer = ({ scheduledAt }: { scheduledAt?: string }) => {
 };
 
 const renderLivePoint = (match: any, idx: number) => {
-  if ((match.sport_type === "Tennis" || match.sport_type === "Padel") && match.scores?.tennis) {
+  if (isRacketGameSport(match.sport_type) && match.scores?.tennis) {
     const p = match.scores.tennis.points?.[idx] ?? 0;
     const opp = match.scores.tennis.points?.[idx === 0 ? 1 : 0] ?? 0;
+    const isTiebreak = Boolean(
+      match.scores?.is_tiebreak ??
+        match.scores?.tennis?.in_tiebreak ??
+        match.scores?.tennis?.is_tiebreak
+    );
+    if (isTiebreak) return String(p);
     const TENNIS_POINTS = ["0", "15", "30", "40", "AD"];
     if (p >= 3 && opp >= 3) return p > opp ? "AD" : "40";
     return TENNIS_POINTS[p] || "0";
@@ -134,9 +140,8 @@ const renderLivePoint = (match: any, idx: number) => {
 };
 
 function resolveMatchRules(mData: any) {
-  const isVolleyball = mData.sport_type === "Volleyball";
   const isBasketball = mData.sport_type === "Basketball";
-  const isFootball = mData.sport_type === "Football";
+  const isFootball = isGoalBasedSport(mData.sport_type);
   const isTennis = mData.sport_type === "Tennis";
   const isPadel = mData.sport_type === "Padel";
 
@@ -151,7 +156,7 @@ function resolveMatchRules(mData: any) {
     };
   } else if (isFootball) {
     baseDefaults = {
-      half_minutes: 45,
+      half_minutes: mData.sport_type === "Futsal" ? 20 : 45,
       extra_time_minutes: 15,
       tie_breaker: "none",
       max_substitutions: getDefaultMaxSubstitutions(mData.sport_type),
@@ -166,10 +171,9 @@ function resolveMatchRules(mData: any) {
     };
   } else {
     baseDefaults = {
-      max_sets: isVolleyball ? 5 : 3,
-      points_per_set: isVolleyball ? 25 : 21,
       point_cap: null,
-      ...(isVolleyball ? { max_substitutions: 6 } : {}),
+      ...getDefaultTournamentRules(mData.sport_type),
+      ...(mData.sport_type === "Volleyball" ? { max_substitutions: 6 } : {}),
     };
   }
 
@@ -232,7 +236,7 @@ export default function MatchDetailClient({
       : 0;
     const cap = getFootballHalfCapSeconds(
       effectivePeriod,
-      rules?.half_minutes ?? match?.settings?.half_minutes ?? 45,
+      rules?.half_minutes ?? match?.settings?.half_minutes ?? (match?.sport_type === "Futsal" ? 20 : 45),
       fb?.stoppage_minutes ?? 0,
       extraTimeMinutes
     );
@@ -714,7 +718,10 @@ export default function MatchDetailClient({
 
   const isWalkover = Boolean(match.scores?.walkover);
   const walkoverWinner = match.scores?.winner_index;
-  const isPointsBased = isGoalBasedSport(match.sport_type) || match.sport_type === "Basketball";
+  const isPointsBased =
+    isGoalBasedSport(match.sport_type) ||
+    match.sport_type === "Basketball" ||
+    match.settings?.scoring_mode === "americano";
   const setsData = extractSetsData(match.scores);
   const sets = [
     isWalkover
@@ -1006,7 +1013,7 @@ export default function MatchDetailClient({
                         {getStatusTranslation(match.status, t)}
                       </span>
                     </div>
-                    {match.sport_type === "Football" && match.scores?.football && (
+                    {isGoalBasedSport(match.sport_type) && match.scores?.football && (
                       <>
                         <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-surface-container-high border border-outline-variant text-text-primary tabular-nums">
                           {!isCompleted && match.scores.football.period && (
@@ -1132,7 +1139,7 @@ export default function MatchDetailClient({
                   </table>
                 </div>
               </div>
-            ) : match.sport_type === "Football" ? (
+            ) : isGoalBasedSport(match.sport_type) ? (
               <div className="w-full mt-8 pt-6 border-t border-outline-variant">
                 <div className="bg-surface-container-high/30 rounded-xl border border-outline-variant overflow-x-auto">
                   <table className="w-full text-sm">
@@ -1655,7 +1662,7 @@ export default function MatchDetailClient({
         })()}
 
         {/* SET, GAME & POINT-BY-POINT BREAKDOWN (VOLLEYBALL & TENNIS) */}
-        {match.sport_type !== "Basketball" && match.sport_type !== "Football" && (() => {
+        {match.sport_type !== "Basketball" && !isGoalBasedSport(match.sport_type) && (() => {
           const completedSetsWithGames = setsData.map((s: any, idx: number) => ({
             setNumber: idx + 1,
             home: s.home ?? s.team1 ?? 0,
@@ -1724,9 +1731,7 @@ export default function MatchDetailClient({
           if (completedSetsWithGames.length === 0) return null;
 
           const isVolleyballLike =
-            match.sport_type === "Volleyball" ||
-            match.sport_type === "Beach Volleyball" ||
-            match.sport_type === "beach_volleyball";
+            isRallySetSport(match.sport_type) || match.sport_type === "beach_volleyball";
 
           const allExpanded = completedSetsWithGames.every(
             (s) => expandedSets[s.setNumber]

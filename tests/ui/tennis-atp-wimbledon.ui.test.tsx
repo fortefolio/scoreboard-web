@@ -71,10 +71,6 @@ describe("Tennis UI Interaction Tests — 2023 Wimbledon Final (Alcaraz vs Djoko
       expect.arrayContaining([
         expect.objectContaining({
           match_id: "wimbledon-2023-final",
-          event_data: { type: "start_scoreboard" },
-        }),
-        expect.objectContaining({
-          match_id: "wimbledon-2023-final",
           event_data: { type: "toss_coin", winner_index: 1 },
         }),
       ])
@@ -140,7 +136,11 @@ describe("Tennis UI Interaction Tests — 2023 Wimbledon Final (Alcaraz vs Djoko
       "match_events",
       expect.arrayContaining([
         expect.objectContaining({
-          event_data: { type: "tennis_stat", stat: "ace", side: "away" },
+          event_data: expect.objectContaining({
+            type: "point_won",
+            stat: "ace",
+            stat_side: "away",
+          }),
         }),
       ])
     );
@@ -151,7 +151,11 @@ describe("Tennis UI Interaction Tests — 2023 Wimbledon Final (Alcaraz vs Djoko
       "match_events",
       expect.arrayContaining([
         expect.objectContaining({
-          event_data: { type: "tennis_stat", stat: "double_fault", side: "away" },
+          event_data: expect.objectContaining({
+            type: "point_won",
+            stat: "double_fault",
+            stat_side: "away",
+          }),
         }),
       ])
     );
