@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { sanitizeNextPath } from "./route";
+import { sanitizeNextPath } from "./sanitize";
 
 describe("sanitizeNextPath", () => {
   const origin = "https://skorbrd.com";
