@@ -26,6 +26,9 @@ export function buildCspHeader(): string {
     "https://challenges.cloudflare.com",
     "https://cloudflareinsights.com",
     "https://static.cloudflareinsights.com",
+    "https://*.ingest.sentry.io",
+    "https://*.ingest.us.sentry.io",
+    "https://*.ingest.de.sentry.io",
   ];
 
   const connectSrc =
