@@ -6,16 +6,8 @@ const eqMock = vi.fn(() => ({ single: singleMock }));
 const selectMock = vi.fn(() => ({ eq: eqMock }));
 const fromMock = vi.fn(() => ({ select: selectMock }));
 
-vi.mock("@supabase/supabase-js", () => ({
-  createClient: vi.fn(() => ({ from: fromMock })),
-}));
-
-vi.mock("@/lib/supabase/env", () => ({
-  supabaseEnv: () => ({ url: "https://example.supabase.co", anonKey: "anon-key" }),
-}));
-
 vi.mock("@/lib/supabase/server", () => ({
-  getSupabaseServerClient: vi.fn(),
+  getSupabaseServerClient: vi.fn(async () => ({ from: fromMock })),
 }));
 
 import { generateMetadata } from "./page";
@@ -23,9 +15,11 @@ import { generateMetadata } from "./page";
 describe("MatchDetailsPage generateMetadata", () => {
   beforeEach(() => {
     singleMock.mockReset();
+    fromMock.mockClear();
   });
 
   it("formats set scores without [object Object] and sets complete OG/Twitter metadata", async () => {
+    const matchId = "123e4567-e89b-12d3-a456-426614174000";
     singleMock.mockResolvedValue({
       data: {
         participants: [{ name: "Alexander Zverev" }, { name: "Carlos Alcaraz" }],
@@ -41,7 +35,7 @@ describe("MatchDetailsPage generateMetadata", () => {
     });
 
     const meta = await generateMetadata({
-      params: Promise.resolve({ matchId: "match-123" }),
+      params: Promise.resolve({ matchId }),
     });
 
     expect(meta.title).toBe("Alexander Zverev vs Carlos Alcaraz");
@@ -51,11 +45,11 @@ describe("MatchDetailsPage generateMetadata", () => {
     expect(meta.openGraph).toMatchObject({
       type: "website",
       siteName: "ScoreBoard",
-      url: "https://skorbrd.com/match/match-123",
+      url: `https://skorbrd.com/match/${matchId}`,
     });
     expect(meta.twitter).toMatchObject({
       card: "summary_large_image",
-      images: ["/api/og/match?id=match-123"],
+      images: [`/api/og/match?id=${matchId}`],
     });
   });
 
@@ -63,10 +57,20 @@ describe("MatchDetailsPage generateMetadata", () => {
     singleMock.mockResolvedValue({ data: null, error: { message: "Not found" } });
 
     const meta = await generateMetadata({
-      params: Promise.resolve({ matchId: "missing-id" }),
+      params: Promise.resolve({ matchId: "123e4567-e89b-12d3-a456-426614174001" }),
     });
 
     expect(meta.title).toBe("Match Not Found");
     expect(meta.description).toBeTruthy();
+  });
+
+  it("skips querying Supabase for non-UUID match IDs", async () => {
+    const meta = await generateMetadata({
+      params: Promise.resolve({ matchId: "smoke-tennis-1" }),
+    });
+
+    expect(meta.title).toBe("Match Not Found");
+    expect(meta.description).toBeTruthy();
+    expect(fromMock).not.toHaveBeenCalled();
   });
 });

@@ -1,12 +1,31 @@
-import { Suspense } from "react";
+import { Suspense, cache } from "react";
 import { Metadata } from "next";
-import { createClient } from "@supabase/supabase-js";
-import { supabaseEnv } from "@/lib/supabase/env";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { countSetsWon, extractSetsData } from "@/lib/scoring/sets";
 import { formatTeamOrPlayerName } from "@/lib/utils/formatName";
 import { getMatchEventName } from "@/lib/utils/matchEventName";
 import MatchDetailClient from "./MatchDetailClient";
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const getMatchById = cache(async (matchId: string) => {
+  if (!UUID_REGEX.test(matchId)) {
+    return null;
+  }
+
+  const supabase = await getSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("matches")
+    .select("*, tournaments(*)")
+    .eq("id", matchId)
+    .single();
+
+  if (error || !data) {
+    return null;
+  }
+
+  return data;
+});
 
 type Props = {
   params: Promise<{ matchId: string }>
@@ -14,14 +33,7 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { matchId } = await params;
-  const { url, anonKey } = supabaseEnv();
-  const supabase = createClient(url, anonKey);
-
-  const { data: match } = await supabase
-    .from('matches')
-    .select('participants, scores, settings, tournaments(name)')
-    .eq('id', matchId)
-    .single();
+  const match = await getMatchById(matchId);
 
   if (!match) {
     return {
@@ -74,14 +86,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 async function MatchDetailsLoader({ params }: Props) {
   const { matchId } = await params;
+
+  if (!UUID_REGEX.test(matchId)) {
+    return <MatchDetailClient initialMatch={null} initialEvents={[]} />;
+  }
+
   const supabase = await getSupabaseServerClient();
 
-  const [matchRes, eventsRes] = await Promise.all([
-    supabase
-      .from("matches")
-      .select("*, tournaments(*)")
-      .eq("id", matchId)
-      .single(),
+  const [mData, eventsRes] = await Promise.all([
+    getMatchById(matchId),
     supabase
       .from("match_events")
       .select("*")
@@ -90,9 +103,8 @@ async function MatchDetailsLoader({ params }: Props) {
   ]);
 
   let initialMatch: any = null;
-  const mData = matchRes.data;
 
-  if (mData && !matchRes.error) {
+  if (mData) {
     const ownerId = mData.organizer_id || mData.tournaments?.organizer_id;
     const needOrganizerFetch = Boolean(ownerId && ownerId !== mData.umpire_id);
 
