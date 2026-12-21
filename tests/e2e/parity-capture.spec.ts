@@ -44,7 +44,7 @@ test.describe("Web/Mobile Parity Capture (Mobile Viewport)", () => {
     await capture("03-match-detail-tennis");
 
     // 04. Match Detail - Rules tab
-    await page.getByRole("button", { name: /Match Rules/i }).click();
+    await page.getByRole("button", { name: /Rules/i }).click();
     await capture("04-match-detail-rules");
 
     // 05. Seeded Tournament Detail
