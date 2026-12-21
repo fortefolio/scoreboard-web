@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
+import { playSound } from "@/lib/feedback/sound";
 import {
   ScoreboardHeader,
   ScoreboardMainCard,
@@ -142,6 +143,7 @@ export default function BasketballScoreboard({
   // Record points
   const handleScore = async (side: "home" | "away", points: number) => {
     if (!canEdit) return;
+    playSound(points < 0 ? "undo" : "tap");
 
     const newHome = side === "home" ? Math.max(0, scores.home + points) : scores.home;
     const newAway = side === "away" ? Math.max(0, scores.away + points) : scores.away;

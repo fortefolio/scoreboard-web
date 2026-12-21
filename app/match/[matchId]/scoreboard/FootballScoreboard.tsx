@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
+import { playSound } from "@/lib/feedback/sound";
 import {
   ScoreboardHeader,
   ScoreboardMainCard,
@@ -311,6 +312,7 @@ export default function FootballScoreboard({
 
   const handleGoal = async (side: "home" | "away", delta: number = 1) => {
     if (!canEdit) return;
+    playSound(delta < 0 ? "undo" : "tap");
 
     const newGoals = {
       ...goals,

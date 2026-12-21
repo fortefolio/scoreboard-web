@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
+import { playSound } from "@/lib/feedback/sound";
 import {
   ScoreboardHeader,
   ScoreboardMainCard,
@@ -128,6 +129,7 @@ export default function VolleyballScoreboard({
 
   const handlePoint = async (side: "home" | "away") => {
     if (!canEdit) return;
+    playSound("tap");
 
     if (serverIdx === null) {
       toast.error("Por favor seleciona quem começa a servir!");

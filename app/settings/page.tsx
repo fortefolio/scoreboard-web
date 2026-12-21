@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import { useTranslation, getSportTranslation } from "@/lib/i18n";
+import { setSoundEnabledPref, playSound } from "@/lib/feedback/sound";
 import { Locale } from "@/lib/i18n/types";
 import { openStripeBillingPortal } from "@/lib/stripe/billing";
 import SelectField from "@/components/SelectField";
@@ -180,7 +181,9 @@ export default function SettingsPage() {
           }
           setDefaultSport(prefs.default_sport || "all");
           setHapticsEnabled(prefs.haptics_enabled !== false);
-          setSoundEnabled(prefs.sound_enabled !== false);
+          const nextSound = prefs.sound_enabled !== false;
+          setSoundEnabled(nextSound);
+          setSoundEnabledPref(nextSound);
           const notif = prefs.notifications || {};
           setNotifAllEnabled(notif.enabled !== false);
           setNotifUmpireInvited(notif.umpire_invited !== false);
@@ -810,7 +813,11 @@ export default function SettingsPage() {
                   </div>
                   <ToggleSwitch
                     checked={soundEnabled}
-                    onChange={setSoundEnabled}
+                    onChange={(val) => {
+                      setSoundEnabled(val);
+                      setSoundEnabledPref(val);
+                      if (val) playSound("chime");
+                    }}
                     ariaLabel={t("settings.preferences.soundEffects")}
                   />
                 </div>

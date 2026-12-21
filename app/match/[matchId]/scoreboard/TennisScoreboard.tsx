@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
+import { playSound } from "@/lib/feedback/sound";
 import {
   ScoreboardHeader,
   ScoreboardMainCard,
@@ -202,6 +203,7 @@ export default function TennisScoreboard({
     extraEventData?: Record<string, any>
   ) => {
     if (!canEdit) return;
+    playSound("tap");
     const side = winnerIdx === 0 ? "home" : "away";
 
     if (isAmericano) {

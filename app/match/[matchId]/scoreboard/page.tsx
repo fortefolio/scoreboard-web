@@ -98,11 +98,6 @@ function ScoreboardContent() {
               status: payload.status ?? prev?.status,
             }));
           }
-        })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'matches' }, (payload: any) => {
-          if (payload.new && payload.new.id === matchIdStr) {
-            setMatch((prev: any) => ({ ...prev, ...payload.new }));
-          }
         });
 
       channel.subscribe();
