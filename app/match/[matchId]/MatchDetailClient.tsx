@@ -408,7 +408,11 @@ export default function MatchDetailClient({
 
           const [umpireRes, organizerRes] = await Promise.all([
             mData.umpire_id
-              ? supabase.from("users").select("id, username, display_name").eq("id", mData.umpire_id).single()
+              ? supabase
+                  .from("users")
+                  .select(currentUser ? "id, username, display_name" : "id, username")
+                  .eq("id", mData.umpire_id)
+                  .single()
               : Promise.resolve({ data: null }),
             needOrganizerFetch
               ? supabase.from("users").select("id, username").eq("id", ownerId).single()
@@ -2041,14 +2045,16 @@ export default function MatchDetailClient({
                     {locale === "pt" ? "Cronologia do jogo" : "Match timeline"}
                   </div>
                   <div className="divide-y divide-outline-variant text-xs">
-                    {footballTimeline.map((ev: any, evIdx: number) => {
+                    {[...footballTimeline].reverse().map((ev: any, evIdx: number) => {
                       const isPt = locale === "pt";
                       const side = ev.event_data?.side || "home";
                       const isHome = side === "home";
                       const isCard = ev.event_data?.type === "card";
                       const isSub = ev.event_data?.type === "substitution";
                       const cardColor = ev.event_data?.card === "red" ? "red" : "yellow";
-                      const minute = ev.event_data?.minute ? `${ev.event_data.minute}'` : `#${evIdx + 1}`;
+                      const minute = ev.event_data?.minute
+                        ? `${ev.event_data.minute}'`
+                        : `#${footballTimeline.length - evIdx}`;
                       const teamName = formatTeamOrPlayerName(
                         match.participants?.[isHome ? 0 : 1]?.name
                       ) || (isHome ? "Team 1" : "Team 2");
