@@ -1,11 +1,17 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "com.skorbrd.scoreboard",
-      "sha256_cert_fingerprints":
-        ["CA:B2:3F:8B:6D:F4:CA:06:44:E5:D5:0D:D2:E9:46:A1:C3:65:D6:BC:88:6E:8D:E0:B3:66:FB:14:56:B8:0C:A4"]
+      "sha256_cert_fingerprints": [
+        "CA:B2:3F:8B:6D:F4:CA:06:44:E5:D5:0D:D2:E9:46:A1:C3:65:D6:BC:88:6E:8D:E0:B3:66:FB:14:56:B8:0C:A4",
+        "B2:48:10:7E:B9:A4:4B:CA:06:C6:51:CF:14:57:C9:86:25:22:05:EB:D0:4D:D5:B5:F4:4A:79:A2:03:96:B0:D0",
+        "2C:32:2C:E5:47:9E:30:A3:5E:C5:95:A4:52:C5:80:46:7C:8E:C5:23:44:AC:5C:0D:BC:32:E8:CB:33:65:15:91",
+        "CF:A1:5D:4E:83:30:FA:BE:A7:FB:36:68:8F:EA:7C:93:46:36:53:DC:E5:D8:75:C0:8D:08:BD:23:4B:A2:B9:E3"
+      ]
     }
   }
 ]
