@@ -279,7 +279,7 @@ export function ScoreboardActionButton({
   return (
     <button
       type="button"
-      className={`h-8 landscape-compact:w-10 landscape-compact:h-10 landscape-compact:flex-none px-2.5 landscape-compact:p-0 rounded-lg text-xs landscape-compact:text-[10px] font-medium flex landscape-compact:flex-col items-center justify-center gap-1 landscape-compact:gap-0 transition-colors cursor-pointer disabled:opacity-40 whitespace-nowrap overflow-hidden shrink-0 ${variantClasses[variant]} ${className}`}
+      className={`h-8 landscape-compact:w-10 landscape-compact:h-10 landscape-compact:flex-none px-2.5 landscape-compact:p-0 rounded-lg text-xs landscape-compact:text-[10px] font-medium flex landscape-compact:flex-col items-center justify-center gap-1 landscape-compact:gap-0 transition-all duration-100 active:scale-95 active:brightness-90 cursor-pointer disabled:opacity-40 whitespace-nowrap overflow-hidden shrink-0 ${variantClasses[variant]} ${className}`}
       {...props}
     >
       {children}
