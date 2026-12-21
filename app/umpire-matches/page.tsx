@@ -82,39 +82,6 @@ function UmpireMatchesContent() {
     fetchUmpireMatches(user.id);
   }, [user, fetchUmpireMatches]);
 
-  useEffect(() => {
-    if (!user) return;
-
-    let channel: any = null;
-    try {
-      channel = supabase
-        .channel(`umpire-matches-${user.id}`)
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "matches" },
-          () => {
-            fetchUmpireMatches(user.id);
-          }
-        );
-
-      channel.subscribe((status: string, err?: Error) => {
-        if (status === "CHANNEL_ERROR" || err) {
-          console.warn("[UmpireMatches] Realtime error:", err || status);
-        }
-      });
-    } catch (err) {
-      console.warn("[UmpireMatches] Realtime unavailable:", err);
-    }
-
-    return () => {
-      if (channel) {
-        try {
-          supabase.removeChannel(channel);
-        } catch {}
-      }
-    };
-  }, [user, supabase, fetchUmpireMatches]);
-
   return (
     <div className="relative min-h-screen bg-transparent text-on-background">
       {/* ATMOSPHERE BACKGROUND */}

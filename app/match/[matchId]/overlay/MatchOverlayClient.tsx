@@ -74,21 +74,7 @@ export default function MatchOverlayClient() {
               status: payload.status ?? prev?.status,
             }));
           }
-        })
-        .on(
-          "postgres_changes",
-          {
-            event: "UPDATE",
-            schema: "public",
-            table: "matches",
-            filter: `id=eq.${matchIdStr}`,
-          },
-          (payload: any) => {
-            if (payload.new) {
-              setMatch((prev: any) => ({ ...prev, ...payload.new }));
-            }
-          }
-        );
+        });
 
       channel.subscribe();
     } catch (err) {

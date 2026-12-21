@@ -62,10 +62,14 @@ export default function GroupMatchesView({
     let channel: any = null;
     try {
       channel = supabase
-        .channel('group-matches-updates')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'matches' }, () => {
-          fetchMatches();
-        });
+        .channel(`group-matches-updates-${tournamentId}`)
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'matches', filter: `tournament_id=eq.${tournamentId}` },
+          () => {
+            fetchMatches();
+          }
+        );
 
       channel.subscribe();
     } catch (err) {

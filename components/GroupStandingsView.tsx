@@ -68,10 +68,14 @@ export default function GroupStandingsView({
     let channel: any = null;
     try {
       channel = supabase
-        .channel('standings-updates')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'matches' }, () => {
-          fetchAllData();
-        });
+        .channel(`standings-updates-${tournamentId}`)
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'matches', filter: `tournament_id=eq.${tournamentId}` },
+          () => {
+            fetchAllData();
+          }
+        );
 
       channel.subscribe();
     } catch (err) {

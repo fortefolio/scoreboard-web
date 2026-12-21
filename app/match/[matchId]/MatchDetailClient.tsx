@@ -479,38 +479,6 @@ export default function MatchDetailClient({
               }
             }
           }
-        )
-        .on(
-          'postgres_changes',
-          {
-            event: '*',
-            schema: 'public',
-            table: 'matches',
-          },
-          (payload: any) => {
-            if (payload.new && payload.new.id === matchIdStr) {
-              setMatch((prev: any) => ({ ...prev, ...payload.new }));
-            }
-          }
-        )
-        .on(
-          'postgres_changes',
-          {
-            event: 'INSERT',
-            schema: 'public',
-            table: 'match_events',
-          },
-          (payload: any) => {
-            if (payload.new && payload.new.match_id === matchIdStr) {
-              setMatchEvents((prev) => {
-                const exists = prev.some(
-                  (e) => e.id && payload.new.id && e.id === payload.new.id
-                );
-                if (exists) return prev;
-                return [...prev, payload.new];
-              });
-            }
-          }
         );
 
       channel.subscribe();
