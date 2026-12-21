@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { supabaseEnv } from "./env";
+import { createFetchWithTimeout } from "./fetchWithTimeout";
 import { isProtectedPath } from "@/lib/auth/protected-routes";
 import { buildCspHeader } from "@/lib/security/csp";
 
@@ -28,6 +29,9 @@ export async function updateSession(request: NextRequest) {
 
   const { url, anonKey } = supabaseEnv();
   const supabase = createServerClient(url, anonKey, {
+    global: {
+      fetch: createFetchWithTimeout(4000),
+    },
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -63,11 +67,16 @@ export async function updateSession(request: NextRequest) {
     return applySecurityHeaders(response);
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  let user = null;
+  let authFailed = false;
+  try {
+    const res = await supabase.auth.getUser();
+    user = res.data.user;
+  } catch {
+    authFailed = true;
+  }
 
-  if (!user && isProtectedPath(pathname)) {
+  if (!user && !authFailed && isProtectedPath(pathname)) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/";
     redirectUrl.searchParams.set("auth", "login");
