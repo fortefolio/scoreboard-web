@@ -71,9 +71,15 @@ export default function MatchListItem({
   ].filter(Boolean);
 
   return (
-    <div className="w-full bg-surface-container rounded-xl border border-outline-variant overflow-hidden flex flex-col hover:bg-surface-container-high/40 transition-colors">
+    <div
+      className="w-full bg-surface-container rounded-xl border border-outline-variant overflow-hidden flex flex-col hover:bg-surface-container-high/40 transition-colors"
+      style={{
+        backgroundImage:
+          "linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0) 68%)",
+      }}
+    >
       {/* Small Header: @organizer · City, Country (left) + Live/Status (right) */}
-      <div className="px-3 py-1.5 bg-surface-container-high/30 border-b border-outline-variant/50 flex items-center justify-between gap-2 min-w-0">
+      <div className="px-3 pt-2 pb-1 flex items-center justify-between gap-2 min-w-0">
         <div className="text-[11px] text-text-muted truncate min-w-0">
           {showMeta && metaParts.length > 0 ? metaParts.join(" · ") : ""}
         </div>
@@ -98,7 +104,7 @@ export default function MatchListItem({
       </div>
 
       {/* Main Row: 40px Sport Icon + Teams + Scores */}
-      <div className="p-3 flex items-center justify-between gap-2.5">
+      <div className="px-3 pt-1 pb-2.5 flex items-center justify-between gap-2.5">
         {showFavorite ? (
           <SportFavoriteButton
             entityId={match.id}
