@@ -1,4 +1,4 @@
-const CACHE_NAME = "scoreboard-shell-v1";
+const CACHE_NAME = "scoreboard-shell-v2";
 const PRECACHE_URLS = [
   "/manifest.webmanifest",
   "/icons/icon-192.png",
@@ -58,29 +58,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (request.mode === "navigate") {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 12000);
-    event.respondWith(
-      fetch(request, { signal: controller.signal })
-        .then((res) => {
-          clearTimeout(timer);
-          return res;
-        })
-        .catch(async () => {
-          clearTimeout(timer);
-          const cached = await caches.match(request);
-          if (cached) return cached;
-          return new Response(
-            "<!doctype html><html><body style='background:#09090b;color:#f4f4f5;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center;padding:24px'><div><h1>ScoreBoard</h1><p style='color:#a1a1aa'>Connection is taking too long or you appear offline.</p><button onclick='location.reload()' style='margin-top:16px;padding:10px 20px;border-radius:8px;border:0;background:#f4f4f5;color:#09090b;font-weight:600;cursor:pointer'>Try Again</button></div></body></html>",
-            {
-              status: 503,
-              headers: { "Content-Type": "text/html; charset=utf-8" },
-            }
-          );
-        })
-    );
-  }
+  // Let the browser handle document navigations directly so the Service Worker
+  // can never stall SSR/RSC page loads.
 });
 
 self.addEventListener("push", (event) => {
