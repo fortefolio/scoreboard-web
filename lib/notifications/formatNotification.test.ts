@@ -68,4 +68,35 @@ describe("formatNotification", () => {
       delta: null,
     });
   });
+
+  it("uses latest stacked history event as headline and final_sets for completed set-based matches", () => {
+    const data = {
+      type: "match_completed",
+      status: "completed",
+      team1_name: "Team A",
+      team2_name: "Team B",
+      history: ["Final: 26 - 24, 24 - 26, 25 - 10, 10 - 25, 15 - 13", "🏐 Set 4: 10 - 25"],
+      scores: {
+        current: { home: 0, away: 0 },
+        final_sets: [3, 2],
+      },
+    };
+
+    expect(formatNotificationTitle("Team A - Team B", data, "en")).toBe(
+      "Match Ended · 26 - 24, 24 - 26, 25 - 10, 10 - 25, 15 - 13"
+    );
+    expect(formatNotificationTitle("Team A - Team B", data, "pt")).toBe(
+      "Fim do Jogo · 26 - 24, 24 - 26, 25 - 10, 10 - 25, 15 - 13"
+    );
+    expect(
+      extractNotificationScorePill("Team A - Team B", data.history.join("\n"), data)
+    ).toEqual({
+      team1: "Team A",
+      team2: "Team B",
+      score1: 3,
+      score2: 2,
+      updatedSide: null,
+      delta: null,
+    });
+  });
 });

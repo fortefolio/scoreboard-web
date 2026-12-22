@@ -141,12 +141,8 @@ export default function TopNavBar() {
         <div className="flex gap-2 sm:gap-4 items-center shrink-0">
           {hasMounted && <LanguageSelector />}
 
-          {/* Notification bell on desktop (on mobile, it lives on the bottom tab bar) */}
-          {hasMounted && user && (
-            <div className="hidden md:block">
-              <NotificationBell />
-            </div>
-          )}
+          {/* Notification bell (desktop & mobile) */}
+          {hasMounted && user && <NotificationBell />}
 
           {hasMounted && user ? (
             <div className="relative" ref={menuRef}>

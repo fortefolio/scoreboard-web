@@ -155,14 +155,25 @@ export function useNotifications() {
               }
               toast.info(`New Notification: ${payload.new.title}`);
             } else if (payload.eventType === 'UPDATE') {
+              let shouldToast = false;
               setNotifications(prev => {
-                const exists = prev.some(n => n.id === payload.new.id);
-                const next = exists
+                const existing = prev.find(n => n.id === payload.new.id);
+                shouldToast = Boolean(
+                  payload.new.read_at == null &&
+                    (!existing || existing.body !== payload.new.body || existing.title !== payload.new.title)
+                );
+                const next = existing
                   ? prev.map(n => n.id === payload.new.id ? payload.new : n)
                   : [payload.new, ...prev.slice(0, 19)];
                 setUnreadCount(next.filter(n => !n.read_at).length);
                 return next;
               });
+              if (shouldToast && payload.new.title) {
+                const topLine = typeof payload.new.body === 'string'
+                  ? payload.new.body.split('\n')[0]
+                  : '';
+                toast.info(topLine ? `${payload.new.title}: ${topLine}` : payload.new.title);
+              }
             } else if (payload.eventType === 'DELETE') {
               setNotifications(prev => {
                 const next = prev.filter(n => n.id !== payload.old.id);
@@ -329,5 +340,6 @@ export function useNotifications() {
     deleteNotification,
     deleteAllNotifications,
     handleInvitation,
+    refreshNotifications: () => (user ? fetchNotifications(user.id) : Promise.resolve()),
   };
 }

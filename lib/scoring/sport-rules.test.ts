@@ -132,4 +132,51 @@ describe("Sport-Specific Rally & Racket Scoring Rules", () => {
     );
     expect(inProgressTb.tennis.is_tiebreak).toBe(true);
   });
+
+  it("Volleyball Best-of-5 stays ongoing past 16-7 in Set 3 and keeps set_scores lightweight", () => {
+    const rules = {
+      sport_type: "Volleyball",
+      max_sets: 5,
+      points_per_set: 25,
+      deciding_set_points: 15,
+    };
+    const set3At15 = {
+      ...createInitialVolleyballScores(0),
+      sets: [
+        {
+          team1: 26,
+          team2: 24,
+          home: 26,
+          away: 24,
+          rallies_history: [
+            {
+              rally_number: 1,
+              server: 0 as const,
+              winner: 0 as const,
+              is_sideout: false,
+              is_break_point: true,
+              score_after: { home: 1, away: 0 },
+            },
+          ],
+        },
+        { team1: 24, team2: 26, home: 24, away: 26 },
+      ],
+      set_scores: [
+        { team1: 26, team2: 24, home: 26, away: 24 },
+        { team1: 24, team2: 26, home: 24, away: 26 },
+      ],
+      final_sets: [1, 1] as [number, number],
+      current_set: 3,
+      current: { home: 15, away: 7 },
+    };
+
+    const at16 = calculateVolleyballScore(set3At15, "home", rules);
+    expect(at16.match_won).toBe(false);
+    expect(at16.current_set).toBe(3);
+    expect(at16.final_sets).toEqual([1, 1]);
+    expect(at16.current).toEqual({ home: 16, away: 7 });
+    // Ensure set_scores stays lightweight (no duplicated rallies_history)
+    expect(at16.set_scores[0]).toEqual({ team1: 26, team2: 24, home: 26, away: 24 });
+    expect((at16.set_scores[0] as any).rallies_history).toBeUndefined();
+  });
 });

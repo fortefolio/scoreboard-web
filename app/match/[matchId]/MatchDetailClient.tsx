@@ -61,6 +61,175 @@ const getInitials = (name?: string) => {
     .toUpperCase();
 };
 
+const ScoreProgressionRow = ({
+  points,
+  ralliesHistory,
+  timeoutEvents = [],
+  teamAName = "Team 1",
+  teamBName = "Team 2",
+  locale = "en",
+}: {
+  points: string[];
+  ralliesHistory: any[];
+  timeoutEvents?: any[];
+  teamAName?: string;
+  teamBName?: string;
+  locale?: string;
+}) => {
+  const isPt = locale === "pt";
+  const entries = points.map((pt, idx) => ({
+    kind: "rally" as const,
+    pt,
+    rally: ralliesHistory[idx],
+    order: idx,
+  }));
+
+  const timelineItems: Array<
+    | { kind: "rally"; pt: string; rally: any; order: number }
+    | { kind: "timeout"; side: string; scoreLabel: string; order: number }
+  > = [...entries];
+
+  for (const ev of timeoutEvents) {
+    const d = ev?.event_data || {};
+    const sa = d.score_after;
+    const scoreLabel =
+      sa && typeof sa === "object"
+        ? `${sa.home ?? 0} - ${sa.away ?? 0}`
+        : typeof sa === "string"
+        ? sa
+        : "";
+    // Match the rally with the same score, or place at the end (newest)
+    const matchIdx = scoreLabel
+      ? entries.findIndex((e) => {
+          const [rh, ra] = e.pt.split("-").map((v) => v.trim());
+          return `${rh} - ${ra}` === scoreLabel;
+        })
+      : -1;
+    timelineItems.push({
+      kind: "timeout",
+      side: d.side || "home",
+      scoreLabel: scoreLabel || "TO",
+      order: matchIdx >= 0 ? matchIdx + 0.5 : entries.length + 0.5,
+    });
+  }
+
+  const reversed = [...timelineItems].sort((a, b) => b.order - a.order);
+  const tagCounts = entries.reduce((acc: Record<string, number>, { rally }) => {
+    const tag = rally?.stat_tag || rally?.tag;
+    if (tag) acc[tag] = (acc[tag] || 0) + 1;
+    return acc;
+  }, {});
+  const tagEntries = Object.entries(tagCounts);
+
+  return (
+    <div>
+      {tagEntries.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 mb-2.5">
+          {tagEntries.map(([tag, count]) => (
+            <span
+              key={tag}
+              className="px-2 py-0.5 rounded-md bg-surface-container-high border border-outline-variant text-[11px] font-medium text-text-secondary tabular-nums"
+            >
+              {tag}: {count}
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="max-h-72 overflow-y-auto pr-1">
+      {reversed.map((item, revIdx) => {
+        const isFirst = revIdx === 0;
+        const isLast = revIdx === reversed.length - 1;
+
+        if (item.kind === "timeout") {
+          const toTeam = item.side === "away" ? teamBName : teamAName;
+          return (
+            <div key={`to-${revIdx}`} className="flex items-stretch gap-3 min-h-[38px]">
+              <div className="w-14 shrink-0 flex items-center justify-end font-digital tabular-nums text-xs text-text-muted">
+                {item.scoreLabel}
+              </div>
+              <div className="w-3.5 shrink-0 flex flex-col items-center">
+                <div className={`w-px flex-1 ${isFirst ? "bg-transparent" : "bg-outline-variant/60"}`} />
+                <div className="w-2 h-2 rounded-full shrink-0 border border-text-secondary bg-surface-container" />
+                <div className={`w-px flex-1 ${isLast ? "bg-transparent" : "bg-outline-variant/60"}`} />
+              </div>
+              <div className="flex-1 min-w-0 py-1.5 flex flex-col justify-center">
+                <span className="text-xs font-medium text-text-secondary leading-snug">
+                  {isPt ? "Desconto de tempo" : "Timeout"} · {toTeam}
+                </span>
+              </div>
+            </div>
+          );
+        }
+
+        const { pt, rally } = item;
+        const [rawH, rawA] = pt.split("-").map((v) => Number(v.trim()));
+        const h = Number.isFinite(rawH) ? rawH : Number(rally?.score_after?.home ?? 0);
+        const a = Number.isFinite(rawA) ? rawA : Number(rally?.score_after?.away ?? 0);
+        const winnerSide =
+          rally?.winner ?? rally?.scoring_side ?? (rally?.side === "away" ? 1 : 0);
+        const winnerName = rally ? (winnerSide === 1 ? teamBName : teamAName) : null;
+        const isTied = h === a && h > 0;
+        const isDeuce = isTied && h >= 24;
+        const statTag = rally?.stat_tag || rally?.tag;
+        const headlinePrefix = isDeuce
+          ? isPt
+            ? "Vantagens · "
+            : "Deuce · "
+          : isTied
+          ? isPt
+            ? "Empate · "
+            : "Tied · "
+          : "";
+        const subLabel = rally
+          ? rally.is_sideout
+            ? "Side-out"
+            : isPt
+            ? "Ponto de serviço"
+            : "Service point"
+          : null;
+
+        return (
+          <div key={revIdx} className="flex items-stretch gap-3 min-h-[40px]">
+            <div className="w-14 shrink-0 flex items-center justify-end font-digital tabular-nums text-xs text-text-primary">
+              {h} - {a}
+            </div>
+            <div className="w-3.5 shrink-0 flex flex-col items-center">
+              <div
+                className={`w-px flex-1 ${
+                  isFirst ? "bg-transparent" : "bg-outline-variant/60"
+                }`}
+              />
+              <div
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  isFirst ? "bg-text-primary" : "bg-text-muted/70"
+                }`}
+              />
+              <div
+                className={`w-px flex-1 ${
+                  isLast ? "bg-transparent" : "bg-outline-variant/60"
+                }`}
+              />
+            </div>
+            <div className="flex-1 min-w-0 py-1.5 flex flex-col justify-center">
+              <span className="text-xs font-medium text-text-primary leading-snug">
+                {headlinePrefix}
+                {winnerName || (isPt ? "Ponto" : "Point")}
+                {statTag ? ` (${statTag})` : ""}
+              </span>
+              {subLabel && (
+                <span className="text-[11px] text-text-muted leading-tight mt-0.5">
+                  {subLabel}
+                </span>
+              )}
+            </div>
+          </div>
+        );
+      })}
+      </div>
+    </div>
+  );
+};
+
 
 
 const CountdownTimer = ({ scheduledAt }: { scheduledAt?: string }) => {
@@ -1027,6 +1196,23 @@ export default function MatchDetailClient({
                     )}
                   </span>
                 )}
+                {(() => {
+                  const locationText = [
+                    match.location_city || match.tournaments?.location_city || "",
+                    match.location_country || match.tournaments?.location_country || "",
+                  ]
+                    .filter(Boolean)
+                    .join(", ");
+                  if (!locationText) return null;
+                  return (
+                    <div
+                      className="text-[11px] leading-snug text-text-muted text-center max-w-[150px] sm:max-w-[220px] line-clamp-3 [overflow-wrap:anywhere]"
+                      title={locationText}
+                    >
+                      {locationText}
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Right Team Box */}
@@ -1278,64 +1464,8 @@ export default function MatchDetailClient({
           </div>
         </div>
 
-        {/* DETAIL TABS (Score Progress, Match Rules, Match Official) */}
-        <div className="flex items-center justify-center my-6">
-          <div className="inline-flex max-w-full p-1 rounded-xl bg-surface-container border border-outline-variant gap-0.5 sm:gap-1 overflow-x-auto no-scrollbar">
-            <button
-              type="button"
-              onClick={() => setActiveDetailTab("progress")}
-              className={`px-2.5 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-colors flex items-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 ${
-                activeDetailTab === "progress"
-                  ? "bg-surface-container-high text-text-primary shadow-sm"
-                  : "text-text-muted hover:text-text-secondary"
-              }`}
-            >
-              <span className="material-symbols-outlined text-[14px] sm:text-[15px]">analytics</span>
-              <span>{t("match.scoreProgress")}</span>
-            </button>
-            {isTeamRosterSport(match.sport_type) && (
-              <button
-                type="button"
-                onClick={() => setActiveDetailTab("lineups")}
-                className={`px-2.5 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-colors flex items-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 ${
-                  activeDetailTab === "lineups"
-                    ? "bg-surface-container-high text-text-primary shadow-sm"
-                    : "text-text-muted hover:text-text-secondary"
-                }`}
-              >
-                <span className="material-symbols-outlined text-[14px] sm:text-[15px]">groups</span>
-                <span>{locale === "pt" ? "Plantéis" : "Lineups"}</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setActiveDetailTab("rules")}
-              className={`px-2.5 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-colors flex items-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 ${
-                activeDetailTab === "rules"
-                  ? "bg-surface-container-high text-text-primary shadow-sm"
-                  : "text-text-muted hover:text-text-secondary"
-              }`}
-            >
-              <span className="material-symbols-outlined text-[14px] sm:text-[15px]">tune</span>
-              <span>{t("match.matchRules")}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveDetailTab("official")}
-              className={`px-2.5 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-colors flex items-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 ${
-                activeDetailTab === "official"
-                  ? "bg-surface-container-high text-text-primary shadow-sm"
-                  : "text-text-muted hover:text-text-secondary"
-              }`}
-            >
-              <span className="material-symbols-outlined text-[14px] sm:text-[15px]">gavel</span>
-              <span>{t("match.matchOfficial")}</span>
-            </button>
-          </div>
-        </div>
-
-        {canStart && !isCompleted && (
-          <div className="mb-6">
+        {canStart && !isCompleted ? (
+          <div className="mt-6">
             <button
               onClick={async () => {
                 const { error } = await activeSupabase
@@ -1354,24 +1484,79 @@ export default function MatchDetailClient({
               {match.status === "scheduled" ? t("match.startScoreboard") : t("match.openScoreboard")}
             </button>
           </div>
+        ) : (
+          <div className="mt-6">
+            {isCompleted ? (
+              <div className="w-full py-3 rounded-xl bg-surface-container border border-outline-variant text-text-muted text-center text-xs font-medium">
+                {t("match.matchCompleted")}
+              </div>
+            ) : (
+              <div className="w-full py-3 rounded-xl bg-surface-container border border-outline-variant text-text-muted text-center text-xs font-medium px-4">
+                {t("match.waitingUmpireStart")}
+              </div>
+            )}
+          </div>
         )}
+
+        {/* DETAIL TABS (Score Progress, Match Rules, Match Official) */}
+        <div className="mt-4 mb-3">
+          <div className="w-full flex p-1 rounded-xl bg-surface-container border border-outline-variant gap-0.5 sm:gap-1 overflow-x-auto no-scrollbar">
+            <button
+              type="button"
+              onClick={() => setActiveDetailTab("progress")}
+              className={`flex-1 justify-center px-2.5 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-colors flex items-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 ${
+                activeDetailTab === "progress"
+                  ? "bg-surface-container-high text-text-primary shadow-sm"
+                  : "text-text-muted hover:text-text-secondary"
+              }`}
+            >
+              <span className="material-symbols-outlined text-[14px] sm:text-[15px]">analytics</span>
+              <span>{t("match.scoreProgress")}</span>
+            </button>
+            {isTeamRosterSport(match.sport_type) && (
+              <button
+                type="button"
+                onClick={() => setActiveDetailTab("lineups")}
+                className={`flex-1 justify-center px-2.5 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-colors flex items-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 ${
+                  activeDetailTab === "lineups"
+                    ? "bg-surface-container-high text-text-primary shadow-sm"
+                    : "text-text-muted hover:text-text-secondary"
+                }`}
+              >
+                <span className="material-symbols-outlined text-[14px] sm:text-[15px]">groups</span>
+                <span>{locale === "pt" ? "Plantéis" : "Lineups"}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setActiveDetailTab("rules")}
+              className={`flex-1 justify-center px-2.5 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-colors flex items-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 ${
+                activeDetailTab === "rules"
+                  ? "bg-surface-container-high text-text-primary shadow-sm"
+                  : "text-text-muted hover:text-text-secondary"
+              }`}
+            >
+              <span className="material-symbols-outlined text-[14px] sm:text-[15px]">tune</span>
+              <span>{t("match.matchRules")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveDetailTab("official")}
+              className={`flex-1 justify-center px-2.5 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-colors flex items-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 ${
+                activeDetailTab === "official"
+                  ? "bg-surface-container-high text-text-primary shadow-sm"
+                  : "text-text-muted hover:text-text-secondary"
+              }`}
+            >
+              <span className="material-symbols-outlined text-[14px] sm:text-[15px]">gavel</span>
+              <span>{t("match.matchOfficial")}</span>
+            </button>
+          </div>
+        </div>
 
         {/* TAB 1: SCORE PROGRESS */}
         {activeDetailTab === "progress" && (
           <div>
-            {!(canStart && !isCompleted) && (
-              <div className="mb-6">
-                {isCompleted ? (
-                  <div className="w-full py-3 rounded-xl bg-surface-container border border-outline-variant text-text-muted text-center text-xs font-medium">
-                    {t("match.matchCompleted")}
-                  </div>
-                ) : (
-                  <div className="w-full py-3 rounded-xl bg-surface-container border border-outline-variant text-text-muted text-center text-xs font-medium px-4">
-                    {t("match.waitingUmpireStart")}
-                  </div>
-                )}
-              </div>
-            )}
             {/* BASKETBALL QUARTER & POINT-BY-POINT BREAKDOWN */}
             {match.sport_type === "Basketball" && (() => {
           const bQuarters = match.scores?.basketball?.quarters || [];
@@ -1463,7 +1648,7 @@ export default function MatchDetailClient({
           };
 
           return (
-            <div className="bg-surface-container rounded-2xl p-5 mt-4 border border-outline-variant">
+            <div className="bg-surface-container rounded-2xl p-5 border border-outline-variant">
               <div className="flex items-center justify-between gap-4 mb-5">
                 <div className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-text-muted text-[18px]">analytics</span>
@@ -1635,16 +1820,35 @@ export default function MatchDetailClient({
 
         {/* SET, GAME & POINT-BY-POINT BREAKDOWN (VOLLEYBALL & TENNIS) */}
         {match.sport_type !== "Basketball" && !isGoalBasedSport(match.sport_type) && (() => {
-          const completedSetsWithGames = setsData.map((s: any, idx: number) => ({
-            setNumber: idx + 1,
-            home: s.home ?? s.team1 ?? 0,
-            away: s.away ?? s.team2 ?? 0,
-            tiebreak: s.tiebreak,
-            gamesHistory: Array.isArray(s.games_history) ? s.games_history : [],
-            ralliesHistory: Array.isArray(s.rallies_history) ? s.rallies_history : [],
-            pointsProgression: Array.isArray(s.points_progression) ? s.points_progression : [],
-            isLive: false,
-          }));
+          const richSets =
+            Array.isArray(match.scores?.sets) && match.scores.sets.length === setsData.length
+              ? match.scores.sets
+              : null;
+          const completedSetsWithGames = setsData.map((s: any, idx: number) => {
+            const rich = richSets?.[idx];
+            return {
+              setNumber: idx + 1,
+              home: s.home ?? s.team1 ?? 0,
+              away: s.away ?? s.team2 ?? 0,
+              tiebreak: s.tiebreak ?? rich?.tiebreak,
+              gamesHistory: Array.isArray(s.games_history)
+                ? s.games_history
+                : Array.isArray(rich?.games_history)
+                ? rich.games_history
+                : [],
+              ralliesHistory: Array.isArray(s.rallies_history)
+                ? s.rallies_history
+                : Array.isArray(rich?.rallies_history)
+                ? rich.rallies_history
+                : [],
+              pointsProgression: Array.isArray(s.points_progression)
+                ? s.points_progression
+                : Array.isArray(rich?.points_progression)
+                ? rich.points_progression
+                : [],
+              isLive: false,
+            };
+          });
 
           const liveSetGames = Array.isArray(match.scores?.tennis?.current_set_games)
             ? match.scores.tennis.current_set_games
@@ -1705,53 +1909,58 @@ export default function MatchDetailClient({
           const isVolleyballLike =
             isRallySetSport(match.sport_type) || match.sport_type === "beach_volleyball";
 
-          const allExpanded = completedSetsWithGames.every(
-            (s) => expandedSets[s.setNumber]
+          const orderedSets = [...completedSetsWithGames].reverse();
+
+          const allExpanded = orderedSets.every(
+            (s, idx) => expandedSets[s.setNumber] ?? idx === 0
           );
 
           const toggleAll = () => {
             const nextState: Record<number, boolean> = {};
-            completedSetsWithGames.forEach((s) => {
+            orderedSets.forEach((s) => {
               nextState[s.setNumber] = !allExpanded;
             });
             setExpandedSets(nextState);
           };
 
+          const setTimeoutEvents = (matchEvents || []).filter(
+            (ev: any) => ev?.event_data?.type === "timeout"
+          );
+
           return (
-            <div className="bg-surface-container rounded-2xl p-5 mt-4 border border-outline-variant">
-              <div className="flex items-center justify-between gap-4 mb-5">
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-text-muted text-[18px]">analytics</span>
-                  <div>
-                    <h3 className="font-semibold text-sm text-text-primary">
-                      {isVolleyballLike
-                        ? t("match.setBreakdown")
-                        : t("match.setGameBreakdown")}
-                    </h3>
-                    <p className="text-xs text-text-muted">
-                      {isVolleyballLike
-                        ? t("match.clickSetHint")
-                        : t("match.clickGameHint")}
-                    </p>
-                  </div>
-                </div>
+            <div className="bg-surface-container rounded-2xl p-5 border border-outline-variant">
+              <div className="flex items-center justify-between gap-4 mb-4">
+                <h3 className="font-semibold text-sm text-text-primary">
+                  {isVolleyballLike
+                    ? locale === "pt"
+                      ? "Resumo por Set"
+                      : "Set Breakdown"
+                    : locale === "pt"
+                    ? "Resumo por Set e Jogo"
+                    : "Set & Game Breakdown"}
+                </h3>
 
                 <button
                   type="button"
                   onClick={toggleAll}
-                  className="text-xs font-medium text-text-secondary hover:text-text-primary transition-colors px-2 py-1 cursor-pointer"
+                  className="text-xs font-medium text-text-muted hover:text-text-primary transition-colors px-2 py-1 cursor-pointer whitespace-nowrap shrink-0"
                 >
                   {allExpanded ? t("match.collapseAll") : t("match.expandAll")}
                 </button>
               </div>
 
-              {/* Expandable/Collapsible List of Sets */}
+              {/* Expandable/Collapsible List of Sets (newest/live first) */}
               <div className="space-y-3">
-                {completedSetsWithGames.map((s) => {
-                  const isExpanded = Boolean(expandedSets[s.setNumber]);
+                {orderedSets.map((s, sIdx) => {
+                  const isExpanded = expandedSets[s.setNumber] ?? sIdx === 0;
                   const ralliesCount = s.ralliesHistory.length;
                   const sideoutsCount = s.ralliesHistory.filter((r: any) => r.is_sideout).length;
                   const servicePointsCount = s.ralliesHistory.filter((r: any) => !r.is_sideout).length;
+                  const matchingTimeouts = setTimeoutEvents.filter(
+                    (ev: any) =>
+                      ev.event_data?.set === s.setNumber ||
+                      (!ev.event_data?.set && orderedSets.length === 1)
+                  );
 
                   return (
                     <div
@@ -1762,14 +1971,15 @@ export default function MatchDetailClient({
                       <button
                         type="button"
                         onClick={() => toggleSetExpanded(s.setNumber)}
-                        className="w-full p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left hover:bg-surface-container-high transition-colors cursor-pointer"
+                        className="w-full px-3.5 py-3 flex items-center justify-between gap-3 text-left hover:bg-surface-container-high transition-colors cursor-pointer"
                       >
-                        {/* Left: Set and Score */}
-                        <div className="flex items-center gap-2.5">
-                          <span className="px-2 py-0.5 rounded-md bg-surface-container font-mono text-xs font-semibold text-text-secondary border border-outline-variant">
-                            SET {s.setNumber}
+                        {/* Left: Set, Score, and Live dot */}
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-xs font-semibold text-text-primary whitespace-nowrap">
+                            Set {s.setNumber}
                           </span>
-                          <span className="font-mono tabular-nums text-sm font-semibold text-text-primary">
+                          <span className="text-text-muted text-xs">·</span>
+                          <span className="font-mono tabular-nums text-xs font-semibold text-text-primary whitespace-nowrap">
                             {s.home} - {s.away}
                           </span>
                           {s.tiebreak && (
@@ -1778,43 +1988,35 @@ export default function MatchDetailClient({
                             </span>
                           )}
                           {s.isLive && (
-                            <span className="px-2 py-0.5 rounded-md bg-surface-container border border-outline-variant text-text-primary text-[11px] font-medium flex items-center gap-1.5">
-                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
-                              Live
-                            </span>
+                            <>
+                              <span className="text-text-muted text-xs">·</span>
+                              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-text-primary whitespace-nowrap">
+                                <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                                {t("status.live")}
+                              </span>
+                            </>
                           )}
                         </div>
 
-                        {/* Right: Rallies, Side-outs, Pontos no Serviço */}
-                        <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap justify-between sm:justify-end">
+                        {/* Right: Compact inline stats + Chevron */}
+                        <div className="flex items-center gap-2 shrink-0">
                           {isVolleyballLike ? (
-                            <>
-                              <span className="px-2.5 py-0.5 rounded-md bg-surface-container font-mono text-xs text-text-secondary border border-outline-variant">
-                                {t("match.ralliesCount", { count: ralliesCount })}
-                              </span>
-                              <span className="px-2.5 py-0.5 rounded-md bg-surface-container font-mono text-xs text-text-secondary border border-outline-variant">
-                                {t("match.sideoutsCount", { count: sideoutsCount })}
-                              </span>
-                              <span className="px-2.5 py-0.5 rounded-md bg-surface-container font-mono text-xs text-text-secondary border border-outline-variant">
-                                {t("match.servicePointsCount", { count: servicePointsCount })}
-                              </span>
-                            </>
+                            <span className="text-[11px] font-mono tabular-nums text-text-muted whitespace-nowrap">
+                              {ralliesCount} {locale === "pt" ? "jogadas" : "rallies"} · {servicePointsCount} srv
+                            </span>
                           ) : (
-                            <>
-                              <span className="px-2.5 py-0.5 rounded-md bg-surface-container font-mono text-xs text-text-secondary border border-outline-variant">
-                                {t("match.gamesCount", { count: s.gamesHistory.length })}
-                              </span>
-                              {s.gamesHistory.filter((g: any) => g.is_break).length > 0 && (
-                                <span className="px-2.5 py-0.5 rounded-md bg-surface-container font-mono text-xs text-text-secondary border border-outline-variant">
-                                  {t("match.breaksCount", { count: s.gamesHistory.filter((g: any) => g.is_break).length })}
-                                </span>
-                              )}
-                            </>
+                            <span className="text-[11px] font-mono tabular-nums text-text-muted whitespace-nowrap">
+                              {t("match.gamesCount", { count: s.gamesHistory.length })}
+                              {s.gamesHistory.filter((g: any) => g.is_break).length > 0
+                                ? ` · ${t("match.breaksCount", {
+                                    count: s.gamesHistory.filter((g: any) => g.is_break).length,
+                                  })}`
+                                : ""}
+                            </span>
                           )}
 
-                          {/* Chevron Icon */}
                           <span
-                            className={`material-symbols-outlined text-text-muted text-[20px] transition-transform duration-200 ml-1 ${
+                            className={`material-symbols-outlined text-text-muted text-[18px] transition-transform duration-200 ${
                               isExpanded ? "rotate-180 text-text-primary" : ""
                             }`}
                           >
@@ -1825,35 +2027,29 @@ export default function MatchDetailClient({
 
                       {/* Expanded Section: Evolution of the score */}
                       {isExpanded && (
-                        <div className="px-5 pb-5 pt-2 border-t border-outline-variant">
+                        <div className="px-4 pb-4 pt-2 border-t border-outline-variant">
                           {isVolleyballLike ? (
-                            s.pointsProgression.length > 0 ? (
-                              <div className="pt-2">
-                                <span className="text-[11px] font-medium text-text-muted mb-2 block">
-                                  {t("match.scoreEvolution")}
-                                </span>
-                                <div className="flex items-center gap-1.5 overflow-x-auto py-1 scrollbar-none">
-                                  {s.pointsProgression.map((pt: string, ptIdx: number) => {
-                                    const isLast = ptIdx === s.pointsProgression.length - 1;
-                                    const r = s.ralliesHistory[ptIdx];
-                                    const isServicePoint = r ? !r.is_sideout : false;
-
-                                    return (
-                                      <span
-                                        key={ptIdx}
-                                        className={`px-2 py-0.5 rounded text-xs font-digital whitespace-nowrap border ${
-                                          isLast
-                                            ? "bg-text-primary text-surface-container-lowest font-bold border-text-primary"
-                                            : isServicePoint
-                                            ? "bg-surface-container border-outline-variant text-text-primary"
-                                            : "bg-surface-container-high/40 border-outline-variant/50 text-text-muted"
-                                        }`}
-                                      >
-                                        {pt}
-                                      </span>
-                                    );
-                                  })}
-                                </div>
+                            s.pointsProgression.length > 0 || s.ralliesHistory.length > 0 ? (
+                              <div className="pt-1">
+                                <ScoreProgressionRow
+                                  points={
+                                    s.pointsProgression.length > 0
+                                      ? s.pointsProgression
+                                      : s.ralliesHistory.map(
+                                          (r: any) =>
+                                            `${r.score_after?.home ?? 0}-${r.score_after?.away ?? 0}`
+                                        )
+                                  }
+                                  ralliesHistory={s.ralliesHistory}
+                                  timeoutEvents={matchingTimeouts}
+                                  teamAName={
+                                    formatTeamOrPlayerName(match.participants?.[0]?.name) || "Team 1"
+                                  }
+                                  teamBName={
+                                    formatTeamOrPlayerName(match.participants?.[1]?.name) || "Team 2"
+                                  }
+                                  locale={locale}
+                                />
                               </div>
                             ) : (
                               <div className="pt-2 text-xs text-text-muted">
@@ -2044,7 +2240,7 @@ export default function MatchDetailClient({
                   <div className="px-4 py-2.5 bg-surface-container-high/40 border-b border-outline-variant text-xs font-medium text-text-secondary">
                     {locale === "pt" ? "Cronologia do jogo" : "Match timeline"}
                   </div>
-                  <div className="divide-y divide-outline-variant text-xs">
+                  <div className="py-2 text-xs">
                     {[...footballTimeline].reverse().map((ev: any, evIdx: number) => {
                       const isPt = locale === "pt";
                       const side = ev.event_data?.side || "home";
@@ -2072,6 +2268,8 @@ export default function MatchDetailClient({
                         : isPt ? "Golo" : "Goal";
 
                       const canEditGoal = Boolean(canManageOfficial && !isCard && !isSub && ev.id);
+                      const isFirst = evIdx === 0;
+                      const isLast = evIdx === footballTimeline.length - 1;
 
                       return (
                         <div
@@ -2106,49 +2304,72 @@ export default function MatchDetailClient({
                                 }
                               : undefined
                           }
-                          className={`group px-4 py-3 flex items-center justify-between gap-3 hover:bg-surface-container-high/30 transition-colors ${
+                          className={`group px-4 flex items-stretch justify-between gap-3 hover:bg-surface-container-high/30 transition-colors min-h-[42px] ${
                             canEditGoal ? "cursor-pointer" : ""
                           }`}
                         >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <span className="w-8 font-mono tabular-nums text-text-muted text-[11px] shrink-0">
+                          <div className="flex items-stretch gap-3 min-w-0 flex-1">
+                            <span className="w-8 font-mono tabular-nums text-text-muted text-[11px] shrink-0 flex items-center justify-end">
                               {minute}
                             </span>
-                            {isCard ? (
-                              <span
-                                className={`w-2.5 h-3.5 rounded-[2px] inline-block shrink-0 ${
-                                  cardColor === "red" ? "bg-rose-500" : "bg-amber-400"
+                            <div className="w-3.5 shrink-0 flex flex-col items-center">
+                              <div
+                                className={`w-px flex-1 ${
+                                  isFirst ? "bg-transparent" : "bg-outline-variant/60"
                                 }`}
                               />
-                            ) : isSub ? (
-                              <span className="material-symbols-outlined text-[16px] text-text-muted shrink-0">swap_horiz</span>
-                            ) : (
-                              <SportIcon sport={match.sport_type || "Football"} className="text-text-secondary text-[15px] shrink-0" />
-                            )}
-                            <div className="min-w-0 truncate">
+                              <div
+                                className={`w-2 h-2 rounded-full shrink-0 ${
+                                  isCard
+                                    ? cardColor === "red"
+                                      ? "bg-rose-500"
+                                      : "bg-amber-400"
+                                    : isFirst
+                                    ? "bg-text-primary"
+                                    : "bg-text-muted/70"
+                                }`}
+                              />
+                              <div
+                                className={`w-px flex-1 ${
+                                  isLast ? "bg-transparent" : "bg-outline-variant/60"
+                                }`}
+                              />
+                            </div>
+                            <div className="min-w-0 py-2.5 flex items-center flex-wrap gap-x-1.5">
+                              {isCard ? (
+                                <span
+                                  className={`w-2 h-3 rounded-[2px] inline-block shrink-0 ${
+                                    cardColor === "red" ? "bg-rose-500" : "bg-amber-400"
+                                  }`}
+                                />
+                              ) : isSub ? (
+                                <span className="material-symbols-outlined text-[15px] text-text-muted shrink-0">swap_horiz</span>
+                              ) : (
+                                <SportIcon sport={match.sport_type || "Football"} className="text-text-secondary text-[14px] shrink-0" />
+                              )}
                               <span className="font-medium text-text-primary">
                                 {teamName}
                               </span>
                               {!isCard && !isSub && scorerName && (
-                                <span className="text-text-secondary ml-1.5">
+                                <span className="text-text-secondary">
                                   · {scorerName}
                                   {assistName ? ` (ast. ${assistName})` : ""}
                                 </span>
                               )}
                               {canEditGoal && !scorerName && (
-                                <span className="text-text-muted/70 ml-1.5 group-hover:text-text-secondary transition-colors">
+                                <span className="text-text-muted/70 group-hover:text-text-secondary transition-colors">
                                   · {isPt ? "Atribuir marcador" : "Add scorer"}
                                 </span>
                               )}
                               {isSub && (playerIn || playerOut) && (
-                                <span className="text-text-secondary ml-1.5">
+                                <span className="text-text-secondary">
                                   · {playerIn ? `↑ ${playerIn}` : ""}
                                   {playerOut ? ` ↓ ${playerOut}` : ""}
                                 </span>
                               )}
                             </div>
                           </div>
-                          <div className="flex items-center gap-2 shrink-0">
+                          <div className="flex items-center gap-2 shrink-0 py-2.5">
                             {canEditGoal && scorerName && (
                               <span className="material-symbols-outlined text-[14px] text-text-muted opacity-0 group-hover:opacity-100 transition-opacity">
                                 edit

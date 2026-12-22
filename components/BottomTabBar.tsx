@@ -3,15 +3,13 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
-import { useNotifications } from "@/lib/hooks/useNotifications";
 import { useTranslation } from "@/lib/i18n/LanguageContext";
 
 export default function BottomTabBar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { user } = useAuth();
-  const { t } = useTranslation();
-  const { unreadCount } = useNotifications();
+  const { t, locale } = useTranslation();
 
   // Hide on overlay, scoreboard, and guest landing page
   if (
@@ -27,7 +25,11 @@ export default function BottomTabBar() {
   const isMatchesActive = isHome && activeTab === "matches";
   const isTournamentsActive = isHome && activeTab === "tournaments";
   const isFollowingActive = isHome && activeTab === "following";
-  const isNotificationsActive = pathname === "/notifications";
+  const isMyEventsActive =
+    pathname === "/my-matches" ||
+    pathname === "/my-tournaments" ||
+    pathname === "/umpire-matches";
+  const isSettingsActive = pathname?.startsWith("/settings");
 
   return (
     <nav
@@ -92,29 +94,42 @@ export default function BottomTabBar() {
           )}
         </Link>
 
-        {/* Alerts / Notifications Tab */}
+        {/* My Events Tab */}
         <Link
-          href={user ? "/notifications" : "/?auth=login"}
+          href={user ? "/my-matches" : "/?auth=login"}
           prefetch={false}
           scroll={false}
-          className={`flex-1 flex flex-col items-center justify-center py-1.5 px-2 rounded-lg transition-colors relative ${
-            isNotificationsActive
+          className={`flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-lg transition-colors ${
+            isMyEventsActive
               ? "text-text-primary"
               : "text-text-muted hover:text-text-secondary"
           }`}
         >
-          <div className="relative">
-            <span className="material-symbols-outlined text-[20px]">notifications</span>
-            {user && unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1.5 min-w-[14px] h-[14px] bg-error text-white text-[9px] font-semibold flex items-center justify-center rounded-full px-0.5 border border-[#0b0d14]">
-                {unreadCount > 9 ? "9+" : unreadCount}
-              </span>
-            )}
-          </div>
-          <span className="text-[10px] font-medium tracking-tight mt-0.5">
-            {t("nav.notifications")}
+          <span className="material-symbols-outlined text-[20px]">grid_view</span>
+          <span className="text-[10px] font-medium tracking-tight mt-0.5 whitespace-nowrap">
+            {locale === "pt" ? "Eventos" : "My Events"}
           </span>
-          {isNotificationsActive && (
+          {isMyEventsActive && (
+            <span className="w-1 h-1 rounded-full bg-text-primary mt-0.5" />
+          )}
+        </Link>
+
+        {/* Settings Tab */}
+        <Link
+          href={user ? "/settings" : "/?auth=login"}
+          prefetch={false}
+          scroll={false}
+          className={`flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-lg transition-colors ${
+            isSettingsActive
+              ? "text-text-primary"
+              : "text-text-muted hover:text-text-secondary"
+          }`}
+        >
+          <span className="material-symbols-outlined text-[20px]">person</span>
+          <span className="text-[10px] font-medium tracking-tight mt-0.5 whitespace-nowrap">
+            {t("nav.settings")}
+          </span>
+          {isSettingsActive && (
             <span className="w-1 h-1 rounded-full bg-text-primary mt-0.5" />
           )}
         </Link>

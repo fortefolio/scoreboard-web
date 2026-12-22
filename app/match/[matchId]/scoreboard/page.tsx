@@ -23,6 +23,7 @@ function ScoreboardContent() {
   const activeSupabase = authSupabase || supabase;
   const [match, setMatch] = useState<any>(null);
   const [rules, setRules] = useState<any>(null);
+  const [isPro, setIsPro] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [isStreamModalOpen, setIsStreamModalOpen] = useState(false);
 
@@ -35,6 +36,25 @@ function ScoreboardContent() {
         authUser.id === match.organizer_id ||
         authUser.id === match.tournaments?.organizer_id)
   );
+
+  useEffect(() => {
+    if (!authUser?.id) {
+      setIsPro(false);
+      return;
+    }
+    let cancelled = false;
+    activeSupabase
+      .from("users")
+      .select("subscription_tier")
+      .eq("id", authUser.id)
+      .single()
+      .then(({ data }) => {
+        if (!cancelled) setIsPro(data?.subscription_tier === "pro");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [authUser?.id, activeSupabase]);
 
   useEffect(() => {
     let cancelled = false;
@@ -113,6 +133,25 @@ function ScoreboardContent() {
       }
     };
   }, [matchIdStr, activeSupabase, authUser?.id]);
+
+  useEffect(() => {
+    if (!authUser?.id) {
+      setIsPro(false);
+      return;
+    }
+    let cancelled = false;
+    activeSupabase
+      .from("users")
+      .select("subscription_tier")
+      .eq("id", authUser.id)
+      .single()
+      .then(({ data }) => {
+        if (!cancelled) setIsPro(data?.subscription_tier === "pro");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [authUser?.id, activeSupabase]);
 
   useEffect(() => {
     if (match?.status === 'completed') {
@@ -201,6 +240,7 @@ function ScoreboardContent() {
               }
               extraTimeMinutes={rules?.extra_time_minutes ?? match?.settings?.extra_time_minutes ?? 15}
               tieBreaker={rules?.tie_breaker ?? match?.settings?.tie_breaker ?? "none"}
+              isPro={isPro}
             />
           )}
 
@@ -219,6 +259,7 @@ function ScoreboardContent() {
               matchData={match}
               rules={rules}
               canEdit={canEdit}
+              isPro={isPro}
             />
           )}
         </div>

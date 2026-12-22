@@ -171,4 +171,49 @@ describe("VolleyballScoreboard UI Interaction & Real Stats Tests", () => {
       expect(screen.getAllByText(/SERVING/i)[0]).toBeInTheDocument();
     });
   });
+
+  it("shows Mandatory Court Switch in Set 5 only when the leading team reaches 8, not when the trailing team reaches 8", () => {
+    const fourCompletedSets = [
+      { home: 25, away: 20 },
+      { home: 20, away: 25 },
+      { home: 25, away: 20 },
+      { home: 20, away: 25 },
+    ];
+
+    const firstToEightMatch = {
+      ...mockVolleyballMatch,
+      sport_type: "Volleyball",
+      scores: {
+        serving_index: 0,
+        current: { home: 8, away: 5 },
+        sets: fourCompletedSets,
+        volleyball: {
+          sets: fourCompletedSets,
+          current_points: [8, 5],
+          timeouts: { home: 2, away: 2 },
+        },
+      },
+    };
+
+    const { rerender } = render(<VolleyballScoreboard matchData={firstToEightMatch} canEdit={true} />);
+    expect(screen.getByText(/Mandatory Court Switch/i)).toBeInTheDocument();
+
+    const trailingReachesEightMatch = {
+      ...mockVolleyballMatch,
+      sport_type: "Volleyball",
+      scores: {
+        serving_index: 0,
+        current: { home: 8, away: 12 },
+        sets: fourCompletedSets,
+        volleyball: {
+          sets: fourCompletedSets,
+          current_points: [8, 12],
+          timeouts: { home: 2, away: 2 },
+        },
+      },
+    };
+
+    rerender(<VolleyballScoreboard matchData={trailingReachesEightMatch} canEdit={true} />);
+    expect(screen.queryByText(/Mandatory Court Switch/i)).not.toBeInTheDocument();
+  });
 });

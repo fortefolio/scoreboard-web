@@ -33,6 +33,34 @@ export function formatNotificationTitle(title: string, data: Record<string, any>
       ? data?.team2_name
       : null;
 
+  // Stacked per-match notification format uses `Team1 - Team2` as title + `data.history` for events.
+  // For in-app cards (which already render the team names in the score pill), show the latest event as the headline.
+  const latestEvent =
+    Array.isArray(data?.history) && typeof data.history[0] === "string"
+      ? data.history[0].trim()
+      : "";
+  if (latestEvent) {
+    if (data?.type === "match_completed") {
+      const colonIdx = latestEvent.indexOf(":");
+      const scoresPart = colonIdx !== -1 ? latestEvent.slice(colonIdx + 1).trim() : "";
+      const base = isPt ? "Fim do Jogo" : "Match Ended";
+      return scoresPart ? `${base} · ${scoresPart}` : base;
+    }
+    if (data?.type === "match_started") {
+      return isPt ? "Jogo Iniciado" : "Match Started";
+    }
+    if (data?.event_kind === "goal" && actorTeam) {
+      return isPt ? `Golo · ${actorTeam}${deltaSuffix}` : `Goal · ${actorTeam}${deltaSuffix}`;
+    }
+    if (data?.event_kind === "red_card" && actorTeam) {
+      return isPt ? `Cartão Vermelho · ${actorTeam}` : `Red Card · ${actorTeam}`;
+    }
+    if (data?.event_kind === "yellow_card" && actorTeam) {
+      return isPt ? `Cartão Amarelo · ${actorTeam}` : `Yellow Card · ${actorTeam}`;
+    }
+    return latestEvent;
+  }
+
   const goalMatch = title.match(/^Goal for (.+?)!(?:\s*\(\+\d+\))?$/);
   if (goalMatch) {
     return isPt ? `Golo · ${goalMatch[1]}${deltaSuffix}` : `Goal · ${goalMatch[1]}${deltaSuffix}`;
@@ -76,8 +104,17 @@ export function extractNotificationScorePill(
   data: Record<string, any> | undefined
 ): NotificationScorePillData | null {
   const scores = data?.scores;
-  const s1 = scores?.current?.home ?? scores?.home ?? scores?.team1;
-  const s2 = scores?.current?.away ?? scores?.away ?? scores?.team2;
+  const rawS1 = scores?.current?.home ?? scores?.home ?? scores?.team1;
+  const rawS2 = scores?.current?.away ?? scores?.away ?? scores?.team2;
+  const hasFinalSets =
+    Array.isArray(scores?.final_sets) &&
+    scores.final_sets.length >= 2 &&
+    typeof scores.final_sets[0] === "number" &&
+    typeof scores.final_sets[1] === "number";
+  const useFinalSets =
+    hasFinalSets && (data?.status === "completed" || (rawS1 === 0 && rawS2 === 0));
+  const s1 = useFinalSets ? scores.final_sets[0] : rawS1;
+  const s2 = useFinalSets ? scores.final_sets[1] : rawS2;
 
   if (typeof s1 === "number" && typeof s2 === "number" && data?.team1_name && data?.team2_name) {
     return {

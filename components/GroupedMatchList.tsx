@@ -112,7 +112,7 @@ export default function GroupedMatchList({
             className="bg-surface-container rounded-2xl border border-outline-variant overflow-hidden shadow-sm"
           >
             {/* Tournament / Standalone Group Header */}
-            <div className="bg-surface-container-high/60 border-b border-outline-variant px-3.5 sm:px-6 py-2.5 flex items-center justify-between gap-3">
+            <div className="bg-surface-container-high/60 border-b border-outline-variant px-3.5 sm:px-6 py-1.5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                 {group.tournamentId ? (
                   <>
@@ -148,8 +148,8 @@ export default function GroupedMatchList({
                   </>
                 ) : (
                   <>
-                    <div className="w-8 h-8 rounded-lg bg-surface-container border border-outline-variant flex items-center justify-center text-text-muted shrink-0">
-                      <span className="material-symbols-outlined text-[16px]">sports</span>
+                    <div className="w-6 h-6 rounded-md bg-surface-container border border-outline-variant flex items-center justify-center text-text-muted shrink-0">
+                      <span className="material-symbols-outlined text-[14px]">sports</span>
                     </div>
                     <span className="text-xs sm:text-sm font-semibold text-text-primary truncate">
                       {isPt ? "Jogos Isolados" : "Standalone Matches"}
@@ -188,6 +188,7 @@ export default function GroupedMatchList({
                       key={m.id}
                       match={m}
                       showMeta={!group.tournamentId}
+                      flat
                     />
                   ))}
                 </div>

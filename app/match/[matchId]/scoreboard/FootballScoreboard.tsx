@@ -57,6 +57,7 @@ export default function FootballScoreboard({
   halfMinutes = 45,
   extraTimeMinutes = 15,
   tieBreaker = "none",
+  isPro = false,
 }: { 
   matchData: any; 
   canEdit: boolean;
@@ -64,6 +65,7 @@ export default function FootballScoreboard({
   halfMinutes?: number;
   extraTimeMinutes?: number;
   tieBreaker?: FootballTieBreaker;
+  isPro?: boolean;
 }) {
   const activeSupabase = supabaseClient || supabase;
   const { t, translations, locale } = useTranslation();
@@ -329,7 +331,7 @@ export default function FootballScoreboard({
       };
       const eventKey = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : undefined;
       toast.success(`GOLO! ${side === "home" ? teamHome : teamAway}`);
-      if (eventKey) {
+      if (isPro && eventKey) {
         setPendingAttribution({
           idempotencyKey: eventKey,
           side,

@@ -1,8 +1,8 @@
 "use client";
 
-import SportFilterBar from "@/components/SportFilterBar";
 import SelectField from "@/components/SelectField";
 import { useTranslation } from "@/lib/i18n";
+import { SUPPORTED_SPORTS } from "@/lib/sports";
 
 export interface WorkspaceControlsBarProps {
   searchQuery: string;
@@ -24,7 +24,7 @@ export interface WorkspaceControlsBarProps {
 }
 
 /**
- * Shared sport strip + search/status/date/view-mode toolbar used across the
+ * Shared search/sport/status/date toolbar used across the
  * My Workspace pages (My Matches, My Tournaments, Umpiring), matching Home.
  */
 export function WorkspaceControlsBar({
@@ -38,8 +38,6 @@ export function WorkspaceControlsBar({
   dateSort,
   onDateSortChange,
   onClearFilters,
-  viewMode,
-  onViewModeChange,
   newAction,
 }: WorkspaceControlsBarProps) {
   const { t } = useTranslation();
@@ -49,108 +47,113 @@ export function WorkspaceControlsBar({
     searchQuery !== "" ||
     dateSort !== "desc";
 
+  const sportOptions = [
+    { value: "all", label: t("sports.all") || "All Sports" },
+    ...SUPPORTED_SPORTS.map((s) => ({
+      value: s.value,
+      label: t(`sports.${s.i18nKey}`) || s.value,
+    })),
+  ];
+
   return (
-    <>
-      {/* Precision Controls Toolbar */}
-      <div className="relative z-20 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 sm:gap-4 mb-3 sm:mb-4 bg-surface-container/70 backdrop-blur-md p-2.5 sm:p-3 rounded-2xl border border-outline-variant shadow-sm">
-        {/* Top (mobile) / Left (desktop): Search */}
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-4 shrink-0">
-          <div className="relative flex items-center w-full sm:w-64 md:w-80 lg:w-96">
-            <span className="material-symbols-outlined absolute left-3.5 text-[17px] text-text-muted pointer-events-none">
-              search
+    <div className="relative z-20 flex flex-wrap items-center gap-3 sm:gap-4 mb-5 sm:mb-6 bg-surface-container/70 backdrop-blur-md p-2.5 sm:p-3 rounded-2xl border border-outline-variant shadow-sm">
+      {/* Search: left on desktop & mobile */}
+      <div className="relative flex items-center flex-1 min-w-0 sm:flex-none sm:w-64 md:w-72 lg:w-80 order-1">
+        <span className="material-symbols-outlined absolute left-3.5 text-[17px] text-text-muted pointer-events-none">
+          search
+        </span>
+        <input
+          type="text"
+          placeholder={searchPlaceholder}
+          value={searchQuery}
+          onChange={(e) => onSearchChange(e.target.value)}
+          className="w-full h-9 bg-surface-container-lowest text-text-primary text-xs sm:text-[13px] font-medium pl-10 pr-10 rounded-xl border border-outline-variant outline-none focus:border-text-secondary transition-colors placeholder:text-text-muted"
+        />
+        {searchQuery.length > 0 && (
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => onSearchChange("")}
+            aria-label={t("common.clearFilters")}
+            className="absolute right-3.5 text-text-muted hover:text-text-primary transition-colors cursor-pointer flex items-center justify-center"
+          >
+            <span
+              className="material-symbols-outlined text-[18px]"
+              style={{ fontVariationSettings: "'FILL' 1" }}
+            >
+              cancel
             </span>
-            <input
-              type="text"
-              placeholder={searchPlaceholder}
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-              className="w-full bg-surface-container-lowest text-text-primary text-xs sm:text-[13px] font-medium pl-10 pr-10 py-2 rounded-lg border border-outline-variant outline-none focus:border-text-secondary transition-colors placeholder:text-text-muted"
-            />
-            {searchQuery.length > 0 && (
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => onSearchChange("")}
-                aria-label={t("common.clearFilters")}
-                className="absolute right-3.5 text-text-muted hover:text-text-primary transition-colors cursor-pointer flex items-center justify-center"
-              >
-                <span
-                  className="material-symbols-outlined text-[18px]"
-                  style={{ fontVariationSettings: "'FILL' 1" }}
-                >
-                  cancel
-                </span>
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Bottom (mobile) / Right (desktop): Dropdowns on left, Action + Toggle on right */}
-        <div className="flex items-center justify-between sm:flex-1 gap-3">
-          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-            <div className="hidden sm:block h-6 w-px bg-outline-variant/60 shrink-0" />
-
-            <SelectField
-              variant="inline"
-              label={t("common.status")}
-              value={statusFilter}
-              onChange={onStatusChange}
-              options={[
-                { value: "all", label: t("status.all") },
-                { value: "ongoing", label: t("status.live") },
-                { value: "scheduled", label: t("status.scheduled") },
-                { value: "completed", label: t("status.completed") },
-              ]}
-            />
-
-            <div className="hidden sm:block h-6 w-px bg-outline-variant/60 shrink-0" />
-
-            <SelectField
-              variant="inline"
-              label={t("common.date")}
-              value={dateSort}
-              onChange={(val) => onDateSortChange(val as "desc" | "asc")}
-              options={[
-                { value: "desc", label: t("common.recentFirst") },
-                { value: "asc", label: t("common.oldestFirst") },
-              ]}
-            />
-
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={onClearFilters}
-                title={t("common.clearFilters")}
-                className="text-xs font-medium text-text-muted hover:text-text-primary transition-colors cursor-pointer flex items-center gap-1 shrink-0"
-              >
-                <span className="material-symbols-outlined text-[15px]">close</span>
-                <span className="hidden md:inline">{t("common.clearFilters")}</span>
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {newAction && (
-              <button
-                type="button"
-                onClick={newAction.onClick}
-                aria-label={newAction.label}
-                title={newAction.label}
-                className="h-8 w-8 sm:h-auto sm:w-auto sm:px-3 sm:py-1.5 rounded-lg bg-text-primary hover:bg-white text-surface-container-lowest font-medium text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0 shadow-sm"
-              >
-                <span className="material-symbols-outlined text-[16px]">add</span>
-                <span className="hidden sm:inline">{newAction.label}</span>
-              </button>
-            )}
-          </div>
-        </div>
+          </button>
+        )}
       </div>
 
-      {/* Horizontal Sport Filter Bar */}
-      <div className="mb-5 sm:mb-6">
-        <SportFilterBar selectedSport={sportFilter} onSelectSport={onSportChange} />
+      {/* Dropdowns: full second row on mobile, inline middle on desktop */}
+      <div className="flex flex-wrap items-center gap-3 sm:gap-4 w-full sm:w-auto sm:flex-1 min-w-0 order-3 sm:order-2">
+        <div className="hidden sm:block h-6 w-px bg-outline-variant/60 shrink-0" />
+
+        <SelectField
+          variant="inline"
+          label={t("common.sport") || "Sport"}
+          value={sportFilter}
+          onChange={onSportChange}
+          options={sportOptions}
+        />
+
+        <div className="hidden sm:block h-6 w-px bg-outline-variant/60 shrink-0" />
+
+        <SelectField
+          variant="inline"
+          label={t("common.status")}
+          value={statusFilter}
+          onChange={onStatusChange}
+          options={[
+            { value: "all", label: t("status.all") },
+            { value: "ongoing", label: t("status.live") },
+            { value: "scheduled", label: t("status.scheduled") },
+            { value: "completed", label: t("status.completed") },
+          ]}
+        />
+
+        <div className="hidden sm:block h-6 w-px bg-outline-variant/60 shrink-0" />
+
+        <SelectField
+          variant="inline"
+          label={t("common.date")}
+          value={dateSort}
+          onChange={(val) => onDateSortChange(val as "desc" | "asc")}
+          options={[
+            { value: "desc", label: t("common.recentFirst") },
+            { value: "asc", label: t("common.oldestFirst") },
+          ]}
+        />
+
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={onClearFilters}
+            title={t("common.clearFilters")}
+            className="text-xs font-medium text-text-muted hover:text-text-primary transition-colors cursor-pointer flex items-center gap-1 shrink-0"
+          >
+            <span className="material-symbols-outlined text-[15px]">close</span>
+            <span className="hidden md:inline">{t("common.clearFilters")}</span>
+          </button>
+        )}
       </div>
-    </>
+
+      {/* Single New Action button: next to search on mobile, far right on desktop */}
+      {newAction && (
+        <button
+          type="button"
+          onClick={newAction.onClick}
+          aria-label={newAction.label}
+          title={newAction.label}
+          className="order-2 sm:order-3 h-9 w-9 sm:h-auto sm:w-auto sm:px-3 sm:py-1.5 rounded-xl sm:rounded-lg bg-text-primary hover:bg-white text-surface-container-lowest font-medium text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0 shadow-sm"
+        >
+          <span className="material-symbols-outlined text-[18px] sm:text-[16px]">add</span>
+          <span className="hidden sm:inline">{newAction.label}</span>
+        </button>
+      )}
+    </div>
   );
 }
 

@@ -213,7 +213,7 @@ export const en: Translations = {
     deleteMatch: "Delete Match",
     deleteMatchConfirm: "Are you sure you want to permanently delete this match? All recorded scores, set histories, and event logs for this match will be removed.",
     lockedTournamentMatch: "Matches belonging to a tournament cannot be deleted individually",
-    scoreProgress: "Progress",
+    scoreProgress: "Timeline",
     matchRules: "Rules",
     matchOfficial: "Official",
     quarterBreakdown: "Quarter & Point-by-Point Breakdown",

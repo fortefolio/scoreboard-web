@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
@@ -24,11 +24,13 @@ import type { RosterPlayer, SetSubstitutionEntry } from "@/lib/rosters/roster";
 export default function VolleyballScoreboard({ 
   matchData, 
   rules, 
-  canEdit 
+  canEdit,
+  isPro = false,
 }: { 
   matchData: any; 
   rules?: any;
   canEdit: boolean;
+  isPro?: boolean;
 }) {
   const { t, translations, locale } = useTranslation();
   const isBeachVolleyball = matchData?.sport_type === "Beach Volleyball";
@@ -59,6 +61,9 @@ export default function VolleyballScoreboard({
   const [isTossing, setIsTossing] = useState(false);
   const [isFinalizeModalOpen, setIsFinalizeModalOpen] = useState(false);
   const [isSubModalOpen, setIsSubModalOpen] = useState(false);
+  const [sidesSwapped, setSidesSwapped] = useState(false);
+  const writeQueueRef = useRef<Promise<any>>(Promise.resolve());
+  const pendingWritesRef = useRef(0);
   const [rosters] = useState<[RosterPlayer[], RosterPlayer[]]>([
     (matchData?.participants?.[0]?.players as RosterPlayer[]) || [],
     (matchData?.participants?.[1]?.players as RosterPlayer[]) || [],
@@ -66,12 +71,35 @@ export default function VolleyballScoreboard({
   const [setSubsHistory, setSetSubsHistory] = useState<
     Record<number, { home: SetSubstitutionEntry[]; away: SetSubstitutionEntry[] }>
   >(matchData?.scores?.volleyball?.set_subs || {});
+  const [detailedStatsEnabled, setDetailedStatsEnabled] = useState(false);
+  const [lastScoresSnapshot, setLastScoresSnapshot] = useState<any>(null);
+  const [pendingStatTag, setPendingStatTag] = useState<{
+    teamName: string;
+    scoreLabel: string;
+    setAdvanced: boolean;
+  } | null>(null);
+
+  const isVolleySport = !isBadminton && !isTableTennis && !isPickleball;
+  const statTagOptions = isVolleySport
+    ? [
+        { key: "Spike", label: locale === "pt" ? "Ataque" : "Spike" },
+        { key: "Block", label: locale === "pt" ? "Bloco" : "Block" },
+        { key: "Ace", label: locale === "pt" ? "Ás" : "Ace" },
+        { key: "Opp. Error", label: locale === "pt" ? "Erro Adv." : "Opp. Error" },
+      ]
+    : [
+        { key: "Winner", label: "Winner" },
+        { key: "Ace", label: locale === "pt" ? "Ás" : "Ace" },
+        { key: "Forced Error", label: locale === "pt" ? "Erro Forçado" : "Forced Error" },
+        { key: "Unforced Error", label: locale === "pt" ? "Erro Não Forçado" : "Unforced Error" },
+      ];
 
   const teamHome = matchData?.participants?.[0]?.name || "Equipa A";
   const teamAway = matchData?.participants?.[1]?.name || "Equipa B";
 
-  // Sync state when matchData updates via real-time
+  // Sync state when matchData updates via real-time (skip stale echoes while local writes are in flight)
   useEffect(() => {
+    if (pendingWritesRef.current > 0) return;
     if (matchData?.scores) {
       setCurrentPoints({
         home: matchData.scores.current?.home ?? 0,
@@ -79,11 +107,14 @@ export default function VolleyballScoreboard({
       });
 
       const rawSets =
+        (Array.isArray(matchData.scores.sets) && matchData.scores.sets.length > 0
+          ? matchData.scores.sets
+          : null) ||
         matchData.scores.volleyball?.sets ||
         matchData.scores.set_scores ||
-        matchData.scores.sets ||
         [];
       const formattedSets = rawSets.map((s: any) => ({
+        ...s,
         home: s.team1 ?? s.home ?? 0,
         away: s.team2 ?? s.away ?? 0,
       }));
@@ -169,7 +200,7 @@ export default function VolleyballScoreboard({
     const nextTimeouts = setAdvanced ? { home: defaultTimeouts, away: defaultTimeouts } : timeouts;
     if (setAdvanced) {
       setTimeouts(nextTimeouts);
-      setSetHistory(nextEngineState.sets.map((s) => ({ home: s.home, away: s.away })));
+      setSetHistory(nextEngineState.sets.map((s) => ({ ...s, home: s.home, away: s.away })));
       setSetsWon({ home: nextEngineState.final_sets[0], away: nextEngineState.final_sets[1] });
     }
 
@@ -189,19 +220,112 @@ export default function VolleyballScoreboard({
       },
     };
 
-    const { error } = await recordMatchEventAtomic(supabase, {
-      matchId: matchData.id,
-      newScores,
-      newStatus: nextEngineState.match_won ? "completed" : undefined,
-      eventData: {
-        type: "point_won",
-        side,
-      },
-    });
+    if (isPro && detailedStatsEnabled) {
+      setLastScoresSnapshot(newScores);
+      setPendingStatTag({
+        teamName: side === "home" ? teamHome : teamAway,
+        scoreLabel: `${nextEngineState.current.home}-${nextEngineState.current.away}`,
+        setAdvanced,
+      });
+    } else {
+      setPendingStatTag(null);
+    }
+
+    const enqueueWrite = async () => {
+      pendingWritesRef.current += 1;
+      try {
+        const res = await recordMatchEventAtomic(supabase, {
+          matchId: matchData.id,
+          newScores,
+          newStatus: nextEngineState.match_won ? "completed" : undefined,
+          eventData: {
+            type: "point_won",
+            side,
+          },
+        });
+        return res;
+      } finally {
+        pendingWritesRef.current = Math.max(0, pendingWritesRef.current - 1);
+      }
+    };
+
+    const writePromise = writeQueueRef.current.then(enqueueWrite, enqueueWrite);
+    writeQueueRef.current = writePromise;
+    const { error } = await writePromise;
 
     if (error) {
       console.error("Error recording point:", error);
-      toast.error("Erro ao registar ponto");
+      // Roll back optimistic state so the console stays in sync with persisted DB state
+      setUndoStack((prev) => prev.slice(0, -1));
+      setCurrentPoints(prevSnapshot.current);
+      if (setAdvanced) {
+        setSetHistory(setHistory);
+        setSetsWon(setsWon);
+        setTimeouts(timeouts);
+      }
+      setServerIdx(serverIdx);
+      setServerNumber(serverNumber);
+      setTechTimeoutAlert(techTimeoutAlert);
+      setChangeEndsAlert(changeEndsAlert);
+      toast.error(error.message || "Erro ao registar ponto");
+    }
+  };
+
+  const handleTagLastRally = async (tagKey: string) => {
+    if (!canEdit || !isPro || !lastScoresSnapshot || !pendingStatTag) return;
+    playSound("tap");
+
+    const vball = { ...(lastScoresSnapshot.volleyball || {}) };
+    const updatedSets = Array.isArray(lastScoresSnapshot.sets)
+      ? [...lastScoresSnapshot.sets]
+      : Array.isArray(vball.sets)
+      ? [...vball.sets]
+      : [];
+    const updatedCurrentRallies = Array.isArray(vball.current_set_rallies)
+      ? [...vball.current_set_rallies]
+      : [];
+
+    if (pendingStatTag.setAdvanced && updatedSets.length > 0) {
+      const lastSet = { ...updatedSets[updatedSets.length - 1] };
+      const rallies = Array.isArray(lastSet.rallies_history) ? [...lastSet.rallies_history] : [];
+      if (rallies.length > 0) {
+        rallies[rallies.length - 1] = { ...rallies[rallies.length - 1], stat_tag: tagKey };
+        lastSet.rallies_history = rallies;
+        updatedSets[updatedSets.length - 1] = lastSet;
+      }
+    } else if (updatedCurrentRallies.length > 0) {
+      updatedCurrentRallies[updatedCurrentRallies.length - 1] = {
+        ...updatedCurrentRallies[updatedCurrentRallies.length - 1],
+        stat_tag: tagKey,
+      };
+    }
+
+    const updatedScores = {
+      ...lastScoresSnapshot,
+      sets: updatedSets,
+      set_scores: updatedSets.map((s: any) => ({
+        home: s.home ?? s.team1 ?? 0,
+        away: s.away ?? s.team2 ?? 0,
+      })),
+      volleyball: {
+        ...vball,
+        current_set_rallies: updatedCurrentRallies,
+      },
+    };
+
+    setLastScoresSnapshot(updatedScores);
+    setPendingStatTag(null);
+
+    const { error } = await recordMatchEventAtomic(supabase, {
+      matchId: matchData.id,
+      newScores: updatedScores,
+      eventData: {
+        type: "stat_tag",
+        stat_tag: tagKey,
+      },
+    });
+    if (error) {
+      toast.error(error.message || "Erro ao registar estatística");
     }
   };
 
@@ -301,6 +425,8 @@ export default function VolleyballScoreboard({
       eventData: {
         type: "timeout",
         side,
+        set: currentSetNum,
+        score_after: { home: currentPoints.home, away: currentPoints.away },
         timeouts: newTimeouts,
       },
     });
@@ -350,16 +476,17 @@ export default function VolleyballScoreboard({
     currentPoints.away >= pointCap - 1;
 
   // Court switch reminder
+  const maxPoints = Math.max(currentPoints.home, currentPoints.away);
   const isCourtSwitch =
     changeEndsAlert ||
     (isBeachVolleyball
       ? (currentPoints.home + currentPoints.away) > 0 &&
         (currentPoints.home + currentPoints.away) % (isDecidingSet ? 5 : 7) === 0
       : isBadminton
-      ? isDecidingSet && (currentPoints.home === 11 || currentPoints.away === 11)
+      ? isDecidingSet && maxPoints === 11 && currentPoints.home !== currentPoints.away
       : isTableTennis
-      ? isDecidingSet && (currentPoints.home === 5 || currentPoints.away === 5)
-      : !isPickleball && isDecidingSet && (currentPoints.home === 8 || currentPoints.away === 8));
+      ? isDecidingSet && maxPoints === 5 && currentPoints.home !== currentPoints.away
+      : !isPickleball && isDecidingSet && maxPoints === 8 && currentPoints.home !== currentPoints.away);
 
   const renderTeamColumn = (side: "home" | "away") => {
     const isHome = side === "home";
@@ -458,6 +585,52 @@ export default function VolleyballScoreboard({
     );
   };
 
+  const handleToggleStats = () => {
+    if (!isPro) {
+      toast.info(
+        locale === "pt"
+          ? "O modo de estatísticas detalhadas (Ataque, Bloco, Ás, Erro) é exclusivo do plano PRO."
+          : "Detailed Stat Mode (Spike, Block, Ace, Error) is available on ScoreBoard PRO."
+      );
+      return;
+    }
+    setDetailedStatsEnabled((prev) => {
+      if (prev) setPendingStatTag(null);
+      return !prev;
+    });
+  };
+
+  const renderStatsButton = (compact = false) => (
+    <button
+      type="button"
+      onClick={handleToggleStats}
+      aria-pressed={isPro && detailedStatsEnabled}
+      title={
+        isPro
+          ? detailedStatsEnabled
+            ? "Detailed stats enabled"
+            : "Enable detailed stats"
+          : locale === "pt"
+          ? "Estatísticas detalhadas (PRO)"
+          : "Detailed stats (PRO)"
+      }
+      className={`${
+        compact ? "h-7 px-2 text-[11px]" : "px-2.5 py-1.5 text-xs"
+      } rounded-lg border font-medium flex items-center gap-1 transition-colors cursor-pointer shrink-0 ${
+        isPro && detailedStatsEnabled
+          ? "bg-text-primary text-surface-container-lowest border-text-primary"
+          : "bg-surface-container-high hover:bg-surface-container-highest border-outline-variant text-text-secondary hover:text-text-primary"
+      }`}
+    >
+      <span className="material-symbols-outlined text-[14px]">
+        {isPro ? "analytics" : "lock"}
+      </span>
+      <span className={compact ? "hidden sm:inline" : ""}>
+        {isPro ? (detailedStatsEnabled ? "Stats: ON" : "Stats") : "Stats"}
+      </span>
+    </button>
+  );
+
   return (
     <div className="w-full max-w-5xl mx-auto flex flex-col items-center flex-1 min-h-0">
       {/* First Server Selector Modal */}
@@ -512,6 +685,25 @@ export default function VolleyballScoreboard({
         teamAway={teamAway}
         rightSlot={
           <div className="flex items-center gap-2">
+            {canEdit && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setSidesSwapped((prev) => !prev)}
+                  aria-pressed={sidesSwapped}
+                  className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1 cursor-pointer transition-colors ${
+                    sidesSwapped
+                      ? "bg-surface-container-highest text-text-primary border-outline"
+                      : "bg-surface-container-high hover:bg-surface-container-highest text-text-secondary hover:text-text-primary border-outline-variant"
+                  }`}
+                  title={locale === "pt" ? "Trocar lados (apenas visual)" : "Swap sides (console only)"}
+                >
+                  <span className="material-symbols-outlined text-[15px]">sync_alt</span>
+                  <span className="hidden sm:inline">{locale === "pt" ? "Trocar" : "Swap"}</span>
+                </button>
+                {renderStatsButton(false)}
+              </>
+            )}
             {canEdit && isIndoorVolleyball && (
               <button
                 type="button"
@@ -567,23 +759,35 @@ export default function VolleyballScoreboard({
             </div>
           )}
           {isCourtSwitch && (
-            <div className="bg-amber-500/10 border border-amber-500/30 px-4 py-2.5 rounded-xl flex items-center gap-2.5">
-              <span className="material-symbols-outlined text-amber-400 text-base">sync_alt</span>
-              <p className="text-amber-200 text-xs font-medium">
-                {locale === "pt"
-                  ? `Troca de Campo Obrigatória (${
-                      isBeachVolleyball
-                        ? isDecidingSet
-                          ? "múltiplos de 5 pontos"
-                          : "múltiplos de 7 pontos"
-                        : isBadminton
-                        ? "11 pontos na negra"
-                        : isTableTennis
-                        ? "5 pontos na negra"
-                        : "8 pontos na negra"
-                    })`
-                  : "Mandatory Court Switch"}
-              </p>
+            <div className="bg-amber-500/10 border border-amber-500/30 px-4 py-2.5 rounded-xl flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="material-symbols-outlined text-amber-400 text-base shrink-0">sync_alt</span>
+                <p className="text-amber-200 text-xs font-medium">
+                  {locale === "pt"
+                    ? `Troca de Campo Obrigatória (${
+                        isBeachVolleyball
+                          ? isDecidingSet
+                            ? "múltiplos de 5 pontos"
+                            : "múltiplos de 7 pontos"
+                          : isBadminton
+                          ? "11 pontos na negra"
+                          : isTableTennis
+                          ? "5 pontos na negra"
+                          : "8 pontos na negra"
+                      })`
+                    : "Mandatory Court Switch"}
+                </p>
+              </div>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => setSidesSwapped((prev) => !prev)}
+                  className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 border border-amber-400/40 text-xs font-medium flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[14px]">sync_alt</span>
+                  <span>{locale === "pt" ? "Trocar lados" : "Swap sides"}</span>
+                </button>
+              )}
             </div>
           )}
           {isDeuce && (
@@ -620,10 +824,11 @@ export default function VolleyballScoreboard({
           sportLabel: getSportTranslation(matchData.sport_type, t),
           eventName: matchData?.tournaments?.name || (locale === "pt" ? "Jogo Isolado" : "Single Match"),
           statusBadge: `Set ${currentSetNum}`,
+          extraActions: canEdit ? renderStatsButton(true) : undefined,
           onFinish: canEdit ? handleFinalizeMatch : undefined,
         }}
-        left={renderTeamColumn("home")}
-        leftActions={canEdit ? renderTeamActions("home") : undefined}
+        left={renderTeamColumn(sidesSwapped ? "away" : "home")}
+        leftActions={canEdit ? renderTeamActions(sidesSwapped ? "away" : "home") : undefined}
         center={
           <div className="flex flex-col items-center text-center order-1 md:order-2 py-4 compact:py-0">
             <span className="text-xs font-medium text-text-muted mb-1.5">
@@ -662,9 +867,35 @@ export default function VolleyballScoreboard({
             )}
           </div>
         }
-        right={renderTeamColumn("away")}
-        rightActions={canEdit ? renderTeamActions("away") : undefined}
+        right={renderTeamColumn(sidesSwapped ? "home" : "away")}
+        rightActions={canEdit ? renderTeamActions(sidesSwapped ? "home" : "away") : undefined}
       />
+
+      {canEdit && isPro && detailedStatsEnabled && pendingStatTag && (
+        <div className="w-full flex flex-wrap items-center gap-1.5 mb-4 px-1">
+          <span className="text-[11px] font-mono text-text-muted">
+            {pendingStatTag.scoreLabel}:
+          </span>
+          {statTagOptions.map((opt) => (
+            <button
+              key={opt.key}
+              type="button"
+              onClick={() => handleTagLastRally(opt.key)}
+              className="px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant text-[11px] font-medium text-text-primary transition-colors cursor-pointer"
+            >
+              {opt.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => setPendingStatTag(null)}
+            className="p-1 text-text-muted hover:text-text-primary cursor-pointer"
+            aria-label="Dismiss stat tag"
+          >
+            <span className="material-symbols-outlined text-[14px]">close</span>
+          </button>
+        </div>
+      )}
 
       {/* Set by Set Breakdown Table */}
       <ScoreboardSummaryCard title={locale === "pt" ? "Resumo por Set" : "Set Summary"}>

@@ -35,28 +35,16 @@ describe("UpgradeModal Component", () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it("renders modal with monthly and annual plan pricing when open", () => {
+  it("renders comparison table with both monthly and annual plan cards and subscribe buttons", () => {
     render(<UpgradeModal isOpen={true} onClose={vi.fn()} />);
 
     expect(screen.getByText(/Host & Manage Your Tournaments/i)).toBeInTheDocument();
-    // Default is annual (€34.99)
+    expect(screen.getByText(/Free/i)).toBeInTheDocument();
     expect(screen.getByText("€34.99")).toBeInTheDocument();
-    expect(screen.getByText(/-27%/i)).toBeInTheDocument();
-  });
-
-  it("toggles between monthly and annual billing cycles", () => {
-    render(<UpgradeModal isOpen={true} onClose={vi.fn()} />);
-
-    const monthlyButton = screen.getByRole("button", { name: /^Monthly$/i });
-    fireEvent.click(monthlyButton);
-
     expect(screen.getByText("€3.99")).toBeInTheDocument();
-    expect(screen.getByText(/\/ month/i)).toBeInTheDocument();
-
-    const annualButton = screen.getByRole("button", { name: /Annual/i });
-    fireEvent.click(annualButton);
-
-    expect(screen.getByText("€34.99")).toBeInTheDocument();
+    expect(screen.getByText(/-27%/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Subscribe Annual/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Subscribe Monthly/i })).toBeInTheDocument();
   });
 
   it("allows redeeming a club beta voucher code", async () => {

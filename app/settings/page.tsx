@@ -691,7 +691,7 @@ export default function SettingsPage() {
                       onClick={() => setShowUpgradeModal(true)}
                       className="bg-surface-container hover:bg-surface-container-highest border border-outline-variant text-text-primary text-xs font-medium px-3 py-1.5 rounded-lg transition-colors cursor-pointer shrink-0"
                     >
-                      {locale === "pt" ? "Aderir ao Pro (€3.99/mês)" : "Upgrade to Pro (€3.99/mo)"}
+                      {locale === "pt" ? "Aderir ao Pro" : "Upgrade to Pro"}
                     </button>
                   ) : subDetails?.provider === "stripe" ? (
                     <button

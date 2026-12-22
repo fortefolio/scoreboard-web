@@ -28,6 +28,7 @@ export interface CompactHeaderConfig {
   sportLabel: string;
   eventName: string;
   statusBadge?: string;
+  extraActions?: React.ReactNode;
   onFinish?: () => void;
   finishLabel?: string;
 }
@@ -141,6 +142,7 @@ export function ScoreboardMainCard({
               <span className="hidden sm:inline">OBS</span>
             </button>
           )}
+          {compactHeader.extraActions}
           {compactHeader.onFinish && (
             <button
               type="button"

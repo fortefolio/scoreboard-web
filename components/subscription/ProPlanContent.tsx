@@ -5,7 +5,14 @@ import Link from "next/link";
 import { createBrowserClient } from "@supabase/ssr";
 import { toast } from "sonner";
 import { useTranslation } from "@/lib/i18n/LanguageContext";
-import { startStripeCheckout, openStripeBillingPortal } from "@/lib/stripe/billing";
+import {
+  DEFAULT_STRIPE_PRICES,
+  fetchStripePrices,
+  formatStripeAmount,
+  openStripeBillingPortal,
+  startStripeCheckout,
+  type StripePricesMap,
+} from "@/lib/stripe/billing";
 
 interface ProPlanContentProps {
   isAlreadyPro?: boolean;
@@ -24,9 +31,8 @@ export function ProPlanContent({
 }: ProPlanContentProps) {
   const { locale } = useTranslation();
   const isPt = locale === "pt";
-  const [billingCycle, setBillingCycle] = useState<"monthly" | "annual">("annual");
   const [currency, setCurrency] = useState<"eur" | "usd">("eur");
-  const [loadingCheckout, setLoadingCheckout] = useState(false);
+  const [prices, setPrices] = useState<StripePricesMap>(DEFAULT_STRIPE_PRICES);
 
   useEffect(() => {
     try {
@@ -43,10 +49,23 @@ export function ProPlanContent({
     } catch {
       // Keep default EUR
     }
+
+    let active = true;
+    fetchStripePrices().then((data) => {
+      if (active) setPrices(data);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const currencySymbol = currency === "usd" ? "$" : "€";
+  const currencyPrices = prices[currency];
+  const monthlyAmount = currencyPrices.monthly?.unitAmount ?? 399;
+  const annualAmount = currencyPrices.annual?.unitAmount ?? 3499;
+  const savingsPct = currencyPrices.savingsPercent ?? 27;
+  const annualMonthlyEquiv = formatStripeAmount(Math.floor(annualAmount / 12), currency);
   const [loadingPortal, setLoadingPortal] = useState(false);
+  const [loadingCycle, setLoadingCycle] = useState<"monthly" | "annual" | null>(null);
   const [voucherCode, setVoucherCode] = useState("");
   const [redeemingVoucher, setRedeemingVoucher] = useState(false);
   const [showVoucherInput, setShowVoucherInput] = useState(isAlreadyPro);
@@ -56,10 +75,10 @@ export function ProPlanContent({
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   );
 
-  const handleStripeCheckout = async () => {
+  const handleStripeCheckout = async (cycle: "monthly" | "annual") => {
     try {
-      setLoadingCheckout(true);
-      const url = await startStripeCheckout(supabase, billingCycle, currency);
+      setLoadingCycle(cycle);
+      const url = await startStripeCheckout(supabase, cycle, currency);
       window.location.href = url;
     } catch (err: any) {
       if (err?.message === "AUTH_REQUIRED") {
@@ -69,7 +88,7 @@ export function ProPlanContent({
       console.error("Stripe Checkout Error:", err);
       toast.error(err?.message || (isPt ? "Erro ao iniciar pagamento" : "Failed to initiate checkout"));
     } finally {
-      setLoadingCheckout(false);
+      setLoadingCycle(null);
     }
   };
 
@@ -121,63 +140,49 @@ export function ProPlanContent({
     }
   };
 
-  const features = [
-    isPt ? "Criação ilimitada de torneios e ligas" : "Unlimited tournament creation & brackets",
-    isPt ? "Fases de grupos + fases a eliminar automatizadas" : "Group stages + knockout brackets support",
-    isPt ? "Atribuição e nomeação de árbitros oficiais" : "Official referee & umpire assignments",
-    isPt ? "Exportação de resultados e classificações (PDF / CSV)" : "Export fixtures & standings (PDF / CSV)",
-    isPt ? "Marcador limpo para transmissões em direto (OBS / vMix)" : "Clean broadcast scoreboard overlay for live streams (OBS / vMix)",
+  const comparisonRows = [
+    {
+      label: isPt ? "Jogos & marcadores ao vivo" : "Live matches & scoreboards",
+      free: true,
+      pro: true,
+    },
+    {
+      label: isPt ? "Seguir equipas & notificações" : "Follow teams & notifications",
+      free: true,
+      pro: true,
+    },
+    {
+      label: isPt ? "Criação ilimitada de torneios e ligas" : "Unlimited tournament creation & brackets",
+      free: false,
+      pro: true,
+    },
+    {
+      label: isPt ? "Fases de grupos + eliminação direta" : "Group stages + knockout brackets",
+      free: false,
+      pro: true,
+    },
+    {
+      label: isPt ? "Atribuição e nomeação de árbitros" : "Official referee & umpire assignments",
+      free: false,
+      pro: true,
+    },
+    {
+      label: isPt ? "Overlay OBS/vMix & exportação PDF/CSV" : "Broadcast overlays (OBS/vMix) & PDF/CSV",
+      free: false,
+      pro: true,
+    },
+    {
+      label: isPt
+        ? "Estatísticas PRO & marcador/assistência"
+        : "PRO Stats & goal/assist attribution",
+      free: false,
+      pro: true,
+    },
   ];
 
   return (
     <>
-      {!isAlreadyPro ? (
-        <>
-          <div className="flex bg-surface-container-low p-1 rounded-xl border border-outline-variant max-w-xs mx-auto mb-6">
-            <button
-              type="button"
-              onClick={() => setBillingCycle("monthly")}
-              className={`flex-1 h-8 text-xs font-medium rounded-lg border transition-colors cursor-pointer flex items-center justify-center ${
-                billingCycle === "monthly"
-                  ? "bg-surface-container text-text-primary border-outline-variant shadow-sm"
-                  : "border-transparent text-text-muted hover:text-text-primary"
-              }`}
-            >
-              {isPt ? "Mensal" : "Monthly"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setBillingCycle("annual")}
-              className={`flex-1 h-8 text-xs font-medium rounded-lg border transition-colors relative flex items-center justify-center gap-1.5 cursor-pointer ${
-                billingCycle === "annual"
-                  ? "bg-surface-container text-text-primary border-outline-variant shadow-sm"
-                  : "border-transparent text-text-muted hover:text-text-primary"
-              }`}
-            >
-              <span>{isPt ? "Anual" : "Annual"}</span>
-              <span className="text-[10px] font-mono px-1.5 py-0.5 leading-none rounded bg-surface-container-high text-text-secondary border border-outline-variant">
-                -27%
-              </span>
-            </button>
-          </div>
-
-          <div className="text-center mb-6">
-            <div className="flex items-baseline justify-center gap-1.5 min-h-[48px]">
-              <span className="font-mono text-4xl sm:text-5xl font-bold text-text-primary tracking-tight tabular-nums">
-                {billingCycle === "annual" ? `${currencySymbol}34.99` : `${currencySymbol}3.99`}
-              </span>
-              <span className="font-mono text-xs text-text-muted whitespace-nowrap">
-                {billingCycle === "annual"
-                  ? isPt ? `/ ano (~${currencySymbol}2.91/mês)` : `/ year (~${currencySymbol}2.91/mo)`
-                  : isPt ? "/ mês" : "/ month"}
-              </span>
-            </div>
-            <p className="text-[11px] font-mono text-text-muted mt-1">
-              {isPt ? "Cancele a qualquer momento. Sem compromissos." : "Cancel anytime. No lock-in."}
-            </p>
-          </div>
-        </>
-      ) : (
+      {isAlreadyPro && (
         <div className="mb-6 bg-surface-container-high border border-outline-variant rounded-xl p-4 text-center">
           <span className="text-text-primary font-medium text-xs block mb-1">
             ✓ {isPt ? "Subscrição Pro Ativa" : "Active Pro Subscription"}
@@ -190,37 +195,123 @@ export function ProPlanContent({
         </div>
       )}
 
-      <div className="space-y-2.5 mb-6 bg-surface-container-low p-4 rounded-xl border border-outline-variant">
-        {features.map((feature, i) => (
-          <div key={i} className="flex items-center gap-2.5 text-xs text-text-secondary">
-            <span className="material-symbols-outlined text-[15px] text-text-muted shrink-0">check</span>
-            <span>{feature}</span>
-          </div>
-        ))}
+      {/* Free vs PRO Comparison Table */}
+      <div className="mb-5 bg-surface-container-low rounded-xl border border-outline-variant overflow-hidden">
+        <div className="grid grid-cols-[1fr_52px_52px] items-center px-4 py-2.5 border-b border-outline-variant text-[10px] font-mono uppercase tracking-wider text-text-muted">
+          <span>{isPt ? "Funcionalidade" : "Feature"}</span>
+          <span className="text-center">Free</span>
+          <span className="text-center text-text-primary font-semibold">Pro</span>
+        </div>
+        <div className="divide-y divide-outline-variant/40">
+          {comparisonRows.map((row) => (
+            <div key={row.label} className="grid grid-cols-[1fr_52px_52px] items-center px-4 py-2 text-xs">
+              <span className="text-text-secondary pr-2">{row.label}</span>
+              <span className="flex justify-center">
+                <span className="material-symbols-outlined text-[15px] text-text-muted">
+                  {row.free ? "check" : "remove"}
+                </span>
+              </span>
+              <span className="flex justify-center">
+                <span className="material-symbols-outlined text-[15px] text-text-primary">
+                  check
+                </span>
+              </span>
+            </div>
+          ))}
+        </div>
       </div>
 
       {!isAlreadyPro ? (
-        isGuest ? (
-          <Link
-            href="/?auth=signup&next=/pricing"
-            className="w-full py-3 px-6 rounded-xl bg-text-primary hover:bg-white text-surface-container-lowest font-medium text-xs tracking-wider uppercase transition-colors flex items-center justify-center gap-2 shadow-sm"
-          >
-            <span>{isPt ? "Começar com Pro" : "Get Started with Pro"}</span>
-          </Link>
-        ) : (
-          <button
-            type="button"
-            onClick={handleStripeCheckout}
-            disabled={loadingCheckout}
-            className="w-full py-3 px-6 rounded-xl bg-text-primary hover:bg-white text-surface-container-lowest font-medium text-xs tracking-wider uppercase transition-colors disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2 shadow-sm"
-          >
-            {loadingCheckout ? (
-              <div className="w-4 h-4 border-2 border-surface-container-lowest/30 border-t-surface-container-lowest rounded-full animate-spin" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-2">
+          {/* Annual Plan Card */}
+          <div className="flex flex-col justify-between p-4 rounded-xl bg-surface-container-high border border-text-muted/40">
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-xs font-semibold text-text-primary">
+                  {isPt ? "PRO Anual" : "PRO Annual"}
+                </span>
+                <span className="text-[10px] font-mono px-1.5 py-0.5 leading-none rounded bg-surface-container text-text-secondary border border-outline-variant">
+                  -{savingsPct}%
+                </span>
+              </div>
+              <div className="flex items-baseline gap-1 mb-1">
+                <span className="font-mono text-2xl font-bold text-text-primary tabular-nums">
+                  {formatStripeAmount(annualAmount, currency)}
+                </span>
+                <span className="font-mono text-[11px] text-text-muted">
+                  {isPt ? "/ ano" : "/ year"}
+                </span>
+              </div>
+              <p className="text-[11px] text-text-muted mb-4">
+                {isPt ? `~${annualMonthlyEquiv}/mês` : `~${annualMonthlyEquiv}/mo`}
+              </p>
+            </div>
+            {isGuest ? (
+              <Link
+                href="/?auth=signup&next=/pricing"
+                className="w-full h-10 px-3 rounded-xl bg-text-primary hover:bg-white text-surface-container-lowest font-medium text-[11px] tracking-wider uppercase whitespace-nowrap transition-colors flex items-center justify-center shadow-sm"
+              >
+                {isPt ? "Começar" : "Get Started"}
+              </Link>
             ) : (
-              <span>{isPt ? "Subscrever Pro" : "Subscribe to Pro"}</span>
+              <button
+                type="button"
+                onClick={() => handleStripeCheckout("annual")}
+                disabled={loadingCycle !== null}
+                className="w-full h-10 px-3 rounded-xl bg-text-primary hover:bg-white text-surface-container-lowest font-medium text-[11px] tracking-wider uppercase whitespace-nowrap transition-colors disabled:opacity-50 cursor-pointer flex items-center justify-center shadow-sm"
+              >
+                {loadingCycle === "annual" ? (
+                  <div className="w-4 h-4 border-2 border-surface-container-lowest/30 border-t-surface-container-lowest rounded-full animate-spin" />
+                ) : (
+                  <span>{isPt ? "Subscrever Anual" : "Subscribe Annual"}</span>
+                )}
+              </button>
             )}
-          </button>
-        )
+          </div>
+
+          {/* Monthly Plan Card */}
+          <div className="flex flex-col justify-between p-4 rounded-xl bg-surface-container-low border border-outline-variant">
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-xs font-semibold text-text-primary">
+                  {isPt ? "PRO Mensal" : "PRO Monthly"}
+                </span>
+              </div>
+              <div className="flex items-baseline gap-1 mb-1">
+                <span className="font-mono text-2xl font-bold text-text-primary tabular-nums">
+                  {formatStripeAmount(monthlyAmount, currency)}
+                </span>
+                <span className="font-mono text-[11px] text-text-muted">
+                  {isPt ? "/ mês" : "/ month"}
+                </span>
+              </div>
+              <p className="text-[11px] text-text-muted mb-4">
+                {isPt ? "Cancele a qualquer momento" : "Cancel anytime"}
+              </p>
+            </div>
+            {isGuest ? (
+              <Link
+                href="/?auth=signup&next=/pricing"
+                className="w-full h-10 px-3 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-text-primary font-medium text-[11px] tracking-wider uppercase whitespace-nowrap border border-outline-variant transition-colors flex items-center justify-center"
+              >
+                {isPt ? "Começar" : "Get Started"}
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handleStripeCheckout("monthly")}
+                disabled={loadingCycle !== null}
+                className="w-full h-10 px-3 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-text-primary font-medium text-[11px] tracking-wider uppercase whitespace-nowrap border border-outline-variant transition-colors disabled:opacity-50 cursor-pointer flex items-center justify-center"
+              >
+                {loadingCycle === "monthly" ? (
+                  <div className="w-4 h-4 border-2 border-text-primary/30 border-t-text-primary rounded-full animate-spin" />
+                ) : (
+                  <span>{isPt ? "Subscrever Mensal" : "Subscribe Monthly"}</span>
+                )}
+              </button>
+            )}
+          </div>
+        </div>
       ) : showManageBilling ? (
         <button
           type="button"

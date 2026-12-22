@@ -13,10 +13,12 @@ export default function MatchListItem({
   match,
   showFavorite = true,
   showMeta = true,
+  flat = false,
 }: {
   match: any;
   showFavorite?: boolean;
   showMeta?: boolean;
+  flat?: boolean;
 }) {
   const { t } = useTranslation();
 
@@ -72,7 +74,9 @@ export default function MatchListItem({
 
   return (
     <div
-      className="w-full bg-surface-container rounded-xl border border-outline-variant overflow-hidden flex flex-col hover:bg-surface-container-high/40 transition-colors"
+      className={`w-full bg-surface-container overflow-hidden flex flex-col hover:bg-surface-container-high/40 transition-colors ${
+        flat ? "" : "rounded-xl border border-outline-variant"
+      }`}
       style={{
         backgroundImage:
           "linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0) 68%)",
@@ -80,8 +84,29 @@ export default function MatchListItem({
     >
       {/* Small Header: @organizer · City, Country (left) + Live/Status (right) */}
       <div className="px-3 pt-2 pb-1 flex items-center justify-between gap-2 min-w-0">
-        <div className="text-[11px] text-text-muted truncate min-w-0">
-          {showMeta && metaParts.length > 0 ? metaParts.join(" · ") : ""}
+        <div
+          className="flex items-center min-w-0 flex-1 text-[11px] text-text-muted"
+          title={showMeta && metaParts.length > 0 ? metaParts.join(" · ") : undefined}
+        >
+          {showMeta && organizerUsername && (
+            <span className={`truncate min-w-0 ${city || country ? "max-w-[38%]" : ""}`}>
+              @{organizerUsername}
+            </span>
+          )}
+          {showMeta && organizerUsername && (city || country) && (
+            <span className="shrink-0 mx-1">·</span>
+          )}
+          {showMeta && city && (
+            <span className={`truncate min-w-0 ${country ? "max-w-[42%]" : ""}`}>
+              {city}
+            </span>
+          )}
+          {showMeta && city && country && <span className="shrink-0 mr-1">,</span>}
+          {showMeta && country && (
+            <span className="truncate min-w-0 shrink-0 max-w-[34%]">
+              {country}
+            </span>
+          )}
         </div>
         <div className="flex items-center justify-end shrink-0">
           {isOngoing ? (

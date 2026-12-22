@@ -6,7 +6,6 @@ import BottomTabBar from "./BottomTabBar";
 let mockPathname = "/";
 let mockSearchParams = new URLSearchParams();
 let mockUser: { id: string } | null = { id: "user-1" };
-let mockUnreadCount = 0;
 
 vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
@@ -15,10 +14,6 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/components/AuthProvider", () => ({
   useAuth: () => ({ user: mockUser }),
-}));
-
-vi.mock("@/lib/hooks/useNotifications", () => ({
-  useNotifications: () => ({ unreadCount: mockUnreadCount }),
 }));
 
 const renderTabBar = () =>
@@ -33,7 +28,6 @@ describe("BottomTabBar", () => {
     mockPathname = "/";
     mockSearchParams = new URLSearchParams();
     mockUser = { id: "user-1" };
-    mockUnreadCount = 0;
   });
 
   it("hides on /overlay routes", () => {
@@ -55,7 +49,7 @@ describe("BottomTabBar", () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it("renders all 4 navigation tabs when authenticated", () => {
+  it("renders all 5 navigation tabs when authenticated", () => {
     mockPathname = "/";
     mockUser = { id: "user-1" };
     renderTabBar();
@@ -63,12 +57,19 @@ describe("BottomTabBar", () => {
     expect(screen.getByRole("link", { name: /matches/i })).toHaveAttribute("href", "/?tab=matches");
     expect(screen.getByRole("link", { name: /tournaments/i })).toHaveAttribute("href", "/?tab=tournaments");
     expect(screen.getByRole("link", { name: /favorites|following/i })).toHaveAttribute("href", "/?tab=following");
-    expect(screen.getByRole("link", { name: /notifications/i })).toHaveAttribute("href", "/notifications");
+    expect(screen.getByRole("link", { name: /my events|eventos/i })).toHaveAttribute("href", "/my-matches");
+    expect(screen.getByRole("link", { name: /settings|definições/i })).toHaveAttribute("href", "/settings");
   });
 
-  it("shows unread notification badge when unreadCount > 0", () => {
-    mockUnreadCount = 3;
+  it("marks My Events active on /my-matches", () => {
+    mockPathname = "/my-matches";
     renderTabBar();
-    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /my events|eventos/i })).toHaveClass("text-text-primary");
+  });
+
+  it("marks Settings active on /settings", () => {
+    mockPathname = "/settings";
+    renderTabBar();
+    expect(screen.getByRole("link", { name: /settings|definições/i })).toHaveClass("text-text-primary");
   });
 });

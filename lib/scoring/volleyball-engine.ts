@@ -277,10 +277,17 @@ export function calculateVolleyballScore(
 
     const matchWon = setsP1 >= setsToWin || setsP2 >= setsToWin;
 
+    const lightweightSetScores: VolleyballSetResult[] = sets.map((s) => ({
+      team1: s.team1 ?? s.home,
+      team2: s.team2 ?? s.away,
+      home: s.home ?? s.team1,
+      away: s.away ?? s.team2,
+    }));
+
     return {
       current: { home: 0, away: 0 },
       sets,
-      set_scores: sets,
+      set_scores: lightweightSetScores,
       final_sets: [setsP1, setsP2],
       current_set: matchWon ? currentSet : currentSet + 1,
       serving_index: isTableTennis ? ((1 - initialSetServer) as 0 | 1) : servingIdx,
@@ -308,10 +315,17 @@ export function calculateVolleyballScore(
     }
   }
 
+  const lightweightSetScores: VolleyballSetResult[] = sets.map((s) => ({
+    team1: s.team1 ?? s.home,
+    team2: s.team2 ?? s.away,
+    home: s.home ?? s.team1,
+    away: s.away ?? s.team2,
+  }));
+
   return {
     current: { home: p1Current, away: p2Current },
     sets,
-    set_scores: sets,
+    set_scores: lightweightSetScores,
     final_sets: [setsP1, setsP2],
     current_set: currentSet,
     serving_index: servingIdx,
