@@ -273,4 +273,55 @@ describe("Web MatchDetailClient Contract Tests", () => {
       expect(screen.getByText(/Penalties:\s*4 - 3/i)).toBeInTheDocument();
     });
   });
+
+  it("renders Football timeline events newest-first", async () => {
+    mockMatchData = {
+      id: "contract-web-5",
+      sport_type: "Football",
+      status: "ongoing",
+      organizer_id: "org-1",
+      tournament_id: null,
+      participants: [{ name: "Football Club" }, { name: "Clube de Futebol" }],
+      scores: {
+        current: { home: 1, away: 1 },
+        football: {
+          goals: [1, 1],
+          period: "2ª Parte",
+          elapsed_seconds: 3840,
+          is_clock_running: false,
+          stoppage_minutes: 0,
+        },
+      },
+      settings: { half_minutes: 45 },
+    };
+    mockEventsData = [
+      {
+        id: "ev-1",
+        created_at: "2026-12-21T17:13:00Z",
+        event_data: { type: "goal", side: "home", minute: 13, scorer_name: "Jogador" },
+      },
+      {
+        id: "ev-2",
+        created_at: "2026-12-21T17:46:00Z",
+        event_data: { type: "goal", side: "away", minute: 46, scorer_name: "Individuo" },
+      },
+      {
+        id: "ev-3",
+        created_at: "2026-12-21T18:04:00Z",
+        event_data: { type: "card", card: "red", side: "away", minute: 64 },
+      },
+    ];
+
+    render(<MatchDetailClient />);
+
+    await waitFor(() => {
+      expect(screen.getByText("64'")).toBeInTheDocument();
+    });
+
+    const minute64 = screen.getByText("64'");
+    const minute46 = screen.getByText("46'");
+    const minute13 = screen.getByText("13'");
+    expect(minute64.compareDocumentPosition(minute46) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(minute46.compareDocumentPosition(minute13) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });
