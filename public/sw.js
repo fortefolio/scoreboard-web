@@ -76,6 +76,7 @@ self.addEventListener("push", (event) => {
         title: parsed.title || payload.title,
         body: parsed.body || payload.body,
         url: parsed.url || parsed.data?.url || "/",
+        tag: parsed.data?.collapse_key || undefined,
       };
     } catch {
       payload.body = event.data.text() || payload.body;
@@ -87,6 +88,7 @@ self.addEventListener("push", (event) => {
       body: payload.body,
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
+      ...(payload.tag ? { tag: payload.tag, renotify: true } : {}),
       data: { url: payload.url },
     })
   );

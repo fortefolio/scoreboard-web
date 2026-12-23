@@ -9,18 +9,20 @@ import {
 } from "./sports";
 
 describe("sports registry", () => {
-  it("includes all 10 supported sports", () => {
+  it("includes all 11 supported sports", () => {
     const values = SUPPORTED_SPORTS.map((s) => s.value);
     expect(values).toContain("Pickleball");
     expect(values).toContain("Badminton");
     expect(values).toContain("Table Tennis");
     expect(values).toContain("Futsal");
-    expect(values).toHaveLength(10);
+    expect(values).toContain("Ultimate Frisbee");
+    expect(values).toHaveLength(11);
   });
 
   it("classifies scoring models accurately", () => {
     expect(isGoalBasedSport("Football")).toBe(true);
     expect(isGoalBasedSport("Futsal")).toBe(true);
+    expect(isGoalBasedSport("Ultimate Frisbee")).toBe(true);
     expect(isGoalBasedSport("Basketball")).toBe(false);
 
     expect(isRacketGameSport("Tennis")).toBe(true);
@@ -37,8 +39,13 @@ describe("sports registry", () => {
     expect(getDefaultTournamentRules("Badminton")).toMatchObject({ max_sets: 3, points_per_set: 21, point_cap: 30 });
     expect(getDefaultTournamentRules("Table Tennis")).toMatchObject({ max_sets: 5, points_per_set: 11 });
     expect(getDefaultTournamentRules("Futsal")).toMatchObject({ half_minutes: 20 });
+    expect(getDefaultTournamentRules("Ultimate Frisbee")).toMatchObject({
+      half_minutes: 50,
+      points_per_set: 15,
+    });
 
     expect(getBackgroundSportSlug("Futsal")).toBe("football");
+    expect(getBackgroundSportSlug("Ultimate Frisbee")).toBe("football");
     expect(getBackgroundSportSlug("Pickleball")).toBe("padel");
     expect(getBackgroundSportSlug("Badminton")).toBe("tennis");
     expect(getBackgroundSportSlug("Table Tennis")).toBe("padel");

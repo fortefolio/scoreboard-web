@@ -3,6 +3,7 @@
 import React, { createContext, useContext } from "react";
 import SportIcon from "@/components/SportIcon";
 import { useTranslation } from "@/lib/i18n";
+import { formatTeamOrPlayerName } from "@/lib/utils/formatName";
 
 interface ScoreboardChromeContextValue {
   onBack?: () => void;
@@ -28,6 +29,7 @@ export interface CompactHeaderConfig {
   sportLabel: string;
   eventName: string;
   statusBadge?: string;
+  statusSlot?: React.ReactNode;
   extraActions?: React.ReactNode;
   onFinish?: () => void;
   finishLabel?: string;
@@ -65,8 +67,13 @@ export function ScoreboardHeader({
             <span className="text-text-muted" aria-hidden>•</span>
             <span className="text-text-muted truncate">{eventName}</span>
           </div>
-          <h2 className="text-sm font-semibold text-text-primary mt-0.5 truncate">
-            {teamHome} <span className="text-text-muted font-normal">vs</span> {teamAway}
+          <h2
+            className="text-sm font-semibold text-text-primary mt-0.5 flex items-center gap-1.5 min-w-0"
+            title={`${teamHome} vs ${teamAway}`}
+          >
+            <span className="truncate min-w-0">{formatTeamOrPlayerName(teamHome, 24)}</span>
+            <span className="text-text-muted font-normal shrink-0">vs</span>
+            <span className="truncate min-w-0">{formatTeamOrPlayerName(teamAway, 24)}</span>
           </h2>
         </div>
       </div>
@@ -125,11 +132,12 @@ export function ScoreboardMainCard({
           </div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
-          {compactHeader.statusBadge && (
-            <span className="px-2 py-1 rounded-lg bg-surface-container-high border border-outline-variant text-[11px] font-medium text-text-primary">
-              {compactHeader.statusBadge}
-            </span>
-          )}
+          {compactHeader.statusSlot ??
+            (compactHeader.statusBadge && (
+              <span className="px-2 py-1 rounded-lg bg-surface-container-high border border-outline-variant text-[11px] font-medium text-text-primary">
+                {compactHeader.statusBadge}
+              </span>
+            ))}
           {onOpenObs && (
             <button
               type="button"
@@ -233,7 +241,7 @@ export function ScoreboardTeamColumn({
   return (
     <div className="flex flex-col items-center justify-between text-center min-w-0 w-full h-full flex-1">
       <div className="flex flex-col items-center my-auto w-full min-w-0">
-        <h2 className="text-base md:text-xl compact:text-sm font-semibold text-text-primary truncate max-w-[240px] mb-1 compact:mb-0.5 px-1">
+        <h2 className="text-lg md:text-2xl compact:text-base landscape-compact:text-lg font-semibold text-text-primary truncate max-w-[280px] md:max-w-[340px] mb-1 compact:mb-0.5 px-1">
           {teamName}
         </h2>
 
@@ -241,7 +249,7 @@ export function ScoreboardTeamColumn({
           {subLabel}
         </div>
 
-        <div className="text-7xl md:text-9xl compact:text-5xl landscape-compact:text-7xl font-digital text-text-primary tracking-wider my-1.5 compact:my-0.5 select-none">
+        <div className="text-8xl md:text-[10rem] md:leading-none compact:text-6xl landscape-compact:text-8xl font-digital text-text-primary tracking-wider my-1.5 compact:my-0.5 select-none">
           {score}
         </div>
       </div>

@@ -33,25 +33,42 @@ export default function RosterModal({
   const isPt = locale === "pt";
 
   const [activeTeam, setActiveTeam] = useState<0 | 1>(0);
-  const [bulkText, setBulkText] = useState("");
+  const [drafts, setDrafts] = useState<[string, string]>(["", ""]);
   const [saving, setSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const initialRostersRef = useRef(initialRosters);
+  initialRostersRef.current = initialRosters;
 
   useEffect(() => {
     if (!isOpen) return;
-    const list = initialRosters[activeTeam] || [];
-    setBulkText(serializeRosterPlayers(list));
-  }, [isOpen, activeTeam, initialRosters]);
+    const [home, away] = initialRostersRef.current;
+    setDrafts([
+      serializeRosterPlayers(home || []),
+      serializeRosterPlayers(away || []),
+    ]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
+
+  const bulkText = drafts[activeTeam];
+  const setBulkText = (next: string) => {
+    setDrafts((prev) =>
+      activeTeam === 0 ? [next, prev[1]] : [prev[0], next]
+    );
+  };
 
   const previewPlayers = parseBulkRosterText(bulkText);
 
   const handleFileImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
+    const targetTeam = activeTeam;
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) {
+      input.value = "";
+      return;
+    }
     if (file.size > 100 * 1024) {
+      input.value = "";
       toast.error(
         isPt
           ? "Ficheiro demasiado grande (máx. 100 KB)."
@@ -60,10 +77,14 @@ export default function RosterModal({
       return;
     }
     try {
-      const content = await file.text();
-      setBulkText(content.replace(/^\uFEFF/, ""));
+      const content = (await file.text()).replace(/^\uFEFF/, "");
+      setDrafts((prev) =>
+        targetTeam === 0 ? [content, prev[1]] : [prev[0], content]
+      );
     } catch {
       toast.error(isPt ? "Não foi possível ler o ficheiro." : "Could not read file.");
+    } finally {
+      input.value = "";
     }
   };
 

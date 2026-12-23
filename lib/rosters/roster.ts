@@ -8,6 +8,8 @@ export interface RosterPlayer {
 const TEAM_ROSTER_SPORTS = new Set([
   "football",
   "futsal",
+  "ultimate frisbee",
+  "ultimate_frisbee",
   "basketball",
   "volleyball",
 ]);
@@ -20,11 +22,58 @@ export function isTeamRosterSport(sport?: string | null): boolean {
 export function supportsAssists(sport?: string | null): boolean {
   if (!sport) return false;
   const s = sport.trim().toLowerCase();
-  return s === "football" || s === "futsal" || s === "basketball";
+  return (
+    s === "football" ||
+    s === "futsal" ||
+    s === "ultimate frisbee" ||
+    s === "ultimate_frisbee" ||
+    s === "basketball"
+  );
 }
 
 export function supportsSubstitutions(sport?: string | null): boolean {
   return isTeamRosterSport(sport);
+}
+
+/**
+ * Extracts normalized (lowercase) player names that entered the match as substitutes.
+ */
+export function extractEnteredSubNames(
+  events: any[] | null | undefined,
+  side: "home" | "away"
+): Set<string> {
+  const entered = new Set<string>();
+  for (const ev of events || []) {
+    const d = ev?.event_data;
+    if (d?.type !== "substitution") continue;
+    if (d.side && d.side !== side) continue;
+    const playerIn = typeof d.player_in === "string" ? d.player_in.trim().toLowerCase() : "";
+    if (playerIn) entered.add(playerIn);
+  }
+  return entered;
+}
+
+/**
+ * Returns players eligible for goal/assist attribution:
+ * starters plus substitutes who have actually entered the game.
+ * If no roles are assigned on the roster, returns the full roster.
+ */
+export function getEligibleScorerPlayers(
+  roster: RosterPlayer[],
+  enteredSubNames?: Iterable<string>
+): RosterPlayer[] {
+  if (!Array.isArray(roster) || roster.length === 0) return [];
+  const hasRoles = roster.some((p) => p.role === "starter" || p.role === "sub");
+  if (!hasRoles) return roster;
+  const entered = new Set(
+    Array.from(enteredSubNames || [], (n) => n.trim().toLowerCase()).filter(Boolean)
+  );
+  return roster.filter(
+    (p) =>
+      p.role === "starter" ||
+      !p.role ||
+      (p.role === "sub" && entered.has(p.name.trim().toLowerCase()))
+  );
 }
 
 export function getDefaultMaxSubstitutions(sport?: string | null): number | null {

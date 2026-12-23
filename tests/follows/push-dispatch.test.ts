@@ -359,6 +359,11 @@ describe.skipIf(!hasBackend)("fcm-notifications webhook & token routing", () => 
         newScores: { tennis: { sets: [{ home: 6, away: 3 }] }, current: { home: 30, away: 0 } },
         body: "Team A vs Team B · Sets: 6-3 (30-0)",
       },
+      "Ultimate Frisbee": {
+        oldScores: { current: { home: 7, away: 6 } },
+        newScores: { current: { home: 8, away: 6 } },
+        body: "Team A 8 - 6 Team B",
+      },
       Volleyball: {
         oldScores: { set_scores: [{ home: 25, away: 20 }], current: { home: 5, away: 4 } },
         newScores: { set_scores: [{ home: 25, away: 20 }], current: { home: 6, away: 4 } },
@@ -407,5 +412,40 @@ describe.skipIf(!hasBackend)("fcm-notifications webhook & token routing", () => 
     expect(migrationSql).toContain("NEW.scores->'padel' ? 'sets'");
     expect(migrationSql).toContain("NEW.scores ? 'set_scores'");
     expect(migrationSql).toContain("jsonb_array_length(");
+  });
+
+  it("sends only the latest event line (history[0]) in Web Push body", async () => {
+    const sentPayloads: Array<Record<string, any>> = [];
+    const sendWebPush = vi.fn(async (_sub: string, payload: string) => {
+      sentPayloads.push(JSON.parse(payload));
+      return { ok: true };
+    });
+
+    const summary = await mod.dispatchPushNotifications(
+      ['webpush:{"endpoint":"https://fcm.googleapis.com/fcm/send/test","keys":{"p256dh":"a","auth":"b"}}'],
+      {
+        id: "notif-web-1",
+        title: "New York Empire - Chicago Union",
+        body: "Score: 14 - 6\nMatch started",
+        data: {
+          match_id: "m-uf-1",
+          collapse_key: "match-m-uf-1",
+          url: "/match/m-uf-1",
+          history: ["Score: 14 - 6", "Match started"],
+        },
+      },
+      { sendWebPush }
+    );
+
+    expect(summary.webPushSent).toBe(1);
+    expect(summary.errors).toEqual([]);
+    expect(sentPayloads[0]).toEqual(
+      expect.objectContaining({
+        title: "New York Empire - Chicago Union",
+        body: "Score: 14 - 6",
+        url: "/match/m-uf-1",
+      })
+    );
+    expect(sentPayloads[0].data.collapse_key).toBe("match-m-uf-1");
   });
 });

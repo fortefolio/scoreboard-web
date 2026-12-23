@@ -31,13 +31,20 @@ export default function TennisScoreboard({
   matchData,
   rules,
   canEdit = true,
+  isPro = false,
 }: {
   matchData: any;
   rules?: any;
   canEdit?: boolean;
+  isPro?: boolean;
 }) {
   const { t, translations, locale } = useTranslation();
   const [isFinalizeModalOpen, setIsFinalizeModalOpen] = useState(false);
+  const [detailedStatsEnabled, setDetailedStatsEnabled] = useState(false);
+  const [pendingStatTag, setPendingStatTag] = useState<{
+    side: "home" | "away";
+    scoreLabel: string;
+  } | null>(null);
   const undoStackRef = useRef<TennisScoresState[]>([]);
   const [hasUndoHistory, setHasUndoHistory] = useState(false);
   const isPadel = matchData?.sport_type === "Padel";
@@ -261,6 +268,21 @@ export default function TennisScoreboard({
     setServerIdx(nextScores.serving_index);
     setIsTiebreakState(nextScores.tennis.is_tiebreak);
 
+    if (isPro && detailedStatsEnabled && !isAmericano) {
+      const p0 = nextScores.tennis.is_tiebreak
+        ? String(nextScores.tennis.points[0])
+        : TENNIS_POINTS[nextScores.tennis.points[0]] ?? "0";
+      const p1 = nextScores.tennis.is_tiebreak
+        ? String(nextScores.tennis.points[1])
+        : TENNIS_POINTS[nextScores.tennis.points[1]] ?? "0";
+      setPendingStatTag({
+        side: side === "away" ? "away" : "home",
+        scoreLabel: `${p0}-${p1}`,
+      });
+    } else {
+      setPendingStatTag(null);
+    }
+
     const { error } = await recordMatchEventAtomic(supabase, {
       matchId: matchData.id,
       newScores: nextScores,
@@ -275,6 +297,50 @@ export default function TennisScoreboard({
     if (error) {
       console.error("Error recording point:", error);
       toast.error("Erro ao registar ponto.");
+    }
+  };
+
+  const tennisStatOptions = [
+    { key: "Ace", label: locale === "pt" ? "Ás" : "Ace" },
+    { key: "Winner", label: "Winner" },
+    { key: "Double Fault", label: locale === "pt" ? "Dupla Falta" : "Double Fault" },
+    { key: "Unforced Error", label: locale === "pt" ? "Erro Não Forçado" : "Unforced Error" },
+  ];
+
+  const handleTagLastPoint = async (tagKey: string) => {
+    if (!canEdit || !isPro || !pendingStatTag) return;
+    const prev = scoresRef.current;
+    const side = pendingStatTag.side;
+    const existingDetailed = (prev.tennis as any)?.detailed_stats || { home: {}, away: {} };
+    const nextDetailed = {
+      ...existingDetailed,
+      [side]: {
+        ...(existingDetailed[side] || {}),
+        [tagKey]: (existingDetailed[side]?.[tagKey] || 0) + 1,
+      },
+    };
+    const updatedScores = {
+      ...prev,
+      tennis: {
+        ...prev.tennis,
+        detailed_stats: nextDetailed,
+      },
+    } as TennisScoresState;
+
+    scoresRef.current = updatedScores;
+    setPendingStatTag(null);
+
+    const { error } = await recordMatchEventAtomic(supabase, {
+      matchId: matchData.id,
+      newScores: updatedScores,
+      eventData: {
+        type: "stat_tag",
+        side,
+        stat_tag: tagKey,
+      },
+    });
+    if (error) {
+      toast.error(error.message || "Erro ao registar estatística");
     }
   };
 
@@ -560,6 +626,52 @@ export default function TennisScoreboard({
     );
   };
 
+  const handleToggleStats = () => {
+    if (!isPro) {
+      toast.info(
+        locale === "pt"
+          ? "O modo de estatísticas detalhadas (Ás, Winner, Dupla Falta, Erro) é exclusivo do plano PRO."
+          : "Detailed Stat Mode (Ace, Winner, Double Fault, Error) is available on ScoreBoard PRO."
+      );
+      return;
+    }
+    setDetailedStatsEnabled((prev) => {
+      if (prev) setPendingStatTag(null);
+      return !prev;
+    });
+  };
+
+  const renderStatsButton = (compact = false) => (
+    <button
+      type="button"
+      onClick={handleToggleStats}
+      aria-pressed={isPro && detailedStatsEnabled}
+      title={
+        isPro
+          ? detailedStatsEnabled
+            ? "Detailed stats enabled"
+            : "Enable detailed stats"
+          : locale === "pt"
+          ? "Estatísticas detalhadas (PRO)"
+          : "Detailed stats (PRO)"
+      }
+      className={`${
+        compact ? "h-7 px-2 text-[11px]" : "h-8 px-2.5 text-xs"
+      } rounded-lg border font-medium flex items-center gap-1 transition-colors cursor-pointer shrink-0 ${
+        isPro && detailedStatsEnabled
+          ? "bg-text-primary text-surface-container-lowest border-text-primary"
+          : "bg-surface-container-high hover:bg-surface-container-highest border-outline-variant text-text-secondary hover:text-text-primary"
+      }`}
+    >
+      <span className="material-symbols-outlined text-[14px]">
+        {isPro ? "analytics" : "lock"}
+      </span>
+      <span className={compact ? "hidden sm:inline" : ""}>
+        {isPro ? (detailedStatsEnabled ? "Stats: ON" : "Stats") : "Stats"}
+      </span>
+    </button>
+  );
+
   return (
     <div className="w-full max-w-5xl mx-auto flex flex-col items-center flex-1 min-h-0">
       {/* First Server Selector Pop-up Modal */}
@@ -612,30 +724,33 @@ export default function TennisScoreboard({
         teamHome={formatTeamOrPlayerName(teamHome)}
         teamAway={formatTeamOrPlayerName(teamAway)}
         rightSlot={
-          <div className="flex items-center gap-1 bg-surface-container-high p-1 rounded-lg border border-outline-variant">
-            {Array.from({ length: defaultMaxSets }).map((_, i) => {
-              const isCompletedSet = i < setHistory.length;
-              const isCurrent = i === setHistory.length;
-              return (
-                <div
-                  key={i}
-                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                    isCurrent
-                      ? "bg-surface-container text-text-primary shadow-sm border border-outline-variant"
-                      : isCompletedSet
-                      ? "text-text-secondary"
-                      : "text-text-muted/50"
-                  }`}
-                >
-                  Set {i + 1}
-                  {isCompletedSet && (
-                    <span className="ml-1.5 font-mono text-xs tabular-nums text-text-muted">
-                      {setHistory[i].home}-{setHistory[i].away}
-                    </span>
-                  )}
-                </div>
-              );
-            })}
+          <div className="flex items-center gap-2">
+            {canEdit && !isAmericano && renderStatsButton(false)}
+            <div className="flex items-center gap-1 bg-surface-container-high p-1 rounded-lg border border-outline-variant">
+              {Array.from({ length: defaultMaxSets }).map((_, i) => {
+                const isCompletedSet = i < setHistory.length;
+                const isCurrent = i === setHistory.length;
+                return (
+                  <div
+                    key={i}
+                    className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                      isCurrent
+                        ? "bg-surface-container text-text-primary shadow-sm border border-outline-variant"
+                        : isCompletedSet
+                        ? "text-text-secondary"
+                        : "text-text-muted/50"
+                    }`}
+                  >
+                    Set {i + 1}
+                    {isCompletedSet && (
+                      <span className="ml-1.5 font-mono text-xs tabular-nums text-text-muted">
+                        {setHistory[i].home}-{setHistory[i].away}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         }
       />
@@ -647,6 +762,7 @@ export default function TennisScoreboard({
           sportLabel: getSportTranslation(isPadel ? "Padel" : "Tennis", t),
           eventName: matchData?.tournaments?.name || (locale === "pt" ? "Jogo Isolado" : "Single Match"),
           statusBadge: `Set ${setHistory.length + 1}`,
+          extraActions: canEdit && !isAmericano ? renderStatsButton(true) : undefined,
           onFinish: canEdit ? handleFinalizeMatch : undefined,
         }}
         left={renderTeamColumn(0)}
@@ -729,6 +845,32 @@ export default function TennisScoreboard({
         right={renderTeamColumn(1)}
         rightActions={canEdit ? renderTeamActions(1) : undefined}
       />
+
+      {canEdit && !isAmericano && isPro && detailedStatsEnabled && pendingStatTag && (
+        <div className="w-full flex flex-wrap items-center gap-1.5 mb-4 px-1">
+          <span className="text-[11px] font-mono text-text-muted">
+            {pendingStatTag.scoreLabel}:
+          </span>
+          {tennisStatOptions.map((opt) => (
+            <button
+              key={opt.key}
+              type="button"
+              onClick={() => handleTagLastPoint(opt.key)}
+              className="px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant text-[11px] font-medium text-text-primary transition-colors cursor-pointer"
+            >
+              {opt.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => setPendingStatTag(null)}
+            className="p-1 text-text-muted hover:text-text-primary cursor-pointer"
+            aria-label="Dismiss stat tag"
+          >
+            <span className="material-symbols-outlined text-[14px]">close</span>
+          </button>
+        </div>
+      )}
 
       {/* Set-by-Set Breakdown Table */}
       <ScoreboardSummaryCard

@@ -73,7 +73,7 @@ describe("Web RosterModal, ScoreAttributionBar & SubstitutionModal", () => {
 
   it("RosterModal imports players from an uploaded CSV file", async () => {
     const user = userEvent.setup();
-    render(
+    const { rerender } = render(
       <RosterModal
         isOpen={true}
         onClose={vi.fn()}
@@ -96,6 +96,45 @@ describe("Web RosterModal, ScoreAttributionBar & SubstitutionModal", () => {
       expect(screen.getByText("Gyokeres")).toBeTruthy();
       expect(screen.getByText("Quenda")).toBeTruthy();
     });
+
+    // Simulate parent re-render passing a new inline initialRosters array reference
+    rerender(
+      <RosterModal
+        isOpen={true}
+        onClose={vi.fn()}
+        matchId="match-csv"
+        teamNames={["Sporting CP", "FC Porto"]}
+        initialRosters={[[], []]}
+      />
+    );
+
+    expect(screen.getByText("Gyokeres")).toBeTruthy();
+    expect(screen.getByText("Quenda")).toBeTruthy();
+  });
+
+  it("RosterModal preserves imported drafts when switching team tabs before saving", async () => {
+    const user = userEvent.setup();
+    render(
+      <RosterModal
+        isOpen={true}
+        onClose={vi.fn()}
+        matchId="match-tabs"
+        teamNames={["Home FC", "Away FC"]}
+        initialRosters={[[], []]}
+      />
+    );
+
+    const textarea = screen.getByRole("textbox");
+    await user.type(textarea, "10 Alice");
+    await user.click(screen.getByRole("button", { name: "Away FC" }));
+    await user.type(screen.getByRole("textbox"), "9 Bob");
+
+    expect(screen.getByText("Bob")).toBeTruthy();
+    expect(screen.queryByText("Alice")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Home FC" }));
+    expect(screen.getByText("Alice")).toBeTruthy();
+    expect(screen.queryByText("Bob")).toBeNull();
   });
 
   it("ScoreAttributionBar captures scorer and assist for Football", async () => {
@@ -129,6 +168,43 @@ describe("Web RosterModal, ScoreAttributionBar & SubstitutionModal", () => {
         p_attribution: {
           scorer_name: "Pedro",
           assist_name: "Diogo",
+        },
+      });
+      expect(onDismiss).toHaveBeenCalled();
+    });
+  });
+
+  it("ScoreAttributionBar captures booked player_name for cards without assist step", async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+
+    render(
+      <ScoreAttributionBar
+        matchId="match-1"
+        sportType="Football"
+        pending={{
+          idempotencyKey: "card-key-1",
+          side: "away",
+          kind: "card",
+          label: "Yellow card (FC Porto)",
+        }}
+        players={[
+          { id: "3-pepe", name: "Pepe", number: 3 },
+          { id: "6-otavio", name: "Otávio", number: 6 },
+        ]}
+        onDismiss={onDismiss}
+      />
+    );
+
+    expect(screen.getByText(/Who was booked\?|Quem viu o cartão\?/i)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "#3 Pepe" }));
+
+    await waitFor(() => {
+      expect(rpcMock).toHaveBeenCalledWith("update_match_event_attribution", {
+        p_match_id: "match-1",
+        p_idempotency_key: "card-key-1",
+        p_attribution: {
+          player_name: "Pepe",
         },
       });
       expect(onDismiss).toHaveBeenCalled();

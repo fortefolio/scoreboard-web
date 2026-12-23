@@ -64,7 +64,7 @@ describe("Football UI Interaction Tests — Official Match (Sporting CP vs AC. V
     expect(screen.getAllByText("AC. Viseu")[0]).toBeInTheDocument();
     expect(screen.getAllByText("Taça de Portugal 2026/27")[0]).toBeInTheDocument();
     expect(screen.getByText("25:00")).toBeInTheDocument();
-    expect(screen.getAllByText("1ª Parte").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^(1ª Parte|1st Half)$/).length).toBeGreaterThan(0);
   });
 
   it("registers a goal (+1 GOAL) and handles VAR goal cancellation (-1)", async () => {
@@ -204,7 +204,7 @@ describe("Football UI Interaction Tests — Official Match (Sporting CP vs AC. V
     render(<FootballScoreboard matchData={mockFootballMatch} canEdit={true} />);
 
     // Select Intervalo
-    const intervaloBtn = screen.getByRole("button", { name: "Intervalo" });
+    const intervaloBtn = screen.getByRole("button", { name: /^(Intervalo|HT)$/ });
     await user.click(intervaloBtn);
 
     expect(updateMock).toHaveBeenCalledWith(
@@ -219,7 +219,7 @@ describe("Football UI Interaction Tests — Official Match (Sporting CP vs AC. V
     );
 
     // Select 2ª Parte
-    const segundaParteBtn = screen.getByRole("button", { name: "2ª Parte" });
+    const segundaParteBtn = screen.getByRole("button", { name: /^(2ª Parte|2nd Half)$/ });
     await user.click(segundaParteBtn);
 
     expect(updateMock).toHaveBeenCalledWith(

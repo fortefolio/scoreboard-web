@@ -72,6 +72,7 @@ export interface Translations {
     pickleball: string;
     tableTennis: string;
     tennis: string;
+    ultimateFrisbee: string;
   };
   status: {
     all: string;

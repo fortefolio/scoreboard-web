@@ -72,6 +72,7 @@ export const en: Translations = {
     pickleball: "Pickleball",
     tableTennis: "Table Tennis",
     tennis: "Tennis",
+    ultimateFrisbee: "Ultimate Frisbee",
   },
   status: {
     all: "All",

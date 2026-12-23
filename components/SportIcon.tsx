@@ -87,7 +87,29 @@ export default function SportIcon({
     );
   }
 
-  // 5. Basketball: Ionicons "basketball" (matches mobile)
+  // 5. Ultimate Frisbee: flying disc icon
+  if (normalized.includes("ultimate") || normalized.includes("frisbee")) {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={`inline-block shrink-0 ${className}`}
+        {...dimensionProps}
+        aria-label="Ultimate Frisbee"
+      >
+        <ellipse cx="12" cy="11.5" rx="9.5" ry="4.2" transform="rotate(-14 12 11.5)" />
+        <ellipse cx="12" cy="10.8" rx="5.5" ry="2" transform="rotate(-14 12 10.8)" />
+        <path d="M5.5 16.2c2.2 1.2 4.8 1.5 7.4 1" />
+        <path d="M3.2 14.2c1.2.4 2.2.5 3.1.4" />
+      </svg>
+    );
+  }
+
+  // 6. Basketball: Ionicons "basketball" (matches mobile)
   if (normalized.includes("basketball")) {
     return (
       <svg

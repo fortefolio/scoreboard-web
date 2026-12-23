@@ -109,16 +109,45 @@ export default function PricingPage() {
       ? "Subscrever Mensal"
       : "Subscribe Monthly";
 
-  const rows = [
-    { label: isPt ? "Marcadores em direto (6 desportos)" : "Live scoreboards (6 sports)", free: true, pro: true },
+  const rows: Array<{ label: string; description?: string; free: boolean; pro: boolean }> = [
+    { label: isPt ? "Marcadores em direto (todos os desportos)" : "Live scoreboards (all sports)", free: true, pro: true },
     { label: isPt ? "Modo árbitro com fila offline" : "Referee mode with offline sync", free: true, pro: true },
     { label: isPt ? "Partilha pública & jogos ilimitados" : "Public sharing & unlimited matches", free: true, pro: true },
     { label: isPt ? "Seguir equipas & notificações" : "Follow teams & notifications", free: true, pro: true },
     { label: isPt ? "Criação ilimitada de torneios e ligas" : "Unlimited tournament creation & brackets", free: false, pro: true },
     { label: isPt ? "Fases de grupos + eliminação direta" : "Group stages + knockout brackets", free: false, pro: true },
-    { label: isPt ? "Atribuição e nomeação de árbitros" : "Official referee & umpire assignments", free: false, pro: true },
-    { label: isPt ? "Overlay OBS/vMix & exportação PDF/CSV" : "Broadcast overlays (OBS/vMix) & PDF/CSV", free: false, pro: true },
-    { label: isPt ? "Estatísticas PRO & marcador/assistência" : "PRO Stats & goal/assist attribution", free: false, pro: true },
+    {
+      label: isPt ? "Atribuição e nomeação de árbitros" : "Official referee & umpire assignments",
+      description: isPt
+        ? "Convide e delegue o marcador a árbitros oficiais"
+        : "Invite and delegate live scoring to officials",
+      free: false,
+      pro: true,
+    },
+    {
+      label: isPt ? "Overlay OBS/vMix & exportação PDF/CSV" : "Broadcast overlays & exports",
+      description: isPt
+        ? "Marcador limpo para streaming + exportação de classificações"
+        : "Clean OBS/vMix overlay + PDF/CSV standings",
+      free: false,
+      pro: true,
+    },
+    {
+      label: isPt ? "Plantéis & equipas guardadas" : "Team lineups & saved rosters",
+      description: isPt
+        ? "Crie plantéis, dorsais e equipas reutilizáveis para os seus jogos"
+        : "Create match lineups, squad numbers & reusable club rosters",
+      free: false,
+      pro: true,
+    },
+    {
+      label: isPt ? "Estatísticas detalhadas de jogo" : "Detailed match stats",
+      description: isPt
+        ? "Ataques, blocos, ases, winners, duplas faltas, erros, marcadores e assistências"
+        : "Tag spikes, blocks, aces, winners, double faults, errors, scorers & assists",
+      free: false,
+      pro: true,
+    },
   ];
 
   const handleCheckout = async () => {
@@ -227,16 +256,13 @@ export default function PricingPage() {
     <div className="min-h-screen py-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
       {/* Header */}
       <div className="text-center mb-10">
-        <span className="inline-block text-[11px] font-mono uppercase tracking-widest text-text-muted px-3 py-1 rounded-full bg-surface-container border border-outline-variant mb-4">
-          {isPt ? "Planos & Preços" : "Plans & Pricing"}
-        </span>
         <h1 className="text-3xl sm:text-4xl font-semibold text-text-primary tracking-tight">
           {isPt ? "Simples para jogar. Poderoso para organizar." : "Simple to score. Built to host."}
         </h1>
         <p className="text-sm text-text-muted mt-3 max-w-xl mx-auto leading-relaxed">
           {isPt
             ? "Use os marcadores em direto gratuitamente para sempre, ou passe a Pro para organizar torneios, overlays e estatísticas PRO."
-            : "Score individual matches for free forever, or upgrade to Pro for tournaments, broadcast overlays, and PRO Stats."}
+            : "Score individual matches for free forever, or upgrade to Pro for tournaments, broadcast overlays, and detailed match stats."}
         </p>
       </div>
 
@@ -250,12 +276,14 @@ export default function PricingPage() {
             </span>
           </div>
 
-          <div className="flex flex-col justify-between p-6 border-b border-outline-variant/60">
-            <div>
-              <span className="text-sm font-medium text-text-primary">
-                {isPt ? "Gratuito" : "Free"}
-              </span>
-              <div className="flex items-baseline gap-1 mt-3">
+          <div className="flex flex-col justify-between p-6 border-b border-outline-variant/60 text-center">
+            <div className="flex flex-col items-center">
+              <div className="h-7 flex items-center justify-center">
+                <span className="text-sm font-medium text-text-primary">
+                  {isPt ? "Gratuito" : "Free"}
+                </span>
+              </div>
+              <div className="flex items-baseline justify-center gap-1 mt-3">
                 <span className="font-mono text-3xl font-semibold text-text-primary tabular-nums">
                   {formatStripeAmount(0, currency).replace(".00", "")}
                 </span>
@@ -277,42 +305,17 @@ export default function PricingPage() {
             </Link>
           </div>
 
-          <div className="flex flex-col justify-between p-6 bg-surface-container border-x border-t border-outline rounded-t-2xl">
-            <div>
-              <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-col justify-between p-6 bg-surface-container border-x border-t border-outline rounded-t-2xl text-center">
+            <div className="flex flex-col items-center">
+              <div className="h-7 flex items-center justify-center gap-2">
                 <span className="text-sm font-medium text-text-primary">Pro</span>
-                {isAlreadyPro ? (
+                {isAlreadyPro && (
                   <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-surface-container-high text-text-secondary border border-outline-variant">
                     {isPt ? "Ativo" : "Active"}
                   </span>
-                ) : (
-                  <div className="inline-flex bg-surface-container-low p-0.5 rounded-lg border border-outline-variant">
-                    <button
-                      type="button"
-                      onClick={() => setBillingCycle("annual")}
-                      className={`h-6 px-2 text-[10px] font-medium rounded-md transition-colors cursor-pointer ${
-                        billingCycle === "annual"
-                          ? "bg-surface-container-highest text-text-primary"
-                          : "text-text-muted hover:text-text-primary"
-                      }`}
-                    >
-                      {isPt ? "Anual" : "Annual"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setBillingCycle("monthly")}
-                      className={`h-6 px-2 text-[10px] font-medium rounded-md transition-colors cursor-pointer ${
-                        billingCycle === "monthly"
-                          ? "bg-surface-container-highest text-text-primary"
-                          : "text-text-muted hover:text-text-primary"
-                      }`}
-                    >
-                      {isPt ? "Mensal" : "Monthly"}
-                    </button>
-                  </div>
                 )}
               </div>
-              <div className="flex items-baseline gap-1 mt-3">
+              <div className="flex items-baseline justify-center gap-1 mt-3">
                 <span className="font-mono text-3xl font-semibold text-text-primary tabular-nums">
                   {proPrice}
                 </span>
@@ -320,7 +323,33 @@ export default function PricingPage() {
                   {proPeriod}
                 </span>
               </div>
-              <p className="text-[11px] text-text-muted mt-1.5 mb-5">{proSubtext}</p>
+              <p className="text-[11px] text-text-muted mt-1.5 mb-3">{proSubtext}</p>
+              {!isAlreadyPro && (
+                <div className="inline-flex bg-surface-container-low p-0.5 rounded-lg border border-outline-variant mb-3">
+                  <button
+                    type="button"
+                    onClick={() => setBillingCycle("annual")}
+                    className={`h-6 px-2.5 text-[10px] font-medium rounded-md transition-colors cursor-pointer ${
+                      billingCycle === "annual"
+                        ? "bg-surface-container-highest text-text-primary"
+                        : "text-text-muted hover:text-text-primary"
+                    }`}
+                  >
+                    {isPt ? "Anual" : "Annual"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBillingCycle("monthly")}
+                    className={`h-6 px-2.5 text-[10px] font-medium rounded-md transition-colors cursor-pointer ${
+                      billingCycle === "monthly"
+                        ? "bg-surface-container-highest text-text-primary"
+                        : "text-text-muted hover:text-text-primary"
+                    }`}
+                  >
+                    {isPt ? "Mensal" : "Monthly"}
+                  </button>
+                </div>
+              )}
             </div>
             {renderProCta()}
           </div>
@@ -332,12 +361,17 @@ export default function PricingPage() {
           return (
             <div
               key={row.label}
-              className="grid grid-cols-[1fr_220px_240px] items-center"
+              className="grid grid-cols-[1fr_220px_240px] items-stretch"
             >
-              <div className="py-3.5 pr-6 text-xs text-text-secondary border-b border-outline-variant/40">
-                {row.label}
+              <div className="py-3 pr-6 text-xs text-text-secondary border-b border-outline-variant/40 flex flex-col justify-center">
+                <span>{row.label}</span>
+                {row.description && (
+                  <span className="text-[11px] text-text-muted leading-snug mt-0.5">
+                    {row.description}
+                  </span>
+                )}
               </div>
-              <div className="py-3.5 flex justify-center border-b border-outline-variant/40">
+              <div className="py-3 flex items-center justify-center border-b border-outline-variant/40">
                 <span
                   className={`material-symbols-outlined text-[16px] ${
                     row.free ? "text-text-secondary" : "text-text-muted/40"
@@ -347,7 +381,7 @@ export default function PricingPage() {
                 </span>
               </div>
               <div
-                className={`py-3.5 flex justify-center bg-surface-container border-x border-outline ${
+                className={`py-3 flex items-center justify-center bg-surface-container border-x border-outline ${
                   isLast
                     ? "border-b rounded-b-2xl"
                     : "border-b border-b-outline-variant/40"

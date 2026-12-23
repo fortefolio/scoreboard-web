@@ -136,4 +136,51 @@ describe("BasketballScoreboard Component Tests", () => {
       expect(updateMock).toHaveBeenCalled();
     });
   });
+
+  it("recovers remaining quarter seconds from clock_started_at and preserves it on score", async () => {
+    const startMs = 1_700_000_000_000;
+    const dateNowSpy = vi.spyOn(Date, "now").mockReturnValue(startMs + 65_000);
+    const runningMatch = {
+      ...mockBasketballMatch,
+      scores: {
+        current: { home: 10, away: 8 },
+        basketball: {
+          period: "Q1",
+          quarters: [{ home: 10, away: 8 }],
+          fouls: { home: 0, away: 0 },
+          timeouts: { home: 5, away: 5 },
+          quarter_seconds: 600,
+          is_clock_running: true,
+          clock_started_at: startMs,
+        },
+      },
+    };
+
+    try {
+      const user = userEvent.setup();
+      render(<BasketballScoreboard matchData={runningMatch} canEdit={true} />);
+
+      // 600s - 65s = 535s = 08:55
+      expect(screen.getByText("08:55")).toBeInTheDocument();
+
+      const homePlusTwo = screen.getAllByRole("button", { name: /\+2/i })[0];
+      await user.click(homePlusTwo);
+
+      await waitFor(() => {
+        expect(updateMock).toHaveBeenCalledWith(
+          expect.objectContaining({
+            scores: expect.objectContaining({
+              basketball: expect.objectContaining({
+                quarter_seconds: 600,
+                is_clock_running: true,
+                clock_started_at: startMs,
+              }),
+            }),
+          })
+        );
+      });
+    } finally {
+      dateNowSpy.mockRestore();
+    }
+  });
 });

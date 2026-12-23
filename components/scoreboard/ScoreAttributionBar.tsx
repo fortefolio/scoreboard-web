@@ -18,6 +18,7 @@ export interface PendingAttribution {
   idempotencyKey: string;
   side: "home" | "away";
   label: string;
+  kind?: "goal" | "card";
 }
 
 interface ScoreAttributionBarProps {
@@ -39,7 +40,8 @@ export function ScoreAttributionBar({
 }: ScoreAttributionBarProps) {
   const { locale } = useTranslation();
   const isPt = locale === "pt";
-  const allowAssist = supportsAssists(sportType);
+  const isCard = pending?.kind === "card";
+  const allowAssist = !isCard && supportsAssists(sportType);
 
   const [scorer, setScorer] = useState("");
   const [assist, setAssist] = useState("");
@@ -88,10 +90,12 @@ export function ScoreAttributionBar({
       const { error } = await supabase.rpc("update_match_event_attribution", {
         p_match_id: matchId,
         p_idempotency_key: pending.idempotencyKey,
-        p_attribution: {
-          scorer_name: cleanScorer,
-          ...(cleanAssist ? { assist_name: cleanAssist } : {}),
-        },
+        p_attribution: isCard
+          ? { player_name: cleanScorer }
+          : {
+              scorer_name: cleanScorer,
+              ...(cleanAssist ? { assist_name: cleanAssist } : {}),
+            },
       });
       if (error) {
         toast.error(error.message);
@@ -156,7 +160,9 @@ export function ScoreAttributionBar({
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold text-text-primary truncate">
           {pending.label} ·{" "}
-          {pickingAssist
+          {isCard
+            ? isPt ? "Quem viu o cartão?" : "Who was booked?"
+            : pickingAssist
             ? isPt ? `Assistência (${scorer})?` : `Assist for ${scorer}?`
             : isPt ? "Quem marcou?" : "Who scored?"}
         </span>
@@ -227,7 +233,9 @@ export function ScoreAttributionBar({
             maxLength={50}
             autoFocus={showCustomInput}
             placeholder={
-              pickingAssist
+              isCard
+                ? isPt ? "Ou escreva o nome do jogador..." : "Or type player name..."
+                : pickingAssist
                 ? isPt ? "Nome da assistência..." : "Assist player name..."
                 : isPt ? "Ou escreva o nome do marcador..." : "Or type scorer name..."
             }
@@ -626,8 +634,10 @@ export interface EditableGoalEvent {
   id: string;
   side: "home" | "away";
   minute?: number;
+  kind?: "goal" | "card";
   scorer_name?: string;
   assist_name?: string;
+  player_name?: string;
 }
 
 interface EventAttributionModalProps {
@@ -638,7 +648,10 @@ interface EventAttributionModalProps {
   event: EditableGoalEvent | null;
   teamName: string;
   players: RosterPlayer[];
-  onSaved?: (eventId: string, attribution: { scorer_name?: string; assist_name?: string }) => void;
+  onSaved?: (
+    eventId: string,
+    attribution: { scorer_name?: string; assist_name?: string; player_name?: string }
+  ) => void;
 }
 
 export function EventAttributionModal({
@@ -653,7 +666,8 @@ export function EventAttributionModal({
 }: EventAttributionModalProps) {
   const { locale } = useTranslation();
   const isPt = locale === "pt";
-  const allowAssist = supportsAssists(sportType);
+  const isCard = event?.kind === "card";
+  const allowAssist = !isCard && supportsAssists(sportType);
 
   const [scorer, setScorer] = useState("");
   const [assist, setAssist] = useState("");
@@ -661,8 +675,8 @@ export function EventAttributionModal({
 
   useEffect(() => {
     if (!isOpen || !event) return;
-    setScorer(event.scorer_name || "");
-    setAssist(event.assist_name || "");
+    setScorer(event.kind === "card" ? event.player_name || "" : event.scorer_name || "");
+    setAssist(event.kind === "card" ? "" : event.assist_name || "");
   }, [isOpen, event?.id]);
 
   if (!isOpen || !event) return null;
@@ -673,10 +687,12 @@ export function EventAttributionModal({
     const cleanAssist = sanitizePlayerName(assist);
     if (!cleanScorer) return;
 
-    const attribution = {
-      scorer_name: cleanScorer,
-      ...(cleanAssist ? { assist_name: cleanAssist } : {}),
-    };
+    const attribution = isCard
+      ? { player_name: cleanScorer }
+      : {
+          scorer_name: cleanScorer,
+          ...(cleanAssist ? { assist_name: cleanAssist } : {}),
+        };
 
     setSaving(true);
     try {
@@ -708,7 +724,9 @@ export function EventAttributionModal({
         <div className="flex items-center justify-between gap-2 mb-3 shrink-0">
           <div className="min-w-0">
             <h3 className="text-base font-semibold truncate">
-              {isPt ? "Atribuir golo" : "Goal attribution"}
+              {isCard
+                ? isPt ? "Atribuir cartão" : "Card attribution"
+                : isPt ? "Atribuir golo" : "Goal attribution"}
             </h3>
             <p className="text-xs text-text-muted truncate">
               {event.minute ? `${event.minute}' · ` : ""}
@@ -729,7 +747,9 @@ export function EventAttributionModal({
           <div className="flex-1 min-h-0 overflow-y-auto space-y-4 pr-0.5">
             <div className="space-y-2">
               <label className="block text-xs font-medium text-text-secondary">
-                {isPt ? "Marcador" : "Scorer"}
+                {isCard
+                  ? isPt ? "Jogador" : "Player"
+                  : isPt ? "Marcador" : "Scorer"}
               </label>
               {players.length > 0 && (
                 <div className="grid grid-cols-2 gap-1.5 max-h-36 overflow-y-auto">
@@ -755,7 +775,11 @@ export function EventAttributionModal({
                 value={scorer}
                 onChange={(e) => setScorer(e.target.value)}
                 maxLength={50}
-                placeholder={isPt ? "Nome do marcador" : "Scorer name"}
+                placeholder={
+                  isCard
+                    ? isPt ? "Nome do jogador" : "Player name"
+                    : isPt ? "Nome do marcador" : "Scorer name"
+                }
                 className="w-full h-9 bg-surface-container-high border border-outline-variant rounded-lg px-3 text-xs text-text-primary outline-none"
               />
             </div>

@@ -140,7 +140,7 @@ export function ProPlanContent({
     }
   };
 
-  const comparisonRows = [
+  const comparisonRows: Array<{ label: string; description?: string; free: boolean; pro: boolean }> = [
     {
       label: isPt ? "Jogos & marcadores ao vivo" : "Live matches & scoreboards",
       free: true,
@@ -163,18 +163,33 @@ export function ProPlanContent({
     },
     {
       label: isPt ? "Atribuição e nomeação de árbitros" : "Official referee & umpire assignments",
+      description: isPt
+        ? "Convide e delegue o marcador a árbitros oficiais"
+        : "Invite and delegate live scoring to officials",
       free: false,
       pro: true,
     },
     {
-      label: isPt ? "Overlay OBS/vMix & exportação PDF/CSV" : "Broadcast overlays (OBS/vMix) & PDF/CSV",
+      label: isPt ? "Overlay OBS/vMix & exportação PDF/CSV" : "Broadcast overlays & exports",
+      description: isPt
+        ? "Marcador limpo para streaming + exportação de classificações"
+        : "Clean OBS/vMix overlay + PDF/CSV standings",
       free: false,
       pro: true,
     },
     {
-      label: isPt
-        ? "Estatísticas PRO & marcador/assistência"
-        : "PRO Stats & goal/assist attribution",
+      label: isPt ? "Plantéis & equipas guardadas" : "Team lineups & saved rosters",
+      description: isPt
+        ? "Crie plantéis, dorsais e equipas reutilizáveis para os seus jogos"
+        : "Create match lineups, squad numbers & reusable club rosters",
+      free: false,
+      pro: true,
+    },
+    {
+      label: isPt ? "Estatísticas detalhadas de jogo" : "Detailed match stats",
+      description: isPt
+        ? "Ataques, blocos, ases, winners, duplas faltas, erros, marcadores e assistências"
+        : "Tag spikes, blocks, aces, winners, double faults, errors, scorers & assists",
       free: false,
       pro: true,
     },
@@ -205,7 +220,14 @@ export function ProPlanContent({
         <div className="divide-y divide-outline-variant/40">
           {comparisonRows.map((row) => (
             <div key={row.label} className="grid grid-cols-[1fr_52px_52px] items-center px-4 py-2 text-xs">
-              <span className="text-text-secondary pr-2">{row.label}</span>
+              <div className="pr-2 min-w-0">
+                <span className="text-text-secondary block">{row.label}</span>
+                {row.description && (
+                  <span className="text-[11px] text-text-muted leading-snug block mt-0.5">
+                    {row.description}
+                  </span>
+                )}
+              </div>
               <span className="flex justify-center">
                 <span className="material-symbols-outlined text-[15px] text-text-muted">
                   {row.free ? "check" : "remove"}

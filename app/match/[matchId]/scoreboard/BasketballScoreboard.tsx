@@ -52,12 +52,28 @@ export default function BasketballScoreboard({
   const [teamFouls, setTeamFouls] = useState({ home: 0, away: 0 });
   const [timeouts, setTimeouts] = useState({ home: 5, away: 5 });
 
+  const initialQuarterSeconds =
+    typeof matchData?.scores?.basketball?.quarter_seconds === "number"
+      ? matchData.scores.basketball.quarter_seconds
+      : defaultQuarterMinutes * 60;
+  const initialStartedAt =
+    typeof matchData?.scores?.basketball?.clock_started_at === "number"
+      ? matchData.scores.basketball.clock_started_at
+      : null;
+  const initialRunning = Boolean(matchData?.scores?.basketball?.is_clock_running);
+
   // Clock
-  const [quarterSeconds, setQuarterSeconds] = useState(defaultQuarterMinutes * 60);
+  const [quarterSeconds, setQuarterSeconds] = useState(() => {
+    if (initialRunning && initialStartedAt !== null) {
+      return Math.max(0, initialQuarterSeconds - Math.max(0, Math.floor((Date.now() - initialStartedAt) / 1000)));
+    }
+    return initialQuarterSeconds;
+  });
   const [isFinalizeModalOpen, setIsFinalizeModalOpen] = useState(false);
-  const [isClockRunning, setIsClockRunning] = useState(false);
+  const [isClockRunning, setIsClockRunning] = useState(initialRunning);
+  const [clockStartedAt, setClockStartedAt] = useState<number | null>(initialStartedAt);
   const [shotClock, setShotClock] = useState(defaultShotClock);
-  const [isShotClockRunning, setIsShotClockRunning] = useState(false);
+  const [isShotClockRunning, setIsShotClockRunning] = useState(initialRunning);
   const [rosters, setRosters] = useState<[RosterPlayer[], RosterPlayer[]]>([
     (matchData?.participants?.[0]?.players as RosterPlayer[]) || [],
     (matchData?.participants?.[1]?.players as RosterPlayer[]) || [],
@@ -69,6 +85,7 @@ export default function BasketballScoreboard({
   );
 
   const clockTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const clockBaseSecondsRef = useRef<number>(initialQuarterSeconds);
 
   const teamHome = matchData?.participants?.[0]?.name || "Home";
   const teamAway = matchData?.participants?.[1]?.name || "Away";
@@ -88,15 +105,38 @@ export default function BasketballScoreboard({
       }
       if (bball.fouls) setTeamFouls(bball.fouls);
       if (bball.timeouts) setTimeouts(bball.timeouts);
-      if (typeof bball.quarter_seconds === "number") setQuarterSeconds(bball.quarter_seconds);
-      if (typeof bball.is_clock_running === "boolean") setIsClockRunning(bball.is_clock_running);
+      const running = typeof bball.is_clock_running === "boolean" ? bball.is_clock_running : false;
+      const startedAt = typeof bball.clock_started_at === "number" ? bball.clock_started_at : null;
+      if (typeof bball.is_clock_running === "boolean") setIsClockRunning(running);
+      setClockStartedAt(startedAt);
+      if (typeof bball.quarter_seconds === "number") {
+        clockBaseSecondsRef.current = bball.quarter_seconds;
+        const remaining =
+          running && startedAt !== null
+            ? Math.max(0, bball.quarter_seconds - Math.max(0, Math.floor((Date.now() - startedAt) / 1000)))
+            : bball.quarter_seconds;
+        setQuarterSeconds(remaining);
+      }
     }
   }, [matchData?.scores]);
 
-  // Game Clock countdown interval
+  // Game Clock countdown (wall-clock based so refresh/background throttling never resets or drifts)
   useEffect(() => {
-    if (isClockRunning) {
-      clockTimerRef.current = setInterval(() => {
+    if (!isClockRunning) {
+      if (clockTimerRef.current) clearInterval(clockTimerRef.current);
+      return;
+    }
+
+    const syncFromWallClock = () => {
+      if (typeof clockStartedAt === "number") {
+        const elapsed = Math.max(0, Math.floor((Date.now() - clockStartedAt) / 1000));
+        const next = Math.max(0, clockBaseSecondsRef.current - elapsed);
+        setQuarterSeconds(next);
+        if (next <= 0) {
+          setIsClockRunning(false);
+          setClockStartedAt(null);
+        }
+      } else {
         setQuarterSeconds((prev) => {
           if (prev <= 1) {
             setIsClockRunning(false);
@@ -104,24 +144,29 @@ export default function BasketballScoreboard({
           }
           return prev - 1;
         });
+      }
 
-        if (isShotClockRunning) {
-          setShotClock((prev: number) => {
-            if (prev <= 1) {
-              return 0;
-            }
-            return prev - 1;
-          });
-        }
-      }, 1000);
-    } else {
-      if (clockTimerRef.current) clearInterval(clockTimerRef.current);
+      if (isShotClockRunning) {
+        setShotClock((prev: number) => (prev <= 1 ? 0 : prev - 1));
+      }
+    };
+
+    if (typeof clockStartedAt === "number") {
+      syncFromWallClock();
     }
+    clockTimerRef.current = setInterval(syncFromWallClock, 1000);
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") syncFromWallClock();
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("focus", syncFromWallClock);
 
     return () => {
       if (clockTimerRef.current) clearInterval(clockTimerRef.current);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("focus", syncFromWallClock);
     };
-  }, [isClockRunning, isShotClockRunning]);
+  }, [isClockRunning, isShotClockRunning, clockStartedAt]);
 
   const formatClock = (totalSeconds: number) => {
     const mins = Math.floor(totalSeconds / 60);
@@ -178,12 +223,14 @@ export default function BasketballScoreboard({
       ...matchData.scores,
       current: { home: newHome, away: newAway },
       basketball: {
+        ...(matchData.scores?.basketball || {}),
         period: currentPeriod,
         quarters: updatedQuarters,
         fouls: teamFouls,
         timeouts,
-        quarter_seconds: quarterSeconds,
+        quarter_seconds: isClockRunning ? clockBaseSecondsRef.current : quarterSeconds,
         is_clock_running: isClockRunning,
+        clock_started_at: isClockRunning ? clockStartedAt : null,
       },
     };
 
@@ -224,8 +271,11 @@ export default function BasketballScoreboard({
   const toggleClock = () => {
     if (!canEdit) return;
     const nextRunning = !isClockRunning;
+    const nextStartedAt = nextRunning ? Date.now() : null;
+    clockBaseSecondsRef.current = quarterSeconds;
     setIsClockRunning(nextRunning);
     setIsShotClockRunning(nextRunning);
+    setClockStartedAt(nextStartedAt);
 
     const updatedScores = {
       ...matchData.scores,
@@ -238,15 +288,18 @@ export default function BasketballScoreboard({
         timeouts,
         quarter_seconds: quarterSeconds,
         is_clock_running: nextRunning,
+        clock_started_at: nextStartedAt,
       },
     };
     void recordMatchEventAtomic(supabase, {
       matchId: matchData.id,
       newScores: updatedScores,
+      ...(nextRunning && matchData?.status === "scheduled" ? { newStatus: "ongoing" } : {}),
       eventData: {
         type: nextRunning ? "clock_resumed" : "clock_paused",
         period: currentPeriod,
         quarter_seconds: quarterSeconds,
+        timer_started_at: nextStartedAt,
       },
     });
   };
@@ -260,22 +313,27 @@ export default function BasketballScoreboard({
   // Change period
   const changePeriod = async (period: string) => {
     if (!canEdit) return;
+    const nextQuarterSeconds = period === "OT" ? 5 * 60 : defaultQuarterMinutes * 60;
+    clockBaseSecondsRef.current = nextQuarterSeconds;
     setCurrentPeriod(period);
-    setQuarterSeconds(period === "OT" ? 5 * 60 : defaultQuarterMinutes * 60);
+    setQuarterSeconds(nextQuarterSeconds);
     setShotClock(defaultShotClock);
     setIsClockRunning(false);
     setIsShotClockRunning(false);
+    setClockStartedAt(null);
     setTeamFouls({ home: 0, away: 0 }); // Team fouls reset each quarter
 
     const updatedScores = {
       ...matchData.scores,
       basketball: {
+        ...(matchData.scores?.basketball || {}),
         period,
         quarters,
         fouls: { home: 0, away: 0 },
         timeouts,
-        quarter_seconds: defaultQuarterMinutes * 60,
+        quarter_seconds: nextQuarterSeconds,
         is_clock_running: false,
+        clock_started_at: null,
       },
     };
 
@@ -300,12 +358,14 @@ export default function BasketballScoreboard({
     const updatedScores = {
       ...matchData.scores,
       basketball: {
+        ...(matchData.scores?.basketball || {}),
         period: currentPeriod,
         quarters,
         fouls: newFouls,
         timeouts,
-        quarter_seconds: quarterSeconds,
+        quarter_seconds: isClockRunning ? clockBaseSecondsRef.current : quarterSeconds,
         is_clock_running: isClockRunning,
+        clock_started_at: isClockRunning ? clockStartedAt : null,
       },
     };
 
@@ -328,18 +388,22 @@ export default function BasketballScoreboard({
   const consumeTimeout = async (side: "home" | "away") => {
     if (!canEdit || timeouts[side] <= 0) return;
     const newTimeouts = { ...timeouts, [side]: timeouts[side] - 1 };
+    clockBaseSecondsRef.current = quarterSeconds;
     setTimeouts(newTimeouts);
     setIsClockRunning(false);
+    setClockStartedAt(null);
 
     const updatedScores = {
       ...matchData.scores,
       basketball: {
+        ...(matchData.scores?.basketball || {}),
         period: currentPeriod,
         quarters,
         fouls: teamFouls,
         timeouts: newTimeouts,
         quarter_seconds: quarterSeconds,
         is_clock_running: false,
+        clock_started_at: null,
       },
     };
 

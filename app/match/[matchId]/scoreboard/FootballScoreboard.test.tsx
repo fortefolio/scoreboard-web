@@ -203,7 +203,7 @@ describe("FootballScoreboard UI Interaction & Real Stats Tests", () => {
     render(<FootballScoreboard matchData={mockFootballMatch} canEdit={true} />);
 
     // Switch to 2ª Parte
-    const secondHalfBtn = screen.getByRole("button", { name: /^2ª Parte$/i });
+    const secondHalfBtn = screen.getByRole("button", { name: /^(2ª Parte|2nd Half)$/i });
     await user.click(secondHalfBtn);
 
     await waitFor(() => {
@@ -278,8 +278,8 @@ describe("FootballScoreboard UI Interaction & Real Stats Tests", () => {
     const { rerender } = render(
       <FootballScoreboard matchData={mockFootballMatch} canEdit={true} tieBreaker="none" />
     );
-    expect(screen.queryByRole("button", { name: "Prol." })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Penáltis" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^(Prol\.|ET)$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^(Penáltis|Pens)$/ })).not.toBeInTheDocument();
 
     rerender(
       <FootballScoreboard
@@ -290,8 +290,8 @@ describe("FootballScoreboard UI Interaction & Real Stats Tests", () => {
         tieBreaker="extra_time_and_penalties"
       />
     );
-    const prolBtn = screen.getByRole("button", { name: "Prol." });
-    const penBtn = screen.getByRole("button", { name: "Penáltis" });
+    const prolBtn = screen.getByRole("button", { name: /^(Prol\.|ET)$/ });
+    const penBtn = screen.getByRole("button", { name: /^(Penáltis|Pens)$/ });
     expect(prolBtn).toBeInTheDocument();
     expect(penBtn).toBeInTheDocument();
 
@@ -345,12 +345,12 @@ describe("FootballScoreboard UI Interaction & Real Stats Tests", () => {
     render(<FootballScoreboard matchData={numericPeriodMatch} canEdit={true} halfMinutes={45} />);
 
     // Normalized to 1ª Parte and highlighted
-    const firstHalfBtn = screen.getByRole("button", { name: "1ª Parte" });
+    const firstHalfBtn = screen.getByRole("button", { name: /^(1ª Parte|1st Half)$/ });
     expect(firstHalfBtn.className).toContain("bg-surface-container");
     expect(screen.getByText("45:00")).toBeInTheDocument();
 
     // Switch to 2ª Parte
-    const secondHalfBtn = screen.getByRole("button", { name: "2ª Parte" });
+    const secondHalfBtn = screen.getByRole("button", { name: /^(2ª Parte|2nd Half)$/ });
     await user.click(secondHalfBtn);
 
     expect(secondHalfBtn.className).toContain("bg-surface-container");
@@ -427,5 +427,132 @@ describe("FootballScoreboard UI Interaction & Real Stats Tests", () => {
     } finally {
       dateNowSpy.mockRestore();
     }
+  });
+
+  it("includes timer_started_at in clock_toggle and preserves clock_started_at across card/goal events", async () => {
+    const user = userEvent.setup();
+    const startMs = 1_700_000_000_000;
+    const dateNowSpy = vi.spyOn(Date, "now").mockReturnValue(startMs);
+
+    try {
+      render(<FootballScoreboard matchData={mockFootballMatch} canEdit={true} halfMinutes={45} />);
+
+      const startBtn = screen.getByRole("button", { name: /play_arrow\s*Start/i });
+      await user.click(startBtn);
+
+      await waitFor(() => {
+        expect(insertMock).toHaveBeenCalledWith(
+          "match_events",
+          expect.arrayContaining([
+            expect.objectContaining({
+              event_data: expect.objectContaining({
+                type: "clock_toggle",
+                is_running: true,
+                elapsed_seconds: 0,
+                timer_started_at: startMs,
+              }),
+            }),
+          ])
+        );
+      });
+
+      // Advance wall clock by 95 seconds (01:35) and issue a yellow card
+      dateNowSpy.mockReturnValue(startMs + 95_000);
+      await act(async () => {
+        window.dispatchEvent(new Event("focus"));
+      });
+      expect(screen.getByText("01:35")).toBeInTheDocument();
+
+      const yellowButtons = screen.getAllByRole("button", { name: /yellow|YC/i });
+      await user.click(yellowButtons[0]);
+
+      // Clock must NOT reset to 00:00 and must keep the original clock_started_at
+      expect(screen.getByText("01:35")).toBeInTheDocument();
+      await waitFor(() => {
+        expect(updateMock).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            scores: expect.objectContaining({
+              football: expect.objectContaining({
+                is_clock_running: true,
+                clock_started_at: startMs,
+              }),
+            }),
+          })
+        );
+      });
+    } finally {
+      dateNowSpy.mockRestore();
+    }
+  });
+
+  it("renders Ultimate Frisbee mode with target badge, pull flip, timeouts and turnovers without football cards", async () => {
+    const user = userEvent.setup();
+    const ultimateMatch = {
+      ...mockFootballMatch,
+      id: "ultimate-test-1",
+      sport_type: "Ultimate Frisbee",
+      participants: [{ name: "New York Empire" }, { name: "Chicago Union" }],
+      settings: { points_per_set: 15, half_minutes: 50 },
+      scores: {
+        current: { home: 0, away: 0 },
+        football: {
+          goals: [0, 0],
+          period: "1ª Parte",
+          elapsed_seconds: 0,
+          is_clock_running: false,
+          timeouts: { home: 2, away: 2 },
+          pulling_team: "home",
+          turnovers: { home: 0, away: 0 },
+        },
+      },
+    };
+
+    render(<FootballScoreboard matchData={ultimateMatch} canEdit={true} halfMinutes={50} />);
+
+    // Ultimate-native target/halftime badge and no football cards/corners
+    expect(screen.getByText(/First to 15 · HT 8|Até 15 · Int 8/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /yellow card|amarelo|\bYC\b/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /red card|vermelho|\bRC\b/i })).toBeNull();
+
+    // Home starts pulling, Away is on offense
+    expect(screen.getByText(/PULLING|PULL/)).toBeInTheDocument();
+    expect(screen.getByText(/Offense|Ataque/)).toBeInTheDocument();
+
+    // Away scores -> pulling flips to Away
+    const scoreButtons = screen.getAllByRole("button", { name: /Score|Ponto/i });
+    await user.click(scoreButtons[1]);
+
+    await waitFor(() => {
+      expect(updateMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          scores: expect.objectContaining({
+            current: { home: 0, away: 1 },
+            football: expect.objectContaining({
+              pulling_team: "away",
+            }),
+          }),
+        })
+      );
+    });
+
+    // Timeout decrements from 2 to 1
+    const timeoutButtons = screen.getAllByRole("button", { name: /^TO \(2\)|^TO$/i });
+    await user.click(timeoutButtons[0]);
+    expect(screen.getAllByText("1/2").length).toBeGreaterThanOrEqual(2);
+
+    // Turnover increments from 0 to 1
+    const turnoverButtons = screen.getAllByRole("button", { name: /\+ Turnover|\+TO/i });
+    await user.click(turnoverButtons[0]);
+    await waitFor(() => {
+      expect(updateMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          scores: expect.objectContaining({
+            football: expect.objectContaining({
+              turnovers: { home: 1, away: 0 },
+            }),
+          }),
+        })
+      );
+    });
   });
 });

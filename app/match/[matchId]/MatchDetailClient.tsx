@@ -26,8 +26,16 @@ import UpgradeModal from "@/components/subscription/UpgradeModal";
 import ShareQrModal from "@/components/ShareQrModal";
 import ReportModal from "@/components/ReportModal";
 import RosterModal from "@/components/RosterModal";
+import SpiritScoreCard from "@/components/scoreboard/SpiritScoreCard";
 import { EventAttributionModal, type EditableGoalEvent } from "@/components/scoreboard/ScoreAttributionBar";
-import { isTeamRosterSport, splitRosterByRole, getDefaultMaxSubstitutions, type RosterPlayer } from "@/lib/rosters/roster";
+import {
+  extractEnteredSubNames,
+  getEligibleScorerPlayers,
+  isTeamRosterSport,
+  splitRosterByRole,
+  getDefaultMaxSubstitutions,
+  type RosterPlayer,
+} from "@/lib/rosters/roster";
 import { getDefaultTournamentRules, isGoalBasedSport, isRacketGameSport, isRallySetSport } from "@/lib/sports";
 
 const getStatusTranslation = (status: string, t: (key: string, p?: any) => string) => {
@@ -389,10 +397,12 @@ export default function MatchDetailClient({
   const [expandedSets, setExpandedSets] = useState<Record<number, boolean>>({ 1: true });
   const [matchEvents, setMatchEvents] = useState<any[]>(initialEvents);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [activeDetailTab, setActiveDetailTab] = useState<"progress" | "lineups" | "rules" | "official">("progress");
+  const [activeDetailTab, setActiveDetailTab] = useState<"progress" | "lineups" | "spirit" | "rules" | "official">("progress");
   const [prevPath, setPrevPath] = useState<string | null>(null);
   const [footballClockSeconds, setFootballClockSeconds] = useState<number>(() =>
-    computeFootballElapsedSeconds(initialMatch?.scores?.football)
+    typeof initialMatch?.scores?.football?.elapsed_seconds === "number"
+      ? initialMatch.scores.football.elapsed_seconds
+      : 0
   );
 
   useEffect(() => {
@@ -1304,8 +1314,17 @@ export default function MatchDetailClient({
                     <thead className="bg-surface-container-high/60 border-b border-outline-variant text-[11px] font-medium text-text-muted">
                       <tr>
                         <th className="py-2.5 px-4 text-left font-normal">{t("common.team")}</th>
-                        <th className="py-2.5 px-3 text-center font-normal">YC</th>
-                        <th className="py-2.5 px-3 text-center font-normal">RC</th>
+                        {match.sport_type === "Ultimate Frisbee" ? (
+                          <>
+                            <th className="py-2.5 px-3 text-center font-normal">TO</th>
+                            <th className="py-2.5 px-3 text-center font-normal">Turnovers</th>
+                          </>
+                        ) : (
+                          <>
+                            <th className="py-2.5 px-3 text-center font-normal">YC</th>
+                            <th className="py-2.5 px-3 text-center font-normal">RC</th>
+                          </>
+                        )}
                         <th className="py-2.5 px-4 text-center font-semibold text-text-primary min-w-[60px] bg-surface-container-high/40">
                           {t("common.total")}
                         </th>
@@ -1321,6 +1340,8 @@ export default function MatchDetailClient({
                         const fbStats = match.scores?.football || {};
                         const yc = fbStats.yellow_cards?.[sideKey] ?? 0;
                         const rc = fbStats.red_cards?.[sideKey] ?? 0;
+                        const toLeft = fbStats.timeouts?.[sideKey] ?? 2;
+                        const turnoversCount = fbStats.turnovers?.[sideKey] ?? 0;
 
                         return (
                           <tr key={pIdx} className={isWinner ? "bg-surface-container-high/20" : ""}>
@@ -1334,12 +1355,25 @@ export default function MatchDetailClient({
                                 </span>
                               )}
                             </td>
-                            <td className="py-3 px-3 text-center font-mono text-xs text-amber-400">
-                              {yc}
-                            </td>
-                            <td className="py-3 px-3 text-center font-mono text-xs text-rose-400">
-                              {rc}
-                            </td>
+                            {match.sport_type === "Ultimate Frisbee" ? (
+                              <>
+                                <td className="py-3 px-3 text-center font-mono text-xs text-text-secondary">
+                                  {toLeft}/2
+                                </td>
+                                <td className="py-3 px-3 text-center font-mono text-xs text-text-secondary">
+                                  {turnoversCount}
+                                </td>
+                              </>
+                            ) : (
+                              <>
+                                <td className="py-3 px-3 text-center font-mono text-xs text-amber-400">
+                                  {yc}
+                                </td>
+                                <td className="py-3 px-3 text-center font-mono text-xs text-rose-400">
+                                  {rc}
+                                </td>
+                              </>
+                            )}
                             <td className="py-3 px-4 text-center font-digital font-semibold text-2xl text-text-primary bg-surface-container-high/40">
                               {goalsCount}
                             </td>
@@ -1504,7 +1538,7 @@ export default function MatchDetailClient({
             <button
               type="button"
               onClick={() => setActiveDetailTab("progress")}
-              className={`flex-1 justify-center px-2.5 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-colors flex items-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 ${
+              className={`flex-1 justify-center px-2 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-colors flex items-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 ${
                 activeDetailTab === "progress"
                   ? "bg-surface-container-high text-text-primary shadow-sm"
                   : "text-text-muted hover:text-text-secondary"
@@ -1513,11 +1547,41 @@ export default function MatchDetailClient({
               <span className="material-symbols-outlined text-[14px] sm:text-[15px]">analytics</span>
               <span>{t("match.scoreProgress")}</span>
             </button>
+            {match.sport_type === "Ultimate Frisbee" &&
+              (canManageOfficial || Boolean(match.scores?.spirit?.home || match.scores?.spirit?.away)) && (
+                <button
+                  type="button"
+                  onClick={() => setActiveDetailTab("spirit")}
+                  className={`flex-1 justify-center px-2 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-colors flex items-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 ${
+                    activeDetailTab === "spirit"
+                      ? "bg-surface-container-high text-text-primary shadow-sm"
+                      : "text-text-muted hover:text-text-secondary"
+                  }`}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="w-4 h-4 sm:w-[17px] sm:h-[17px] shrink-0"
+                    aria-hidden="true"
+                  >
+                    <path d="m11 17 2 2a1 1 0 1 0 3-3" />
+                    <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4" />
+                    <path d="m21 3 1 11h-2" />
+                    <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3" />
+                    <path d="M3 4h8" />
+                  </svg>
+                  <span>Spirit</span>
+                </button>
+              )}
             {isTeamRosterSport(match.sport_type) && (
               <button
                 type="button"
                 onClick={() => setActiveDetailTab("lineups")}
-                className={`flex-1 justify-center px-2.5 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-colors flex items-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 ${
+                className={`flex-1 justify-center px-2 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-colors flex items-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 ${
                   activeDetailTab === "lineups"
                     ? "bg-surface-container-high text-text-primary shadow-sm"
                     : "text-text-muted hover:text-text-secondary"
@@ -1530,7 +1594,7 @@ export default function MatchDetailClient({
             <button
               type="button"
               onClick={() => setActiveDetailTab("rules")}
-              className={`flex-1 justify-center px-2.5 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-colors flex items-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 ${
+              className={`flex-1 justify-center px-2 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-colors flex items-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 ${
                 activeDetailTab === "rules"
                   ? "bg-surface-container-high text-text-primary shadow-sm"
                   : "text-text-muted hover:text-text-secondary"
@@ -1542,7 +1606,7 @@ export default function MatchDetailClient({
             <button
               type="button"
               onClick={() => setActiveDetailTab("official")}
-              className={`flex-1 justify-center px-2.5 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-colors flex items-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 ${
+              className={`flex-1 justify-center px-2 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-colors flex items-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 ${
                 activeDetailTab === "official"
                   ? "bg-surface-container-high text-text-primary shadow-sm"
                   : "text-text-muted hover:text-text-secondary"
@@ -2188,59 +2252,54 @@ export default function MatchDetailClient({
           const fbStats = match.scores?.football || {};
 
           return (
-            <div className="bg-surface-container rounded-2xl p-5 border border-outline-variant space-y-5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <SportIcon sport="Football" className="text-text-muted text-[18px]" />
-                  <div>
-                    <h3 className="font-semibold text-sm text-text-primary">
-                      {t("match.scoreProgress")}
-                    </h3>
-                    <p className="text-xs text-text-muted">
-                      {(() => {
-                        const isPt = locale === "pt";
-                        const cardCount = footballTimeline.filter((e: any) => e.event_data?.type === "card").length;
-                        const subCount = footballTimeline.filter((e: any) => e.event_data?.type === "substitution").length;
-                        const goalCount = footballGoals.length;
-                        if (goalCount === 0 && cardCount === 0 && subCount === 0) {
-                          return isPt ? "Sem eventos registados" : "No events recorded yet";
-                        }
-                        const parts: string[] = [];
-                        if (goalCount > 0) {
-                          parts.push(
-                            isPt
-                              ? `${goalCount} ${goalCount === 1 ? "golo" : "golos"}`
-                              : `${goalCount} ${goalCount === 1 ? "goal" : "goals"}`
-                          );
-                        }
-                        if (cardCount > 0) {
-                          parts.push(
-                            isPt
-                              ? `${cardCount} ${cardCount === 1 ? "cartão" : "cartões"}`
-                              : `${cardCount} ${cardCount === 1 ? "card" : "cards"}`
-                          );
-                        }
-                        if (subCount > 0) {
-                          parts.push(
-                            isPt
-                              ? `${subCount} ${subCount === 1 ? "substituição" : "substituições"}`
-                              : `${subCount} ${subCount === 1 ? "substitution" : "substitutions"}`
-                          );
-                        }
-                        return parts.join(" · ");
-                      })()}
-                    </p>
-                  </div>
+            <div className="bg-surface-container rounded-2xl border border-outline-variant overflow-hidden">
+              <div className="px-4 py-3 border-b border-outline-variant flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <SportIcon sport={match.sport_type || "Football"} className="text-text-muted text-[16px] shrink-0" />
+                  <h3 className="font-semibold text-sm text-text-primary truncate">
+                    {t("match.scoreProgress")}
+                  </h3>
                 </div>
+                <p className="text-xs text-text-muted shrink-0">
+                  {(() => {
+                    const isPt = locale === "pt";
+                    const cardCount = footballTimeline.filter((e: any) => e.event_data?.type === "card").length;
+                    const subCount = footballTimeline.filter((e: any) => e.event_data?.type === "substitution").length;
+                    const goalCount = footballGoals.length;
+                    if (goalCount === 0 && cardCount === 0 && subCount === 0) {
+                      return isPt ? "Sem eventos registados" : "No events recorded yet";
+                    }
+                    const parts: string[] = [];
+                    if (goalCount > 0) {
+                      parts.push(
+                        isPt
+                          ? `${goalCount} ${goalCount === 1 ? "golo" : "golos"}`
+                          : `${goalCount} ${goalCount === 1 ? "goal" : "goals"}`
+                      );
+                    }
+                    if (cardCount > 0) {
+                      parts.push(
+                        isPt
+                          ? `${cardCount} ${cardCount === 1 ? "cartão" : "cartões"}`
+                          : `${cardCount} ${cardCount === 1 ? "card" : "cards"}`
+                      );
+                    }
+                    if (subCount > 0) {
+                      parts.push(
+                        isPt
+                          ? `${subCount} ${subCount === 1 ? "substituição" : "substituições"}`
+                          : `${subCount} ${subCount === 1 ? "substitution" : "substitutions"}`
+                      );
+                    }
+                    return parts.join(" · ");
+                  })()}
+                </p>
               </div>
 
               {/* Goals, Cards & Substitutions Chronological Feed */}
               {footballTimeline.length > 0 ? (
-                <div className="border border-outline-variant rounded-xl overflow-hidden">
-                  <div className="px-4 py-2.5 bg-surface-container-high/40 border-b border-outline-variant text-xs font-medium text-text-secondary">
-                    {locale === "pt" ? "Cronologia do jogo" : "Match timeline"}
-                  </div>
-                  <div className="py-2 text-xs">
+                <div>
+                  <div className="py-1.5 text-xs">
                     {[...footballTimeline].reverse().map((ev: any, evIdx: number) => {
                       const isPt = locale === "pt";
                       const side = ev.event_data?.side || "home";
@@ -2256,6 +2315,7 @@ export default function MatchDetailClient({
                       ) || (isHome ? "Team 1" : "Team 2");
                       const scorerName = ev.event_data?.scorer_name;
                       const assistName = ev.event_data?.assist_name;
+                      const bookedPlayerName = ev.event_data?.player_name;
                       const playerOut = ev.event_data?.player_out;
                       const playerIn = ev.event_data?.player_in;
 
@@ -2268,6 +2328,8 @@ export default function MatchDetailClient({
                         : isPt ? "Golo" : "Goal";
 
                       const canEditGoal = Boolean(canManageOfficial && !isCard && !isSub && ev.id);
+                      const canEditCard = Boolean(canManageOfficial && isCard && ev.id);
+                      const canEditRow = canEditGoal || canEditCard;
                       const isFirst = evIdx === 0;
                       const isLast = evIdx === footballTimeline.length - 1;
 
@@ -2275,21 +2337,23 @@ export default function MatchDetailClient({
                         <div
                           key={ev.id || evIdx}
                           onClick={
-                            canEditGoal
+                            canEditRow
                               ? () =>
                                   setEditingGoalEvent({
                                     id: ev.id,
                                     side: side === "away" ? "away" : "home",
                                     minute: ev.event_data?.minute,
+                                    kind: isCard ? "card" : "goal",
                                     scorer_name: scorerName,
                                     assist_name: assistName,
+                                    player_name: bookedPlayerName,
                                   })
                               : undefined
                           }
-                          role={canEditGoal ? "button" : undefined}
-                          tabIndex={canEditGoal ? 0 : undefined}
+                          role={canEditRow ? "button" : undefined}
+                          tabIndex={canEditRow ? 0 : undefined}
                           onKeyDown={
-                            canEditGoal
+                            canEditRow
                               ? (e) => {
                                   if (e.key === "Enter" || e.key === " ") {
                                     e.preventDefault();
@@ -2297,15 +2361,17 @@ export default function MatchDetailClient({
                                       id: ev.id,
                                       side: side === "away" ? "away" : "home",
                                       minute: ev.event_data?.minute,
+                                      kind: isCard ? "card" : "goal",
                                       scorer_name: scorerName,
                                       assist_name: assistName,
+                                      player_name: bookedPlayerName,
                                     });
                                   }
                                 }
                               : undefined
                           }
                           className={`group px-4 flex items-stretch justify-between gap-3 hover:bg-surface-container-high/30 transition-colors min-h-[42px] ${
-                            canEditGoal ? "cursor-pointer" : ""
+                            canEditRow ? "cursor-pointer" : ""
                           }`}
                         >
                           <div className="flex items-stretch gap-3 min-w-0 flex-1">
@@ -2320,13 +2386,7 @@ export default function MatchDetailClient({
                               />
                               <div
                                 className={`w-2 h-2 rounded-full shrink-0 ${
-                                  isCard
-                                    ? cardColor === "red"
-                                      ? "bg-rose-500"
-                                      : "bg-amber-400"
-                                    : isFirst
-                                    ? "bg-text-primary"
-                                    : "bg-text-muted/70"
+                                  isFirst ? "bg-text-primary" : "bg-text-muted/70"
                                 }`}
                               />
                               <div
@@ -2350,10 +2410,20 @@ export default function MatchDetailClient({
                               <span className="font-medium text-text-primary">
                                 {teamName}
                               </span>
+                              {isCard && bookedPlayerName && (
+                                <span className="text-text-secondary">
+                                  · {bookedPlayerName}
+                                </span>
+                              )}
                               {!isCard && !isSub && scorerName && (
                                 <span className="text-text-secondary">
                                   · {scorerName}
                                   {assistName ? ` (ast. ${assistName})` : ""}
+                                </span>
+                              )}
+                              {canEditCard && !bookedPlayerName && (
+                                <span className="text-text-muted/70 group-hover:text-text-secondary transition-colors">
+                                  · {isPt ? "Atribuir jogador" : "Add player"}
                                 </span>
                               )}
                               {canEditGoal && !scorerName && (
@@ -2370,20 +2440,12 @@ export default function MatchDetailClient({
                             </div>
                           </div>
                           <div className="flex items-center gap-2 shrink-0 py-2.5">
-                            {canEditGoal && scorerName && (
+                            {((canEditGoal && scorerName) || (canEditCard && bookedPlayerName)) && (
                               <span className="material-symbols-outlined text-[14px] text-text-muted opacity-0 group-hover:opacity-100 transition-opacity">
                                 edit
                               </span>
                             )}
-                            <span
-                              className={`text-[11px] font-medium ${
-                                isCard
-                                  ? cardColor === "red"
-                                    ? "text-rose-400"
-                                    : "text-amber-300"
-                                  : "text-text-muted"
-                              }`}
-                            >
+                            <span className="text-[11px] font-medium text-text-muted">
                               {eventLabel}
                             </span>
                           </div>
@@ -2438,12 +2500,26 @@ export default function MatchDetailClient({
                 {canManageOfficial && (
                   <button
                     type="button"
-                    onClick={() => setIsRosterModalOpen(true)}
-                    className="text-xs font-medium text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+                    onClick={() => {
+                      if (subscriptionTier !== "pro") {
+                        setIsUpgradeModalOpen(true);
+                        return;
+                      }
+                      setIsRosterModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
                   >
-                    {homeRoster.length === 0 && awayRoster.length === 0
-                      ? isPt ? "Adicionar plantel" : "Add roster"
-                      : isPt ? "Editar" : "Edit"}
+                    {subscriptionTier !== "pro" && (
+                      <span className="material-symbols-outlined text-[13px] text-text-muted">lock</span>
+                    )}
+                    <span>
+                      {homeRoster.length === 0 && awayRoster.length === 0
+                        ? isPt ? "Adicionar plantel" : "Add roster"
+                        : isPt ? "Editar" : "Edit"}
+                    </span>
+                    {subscriptionTier !== "pro" && (
+                      <span className="text-[10px] font-mono text-text-muted">· PRO</span>
+                    )}
                   </button>
                 )}
               </div>
@@ -2516,6 +2592,22 @@ export default function MatchDetailClient({
             </div>
           );
         })()}
+
+        {/* TAB 2B: SPIRIT OF THE GAME (ULTIMATE FRISBEE) */}
+        {activeDetailTab === "spirit" && match.sport_type === "Ultimate Frisbee" && (
+          <SpiritScoreCard
+            matchId={matchIdStr}
+            matchScores={match.scores}
+            teamNames={[
+              formatTeamOrPlayerName(match.participants?.[0]?.name) || "Team 1",
+              formatTeamOrPlayerName(match.participants?.[1]?.name) || "Team 2",
+            ]}
+            canEdit={Boolean(canManageOfficial)}
+            onSaved={(nextScores) =>
+              setMatch((prev: any) => (prev ? { ...prev, scores: nextScores } : prev))
+            }
+          />
+        )}
 
         {/* TAB 2: MATCH RULES */}
         {activeDetailTab === "rules" && (
@@ -2698,11 +2790,22 @@ export default function MatchDetailClient({
               {canManageOfficial && !isChangingUmpire && (
                 <button
                   type="button"
-                  onClick={() => setIsChangingUmpire(true)}
+                  onClick={() => {
+                    if (subscriptionTier !== "pro") {
+                      setIsUpgradeModalOpen(true);
+                      return;
+                    }
+                    setIsChangingUmpire(true);
+                  }}
                   className="px-3 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-text-secondary hover:text-text-primary border border-outline-variant text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[14px]">swap_horiz</span>
-                  {t("match.changeReferee")}
+                  <span className="material-symbols-outlined text-[14px]">
+                    {subscriptionTier === "pro" ? "swap_horiz" : "lock"}
+                  </span>
+                  <span>{t("match.changeReferee")}</span>
+                  {subscriptionTier !== "pro" && (
+                    <span className="text-[10px] font-mono text-text-muted">· PRO</span>
+                  )}
                 </button>
               )}
             </div>
@@ -2935,7 +3038,10 @@ export default function MatchDetailClient({
         }
         players={
           editingGoalEvent
-            ? ((match?.participants?.[editingGoalEvent.side === "home" ? 0 : 1]?.players as RosterPlayer[]) || [])
+            ? getEligibleScorerPlayers(
+                (match?.participants?.[editingGoalEvent.side === "home" ? 0 : 1]?.players as RosterPlayer[]) || [],
+                extractEnteredSubNames(matchEvents, editingGoalEvent.side)
+              )
             : []
         }
         onSaved={(eventId, attribution) => {

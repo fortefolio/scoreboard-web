@@ -27,7 +27,7 @@ import {
   SubstitutionModal,
   type PendingAttribution,
 } from "@/components/scoreboard/ScoreAttributionBar";
-import type { RosterPlayer } from "@/lib/rosters/roster";
+import { getEligibleScorerPlayers, type RosterPlayer } from "@/lib/rosters/roster";
 
 function normalizeFootballPeriod(raw: unknown): string {
   const s = raw != null ? String(raw).trim() : "";
@@ -70,6 +70,10 @@ export default function FootballScoreboard({
   const activeSupabase = supabaseClient || supabase;
   const { t, translations, locale } = useTranslation();
   const isFutsal = matchData?.sport_type === "Futsal";
+  const isUltimate = matchData?.sport_type === "Ultimate Frisbee";
+  const ultimateTarget = Number(matchData?.settings?.points_per_set) || 15;
+  const ultimateHalftime = Math.ceil(ultimateTarget / 2);
+  const ultimateMaxTimeouts = 2;
   const sportType = matchData?.sport_type || "Football";
   // Scoring & Match State
   const [goals, setGoals] = useState({ home: 0, away: 0 });
@@ -92,7 +96,13 @@ export default function FootballScoreboard({
   const [corners, setCorners] = useState({ home: 0, away: 0 });
   const [fouls, setFouls] = useState({ home: 0, away: 0 });
   const [timeouts, setTimeouts] = useState<{ home: number; away: number }>(
-    matchData?.scores?.football?.timeouts || { home: 1, away: 1 }
+    matchData?.scores?.football?.timeouts || (matchData?.sport_type === "Ultimate Frisbee" ? { home: 2, away: 2 } : { home: 1, away: 1 })
+  );
+  const [pullingTeam, setPullingTeam] = useState<"home" | "away">(
+    matchData?.scores?.football?.pulling_team === "away" ? "away" : "home"
+  );
+  const [turnovers, setTurnovers] = useState<{ home: number; away: number }>(
+    matchData?.scores?.football?.turnovers || { home: 0, away: 0 }
   );
   const [rosters, setRosters] = useState<[RosterPlayer[], RosterPlayer[]]>([
     (matchData?.participants?.[0]?.players as RosterPlayer[]) || [],
@@ -102,6 +112,9 @@ export default function FootballScoreboard({
   const [isSubModalOpen, setIsSubModalOpen] = useState(false);
   const [substitutionsUsed, setSubstitutionsUsed] = useState<{ home: number; away: number }>(
     matchData?.scores?.football?.substitutions_used || { home: 0, away: 0 }
+  );
+  const [enteredSubs, setEnteredSubs] = useState<{ home: string[]; away: string[] }>(
+    matchData?.scores?.football?.entered_subs || { home: [], away: [] }
   );
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
@@ -117,7 +130,8 @@ export default function FootballScoreboard({
   const persistFootballState = async (
     updates: any,
     eventData?: Record<string, any>,
-    idempotencyKey?: string
+    idempotencyKey?: string,
+    newStatus?: string
   ) => {
     const newGoals = updates.goals || goals;
     const newPeriod = updates.period || period;
@@ -127,9 +141,10 @@ export default function FootballScoreboard({
       updates.clockStartedAt !== undefined
         ? updates.clockStartedAt
         : newClockRunning
-        ? Date.now()
+        ? clockStartedAt ?? Date.now()
         : null;
     if (newClockStartedAt !== clockStartedAt) {
+      clockBaseElapsedRef.current = newElapsed;
       setClockStartedAt(newClockStartedAt);
     }
     const newStoppage = typeof updates.stoppageMinutes === "number" ? updates.stoppageMinutes : stoppageMinutes;
@@ -140,6 +155,9 @@ export default function FootballScoreboard({
     const newRed = updates.redCards || redCards;
     const newCorners = updates.corners || corners;
     const newFouls = updates.fouls || fouls;
+    const newTimeouts = updates.timeouts || timeouts;
+    const newPullingTeam = updates.pullingTeam || pullingTeam;
+    const newTurnovers = updates.turnovers || turnovers;
 
     const newScores = {
       ...matchData.scores,
@@ -159,6 +177,13 @@ export default function FootballScoreboard({
         red_cards: newRed,
         corners: newCorners,
         fouls: newFouls,
+        ...(isUltimate
+          ? {
+              timeouts: newTimeouts,
+              pulling_team: newPullingTeam,
+              turnovers: newTurnovers,
+            }
+          : {}),
       },
     };
 
@@ -166,6 +191,7 @@ export default function FootballScoreboard({
       const { error } = await recordMatchEventAtomic(activeSupabase, {
         matchId: matchData.id,
         newScores,
+        ...(newStatus ? { newStatus } : {}),
         eventData,
         ...(idempotencyKey ? { idempotencyKey } : {}),
       });
@@ -236,6 +262,9 @@ export default function FootballScoreboard({
       if (fb.red_cards) setRedCards(fb.red_cards);
       if (fb.corners) setCorners(fb.corners);
       if (fb.fouls) setFouls(fb.fouls);
+      if (fb.timeouts) setTimeouts(fb.timeouts);
+      if (fb.pulling_team === "home" || fb.pulling_team === "away") setPullingTeam(fb.pulling_team);
+      if (fb.turnovers) setTurnovers(fb.turnovers);
     }
   }, [matchData?.scores]);
 
@@ -330,15 +359,53 @@ export default function FootballScoreboard({
         minute: Math.floor(elapsedSeconds / 60) + 1,
       };
       const eventKey = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : undefined;
-      toast.success(`GOLO! ${side === "home" ? teamHome : teamAway}`);
+      const scorerLabel = side === "home" ? teamHome : teamAway;
+      const nextPullingTeam = isUltimate ? side : pullingTeam;
+      const reachedUltimateTarget = isUltimate && newGoals[side] === ultimateTarget;
+      if (isUltimate) {
+        setPullingTeam(side);
+        if (reachedUltimateTarget) {
+          setIsClockRunning(false);
+          setClockStartedAt(null);
+          toast.success(
+            locale === "pt"
+              ? `Jogo ganho! ${scorerLabel} atingiu ${ultimateTarget} pontos.`
+              : `Target reached! ${scorerLabel} hits ${ultimateTarget}.`
+          );
+        } else if (
+          newGoals[side] === ultimateHalftime &&
+          newGoals[side === "home" ? "away" : "home"] < ultimateHalftime
+        ) {
+          toast.info(
+            locale === "pt"
+              ? `Intervalo atingido (${ultimateHalftime})!`
+              : `Half-time reached (${ultimateHalftime})!`
+          );
+        } else {
+          toast.success(`Score! ${scorerLabel}`);
+        }
+      } else {
+        toast.success(`GOLO! ${scorerLabel}`);
+      }
       if (isPro && eventKey) {
         setPendingAttribution({
           idempotencyKey: eventKey,
           side,
-          label: `GOLO! ${side === "home" ? teamHome : teamAway}`,
+          label: isUltimate ? `Score! ${scorerLabel}` : `GOLO! ${scorerLabel}`,
         });
       }
-      await persistFootballState({ goals: newGoals }, eventData, eventKey);
+      await persistFootballState(
+        {
+          goals: newGoals,
+          ...(isUltimate ? { pullingTeam: nextPullingTeam } : {}),
+          ...(reachedUltimateTarget ? { isClockRunning: false, clockStartedAt: null } : {}),
+        },
+        eventData,
+        eventKey
+      );
+      if (reachedUltimateTarget) {
+        setIsFinalizeModalOpen(true);
+      }
     } else if (goals[side] > 0) {
       const eventData = {
         type: "correct_goal",
@@ -360,22 +427,21 @@ export default function FootballScoreboard({
     setIsClockRunning(nextRunningState);
     setClockStartedAt(nextStartedAt);
 
-    await persistFootballState({
-      isClockRunning: nextRunningState,
-      elapsedSeconds,
-      clockStartedAt: nextStartedAt,
-    });
-
-    await activeSupabase.from("match_events").insert([
+    await persistFootballState(
       {
-        match_id: matchData.id,
-        event_data: { 
-          type: "clock_toggle", 
-          is_running: nextRunningState,
-          elapsed_seconds: elapsedSeconds,
-        },
+        isClockRunning: nextRunningState,
+        elapsedSeconds,
+        clockStartedAt: nextStartedAt,
       },
-    ]);
+      {
+        type: "clock_toggle",
+        is_running: nextRunningState,
+        elapsed_seconds: elapsedSeconds,
+        timer_started_at: nextStartedAt,
+      },
+      undefined,
+      nextRunningState && matchData?.status === "scheduled" ? "ongoing" : undefined
+    );
   };
 
   const changePeriod = async (newPeriod: string) => {
@@ -398,6 +464,9 @@ export default function FootballScoreboard({
         setFouls({ home: 0, away: 0 });
         setTimeouts({ home: 1, away: 1 });
       }
+      if (isUltimate) {
+        setTimeouts({ home: ultimateMaxTimeouts, away: ultimateMaxTimeouts });
+      }
     }
     if (newPeriod === "Prolongamento") {
       if (elapsedSeconds < halfMinutes * 2 * 60) newSeconds = halfMinutes * 2 * 60;
@@ -406,6 +475,9 @@ export default function FootballScoreboard({
       if (isFutsal) {
         setFouls({ home: 0, away: 0 });
         setTimeouts({ home: 1, away: 1 });
+      }
+      if (isUltimate) {
+        setTimeouts({ home: ultimateMaxTimeouts, away: ultimateMaxTimeouts });
       }
     }
     if (newPeriod === "Intervalo" || newPeriod === "Penáltis" || newPeriod === "Fim do Jogo") {
@@ -425,26 +497,21 @@ export default function FootballScoreboard({
     const nextStartedAt = nextRunning ? Date.now() : null;
     setClockStartedAt(nextStartedAt);
 
-    await Promise.all([
-      persistFootballState({ 
-        period: newPeriod, 
+    await persistFootballState(
+      {
+        period: newPeriod,
         elapsedSeconds: newSeconds,
         stoppageMinutes: nextStoppage,
         wentToExtraTime: nextWentToExtraTime,
         isClockRunning: nextRunning,
         clockStartedAt: nextStartedAt,
-      }),
-      activeSupabase.from("match_events").insert([
-        {
-          match_id: matchData.id,
-          event_data: { 
-            type: "period_change", 
-            period: newPeriod,
-            elapsed_seconds: newSeconds,
-          },
-        },
-      ]),
-    ]);
+      },
+      {
+        type: "period_change",
+        period: newPeriod,
+        elapsed_seconds: newSeconds,
+      }
+    );
     toast.info(`Período: ${newPeriod}`);
     if (newPeriod === "Fim do Jogo") {
       setIsFinalizeModalOpen(true);
@@ -454,43 +521,61 @@ export default function FootballScoreboard({
   const handleCard = async (side: "home" | "away", cardType: "yellow" | "red") => {
     if (!canEdit) return;
 
+    const teamLabel = side === "home" ? teamHome : teamAway;
+    const eventKey = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : undefined;
+
+    const minute = Math.floor(elapsedSeconds / 60) + 1;
+    const cardEventData = {
+      type: "card",
+      card: cardType,
+      side,
+      period,
+      minute,
+    };
+
     if (cardType === "yellow") {
       const updated = { ...yellowCards, [side]: yellowCards[side] + 1 };
       setYellowCards(updated);
-      await persistFootballState({ yellowCards: updated });
-      toast.warning(`Cartão Amarelo para ${side === "home" ? teamHome : teamAway}`);
+      await persistFootballState({ yellowCards: updated }, cardEventData, eventKey);
+      toast.warning(`Cartão Amarelo para ${teamLabel}`);
     } else {
       const updated = { ...redCards, [side]: redCards[side] + 1 };
       setRedCards(updated);
-      await persistFootballState({ redCards: updated });
-      toast.error(`CARTÃO VERMELHO para ${side === "home" ? teamHome : teamAway}!`);
+      await persistFootballState({ redCards: updated }, cardEventData, eventKey);
+      toast.error(`CARTÃO VERMELHO para ${teamLabel}!`);
     }
 
-    await activeSupabase.from("match_events").insert([
-      {
-        match_id: matchData.id,
-        event_data: { 
-          type: "card", 
-          card: cardType,
-          side,
-          period,
-          minute: Math.floor(elapsedSeconds / 60) + 1,
-        },
-      },
-    ]);
+    if (isPro && eventKey) {
+      setPendingAttribution({
+        idempotencyKey: eventKey,
+        side,
+        kind: "card",
+        label:
+          cardType === "yellow"
+            ? `${locale === "pt" ? "Amarelo" : "Yellow card"} (${teamLabel})`
+            : `${locale === "pt" ? "Vermelho" : "Red card"} (${teamLabel})`,
+      });
+    }
   };
 
   const handleStat = async (side: "home" | "away", statType: "corner" | "foul") => {
     if (!canEdit) return;
+    const minute = Math.floor(elapsedSeconds / 60) + 1;
 
     if (statType === "corner") {
       const updated = { ...corners, [side]: corners[side] + 1 };
       setCorners(updated);
-      await persistFootballState({ corners: updated });
+      await persistFootballState(
+        { corners: updated },
+        { type: "corner", side, period, minute }
+      );
     } else {
       const updated = { ...fouls, [side]: fouls[side] + 1 };
       setFouls(updated);
-      await persistFootballState({ fouls: updated });
+      await persistFootballState(
+        { fouls: updated },
+        { type: "foul", side, period, minute }
+      );
     }
   };
 
@@ -543,28 +628,95 @@ export default function FootballScoreboard({
     await persistFootballState({ penalties: updated });
   };
 
+  const handleUltimateTimeout = async (side: "home" | "away") => {
+    if (!canEdit || timeouts[side] <= 0) return;
+    playSound("tap");
+    const updated = { ...timeouts, [side]: Math.max(0, timeouts[side] - 1) };
+    setTimeouts(updated);
+    await persistFootballState({ timeouts: updated });
+    toast.info(
+      locale === "pt"
+        ? `Desconto de tempo: ${side === "home" ? teamHome : teamAway} (${updated[side]} restantes)`
+        : `Timeout: ${side === "home" ? teamHome : teamAway} (${updated[side]} left)`
+    );
+  };
+
+  const handleUltimateTurnover = async (side: "home" | "away") => {
+    if (!canEdit) return;
+    playSound("tap");
+    const updated = { ...turnovers, [side]: turnovers[side] + 1 };
+    setTurnovers(updated);
+    await persistFootballState({ turnovers: updated });
+  };
+
+  const handleTogglePull = async (side: "home" | "away") => {
+    if (!canEdit || !isUltimate) return;
+    setPullingTeam(side);
+    await persistFootballState({ pullingTeam: side });
+  };
+
   const renderTeamColumn = (side: "home" | "away") => {
     const isHome = side === "home";
     const teamName = isHome ? teamHome : teamAway;
     const teamGoals = isHome ? goals.home : goals.away;
     const teamPenalties = isHome ? penalties.home : penalties.away;
     const showPenaltiesPill =
-      period === "Penáltis" || penalties.home > 0 || penalties.away > 0;
+      !isUltimate && (period === "Penáltis" || penalties.home > 0 || penalties.away > 0);
     const teamYellows = isHome ? yellowCards.home : yellowCards.away;
     const teamReds = isHome ? redCards.home : redCards.away;
     const teamCorners = isHome ? corners.home : corners.away;
     const teamFouls = isHome ? fouls.home : fouls.away;
+    const isPulling = pullingTeam === side;
 
     return (
       <ScoreboardTeamColumn
         teamName={teamName}
         subLabel={
-          <span className="inline-flex items-center text-text-muted text-xs font-medium px-2 py-0.5">
-            {isHome ? (locale === "pt" ? "Casa" : "Home") : (locale === "pt" ? "Visitante" : "Away")}
-          </span>
+          isUltimate ? (
+            <button
+              type="button"
+              onClick={() => handleTogglePull(side)}
+              disabled={!canEdit}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border transition-colors ${
+                canEdit ? "cursor-pointer" : "cursor-default"
+              } ${
+                isPulling
+                  ? "bg-surface-container-high border-outline text-text-primary"
+                  : "bg-transparent border-transparent text-text-muted hover:text-text-secondary"
+              }`}
+              title={
+                isPulling
+                  ? locale === "pt" ? "A equipa que faz o pull" : "Team pulling"
+                  : locale === "pt" ? "Clique para marcar como pull" : "Click to set pulling team"
+              }
+            >
+              {isPulling && <span className="w-1.5 h-1.5 rounded-full bg-text-primary" />}
+              <span>{isPulling ? (locale === "pt" ? "PULL" : "PULLING") : locale === "pt" ? "Ataque" : "Offense"}</span>
+            </button>
+          ) : (
+            <span className="inline-flex items-center text-text-muted text-xs font-medium px-2 py-0.5">
+              {isHome ? (locale === "pt" ? "Casa" : "Home") : (locale === "pt" ? "Visitante" : "Away")}
+            </span>
+          )
         }
         score={teamGoals}
         pills={
+          isUltimate ? (
+            <>
+              <span className="px-2 py-0.5 rounded-md bg-surface-container-high text-text-secondary border border-outline-variant font-medium">
+                TO:{" "}
+                <span className="font-digital text-sm compact:text-xs text-text-primary">
+                  {timeouts[side]}/{ultimateMaxTimeouts}
+                </span>
+              </span>
+              <span className="px-2 py-0.5 rounded-md bg-surface-container-high text-text-secondary border border-outline-variant font-medium">
+                {locale === "pt" ? "Turnovers:" : "Turnovers:"}{" "}
+                <span className="font-digital text-sm compact:text-xs text-text-primary">
+                  {turnovers[side]}
+                </span>
+              </span>
+            </>
+          ) : (
           <>
             {teamYellows > 0 && (
               <span className="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 font-medium flex items-center gap-1">
@@ -596,6 +748,7 @@ export default function FootballScoreboard({
               </span>
             )}
           </>
+          )
         }
       />
     );
@@ -610,11 +763,15 @@ export default function FootballScoreboard({
             variant="primary"
             onClick={() => handleGoal(side, 1)}
             className="flex-1"
-            title={translations.scoreboard.football.plusGoal}
+            title={isUltimate ? (locale === "pt" ? "+ Ponto" : "+ Score") : translations.scoreboard.football.plusGoal}
           >
             <span className="material-symbols-outlined text-[14px] landscape-compact:text-[13px]" aria-hidden="true">add</span>
-            <span className="landscape-compact:hidden">{translations.scoreboard.football.plusGoal}</span>
-            <span className="hidden landscape-compact:inline" aria-hidden="true">{locale === "pt" ? "Golo" : "Goal"}</span>
+            <span className="landscape-compact:hidden">
+              {isUltimate ? (locale === "pt" ? "+ Ponto" : "Score") : translations.scoreboard.football.plusGoal}
+            </span>
+            <span className="hidden landscape-compact:inline" aria-hidden="true">
+              {isUltimate ? (locale === "pt" ? "Pt" : "Score") : locale === "pt" ? "Golo" : "Goal"}
+            </span>
           </ScoreboardActionButton>
           <ScoreboardActionButton
             variant="secondary"
@@ -646,6 +803,27 @@ export default function FootballScoreboard({
           </div>
         )}
 
+        {isUltimate ? (
+          <div className="grid grid-cols-2 landscape-compact:grid-cols-1 gap-1.5 landscape-compact:gap-1 w-full landscape-compact:w-auto">
+            <ScoreboardActionButton
+              variant="secondary"
+              onClick={() => handleUltimateTimeout(side)}
+              disabled={timeouts[side] <= 0}
+              title={locale === "pt" ? "Desconto de tempo" : "Timeout"}
+            >
+              <span className="landscape-compact:hidden">TO ({timeouts[side]})</span>
+              <span className="hidden landscape-compact:inline" aria-hidden="true">TO</span>
+            </ScoreboardActionButton>
+            <ScoreboardActionButton
+              variant="secondary"
+              onClick={() => handleUltimateTurnover(side)}
+              title={locale === "pt" ? "+ Turnover" : "+ Turnover"}
+            >
+              <span className="landscape-compact:hidden">+ Turnover</span>
+              <span className="hidden landscape-compact:inline" aria-hidden="true">+TO</span>
+            </ScoreboardActionButton>
+          </div>
+        ) : (
         <div className="grid grid-cols-4 landscape-compact:grid-cols-1 gap-1.5 landscape-compact:gap-1 w-full landscape-compact:w-auto">
           <ScoreboardActionButton
             variant="warning"
@@ -680,9 +858,76 @@ export default function FootballScoreboard({
             <span className="hidden landscape-compact:inline" aria-hidden="true">+F</span>
           </ScoreboardActionButton>
         </div>
+        )}
       </div>
     );
   };
+
+  const handleStatsInfo = () => {
+    if (!isPro) {
+      toast.info(
+        locale === "pt"
+          ? "A atribuição de marcadores e assistências é exclusiva do plano PRO."
+          : "Goal scorer & assist attribution is available on ScoreBoard PRO."
+      );
+      return;
+    }
+    toast.info(
+      locale === "pt"
+        ? "Estatísticas PRO ativas: após cada golo pode registar marcador e assistência."
+        : "PRO Stats active: you can tag scorer & assist automatically after each goal."
+    );
+  };
+
+  const renderStatsButton = (compact = false) => (
+    <button
+      type="button"
+      onClick={handleStatsInfo}
+      title={
+        isPro
+          ? locale === "pt"
+            ? "Estatísticas PRO ativas (marcador e assistência)"
+            : "PRO Stats active (scorer & assist)"
+          : locale === "pt"
+          ? "Estatísticas PRO (marcador e assistência)"
+          : "PRO Stats (scorer & assist)"
+      }
+      className={`${
+        compact ? "h-7 px-2 text-[11px]" : "h-8 px-2.5 text-xs"
+      } rounded-lg border font-medium flex items-center gap-1 transition-colors cursor-pointer shrink-0 ${
+        isPro
+          ? "bg-text-primary text-surface-container-lowest border-text-primary"
+          : "bg-surface-container-high hover:bg-surface-container-highest border-outline-variant text-text-secondary hover:text-text-primary"
+      }`}
+    >
+      <span className="material-symbols-outlined text-[14px]">
+        {isPro ? "analytics" : "lock"}
+      </span>
+      <span className={compact ? "hidden sm:inline" : ""}>
+        {isPro ? "Stats: ON" : "Stats"}
+      </span>
+    </button>
+  );
+
+  const periodOptions = [
+    { short: locale === "pt" ? "1ª Parte" : "1st Half", value: "1ª Parte" },
+    { short: locale === "pt" ? "Intervalo" : "HT", value: "Intervalo" },
+    { short: locale === "pt" ? "2ª Parte" : "2nd Half", value: "2ª Parte" },
+    ...(tieBreaker === "extra_time" ||
+    tieBreaker === "extra_time_and_penalties" ||
+    wentToExtraTime ||
+    period === "Prolongamento"
+      ? [{ short: locale === "pt" ? "Prol." : "ET", value: "Prolongamento" }]
+      : []),
+    ...(tieBreaker === "penalties" ||
+    tieBreaker === "extra_time_and_penalties" ||
+    period === "Penáltis" ||
+    penalties.home > 0 ||
+    penalties.away > 0
+      ? [{ short: locale === "pt" ? "Penáltis" : "Pens", value: "Penáltis" }]
+      : []),
+    { short: locale === "pt" ? "Fim" : "Final", value: "Fim do Jogo" },
+  ];
 
   return (
     <div className="w-full max-w-5xl mx-auto flex flex-col items-center flex-1 min-h-0">
@@ -694,46 +939,25 @@ export default function FootballScoreboard({
         teamHome={teamHome}
         teamAway={teamAway}
         rightSlot={
-          <div className="flex items-center gap-1 bg-surface-container-high p-1 rounded-lg border border-outline-variant">
-            {[
-              "1ª Parte",
-              "Intervalo",
-              "2ª Parte",
-              ...(tieBreaker === "extra_time" ||
-              tieBreaker === "extra_time_and_penalties" ||
-              wentToExtraTime ||
-              period === "Prolongamento"
-                ? ["Prol."]
-                : []),
-              ...(tieBreaker === "penalties" ||
-              tieBreaker === "extra_time_and_penalties" ||
-              period === "Penáltis" ||
-              penalties.home > 0 ||
-              penalties.away > 0
-                ? ["Penáltis"]
-                : []),
-              "Fim",
-            ].map((p) => (
+          <div className="flex items-center gap-2">
+            {canEdit && renderStatsButton(false)}
+            <div className="flex items-center gap-1 bg-surface-container-high p-1 rounded-lg border border-outline-variant">
+            {periodOptions.map(({ short, value }) => (
               <button
-                key={p}
+                key={value}
                 type="button"
-                onClick={() =>
-                  changePeriod(
-                    p === "Prol." ? "Prolongamento" : p === "Fim" ? "Fim do Jogo" : p
-                  )
-                }
+                onClick={() => changePeriod(value)}
                 disabled={!canEdit}
                 className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                  period === p ||
-                  (p === "Prol." && period === "Prolongamento") ||
-                  (p === "Fim" && period === "Fim do Jogo")
+                  period === value
                     ? "bg-surface-container text-text-primary shadow-sm border border-outline-variant"
                     : "text-text-muted hover:text-text-primary"
                 } ${!canEdit ? "cursor-default" : "cursor-pointer"}`}
               >
-                {p}
+                {short}
               </button>
             ))}
+            </div>
           </div>
         }
       />
@@ -744,7 +968,14 @@ export default function FootballScoreboard({
           matchId={matchData.id}
           sportType={matchData?.sport_type || "Football"}
           pending={pendingAttribution}
-          players={pendingAttribution ? rosters[pendingAttribution.side === "home" ? 0 : 1] : []}
+          players={
+            pendingAttribution
+              ? getEligibleScorerPlayers(
+                  rosters[pendingAttribution.side === "home" ? 0 : 1],
+                  enteredSubs[pendingAttribution.side]
+                )
+              : []
+          }
           onDismiss={() => setPendingAttribution(null)}
           onPlayerAdded={(side, player) => {
             const teamIdx = side === "home" ? 0 : 1;
@@ -766,6 +997,29 @@ export default function FootballScoreboard({
           sportLabel: getSportTranslation(sportType, t),
           eventName: getMatchEventName(matchData) || (locale === "pt" ? "Jogo Isolado" : "Single Match"),
           statusBadge: formatFootballPeriodLabel(period, locale),
+          statusSlot: canEdit ? (
+            <div className="relative flex items-center shrink-0">
+              <select
+                value={period}
+                onChange={(e) => changePeriod(e.target.value)}
+                aria-label={locale === "pt" ? "Alterar período" : "Change period"}
+                className="h-7 pl-2 pr-6 rounded-lg bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant text-[11px] font-medium text-text-primary appearance-none cursor-pointer outline-none transition-colors"
+              >
+                {periodOptions.map(({ value }) => (
+                  <option key={value} value={value}>
+                    {formatFootballPeriodLabel(value, locale)}
+                  </option>
+                ))}
+              </select>
+              <span
+                aria-hidden="true"
+                className="material-symbols-outlined text-[14px] text-text-muted pointer-events-none absolute right-1"
+              >
+                expand_more
+              </span>
+            </div>
+          ) : undefined,
+          extraActions: canEdit ? renderStatsButton(true) : undefined,
           onFinish: canEdit ? handleFinalizeMatch : undefined,
         }}
         left={renderTeamColumn("home")}
@@ -798,11 +1052,29 @@ export default function FootballScoreboard({
               </div>
             </div>
 
-            {/* Stoppage Time Badge */}
-            {stoppageMinutes > 0 && (
-              <span className="mt-1 text-xs font-digital text-text-secondary bg-surface-container-high px-2.5 py-0.5 rounded-md border border-outline-variant">
-                {translations.scoreboard.football.stoppageShort.replace("{min}", String(stoppageMinutes))}
+            {/* Stoppage Time / Ultimate Target Badge */}
+            {isUltimate ? (
+              <span
+                className={`mt-1 text-[11px] font-mono px-2.5 py-0.5 rounded-md border tabular-nums ${
+                  Math.max(goals.home, goals.away) >= ultimateTarget
+                    ? "bg-text-primary text-surface-container-lowest border-text-primary font-semibold"
+                    : "text-text-secondary bg-surface-container-high border-outline-variant"
+                }`}
+              >
+                {Math.max(goals.home, goals.away) >= ultimateTarget
+                  ? locale === "pt"
+                    ? `Meta atingida (${ultimateTarget}) · Final`
+                    : `Target reached (${ultimateTarget}) · Final`
+                  : locale === "pt"
+                  ? `Até ${ultimateTarget} · Int ${ultimateHalftime}`
+                  : `First to ${ultimateTarget} · HT ${ultimateHalftime}`}
               </span>
+            ) : (
+              stoppageMinutes > 0 && (
+                <span className="mt-1 text-xs font-digital text-text-secondary bg-surface-container-high px-2.5 py-0.5 rounded-md border border-outline-variant">
+                  {translations.scoreboard.football.stoppageShort.replace("{min}", String(stoppageMinutes))}
+                </span>
+              )
             )}
 
             {/* Timer controls */}
@@ -822,7 +1094,7 @@ export default function FootballScoreboard({
                   {isClockRunning ? (locale === "pt" ? "Pausar" : "Pause") : (locale === "pt" ? "Iniciar" : "Start")}
                 </button>
 
-                {!isFutsal && (
+                {!isFutsal && !isUltimate && (
                   <button
                     onClick={() => {
                       const nextStoppage = (stoppageMinutes + 1) % 10;
@@ -878,11 +1150,21 @@ export default function FootballScoreboard({
             <thead>
               <tr className="border-b border-outline-variant text-text-muted text-xs font-medium">
                 <th className="py-2.5 px-4 text-left">{locale === "pt" ? "Equipa" : "Team"}</th>
-                <th className="py-2.5 px-3">{locale === "pt" ? "Golos" : "Goals"}</th>
-                <th className="py-2.5 px-3">{locale === "pt" ? "Amarelos" : "Yellow"}</th>
-                <th className="py-2.5 px-3">{locale === "pt" ? "Vermelhos" : "Red"}</th>
-                <th className="py-2.5 px-3">{locale === "pt" ? "Cantos" : "Corners"}</th>
-                <th className="py-2.5 px-3">{locale === "pt" ? "Faltas" : "Fouls"}</th>
+                {isUltimate ? (
+                  <>
+                    <th className="py-2.5 px-3">{locale === "pt" ? "Pontos" : "Score"}</th>
+                    <th className="py-2.5 px-3">{locale === "pt" ? "Descontos" : "Timeouts Left"}</th>
+                    <th className="py-2.5 px-3">Turnovers</th>
+                  </>
+                ) : (
+                  <>
+                    <th className="py-2.5 px-3">{locale === "pt" ? "Golos" : "Goals"}</th>
+                    <th className="py-2.5 px-3">{locale === "pt" ? "Amarelos" : "Yellow"}</th>
+                    <th className="py-2.5 px-3">{locale === "pt" ? "Vermelhos" : "Red"}</th>
+                    <th className="py-2.5 px-3">{locale === "pt" ? "Cantos" : "Corners"}</th>
+                    <th className="py-2.5 px-3">{locale === "pt" ? "Faltas" : "Fouls"}</th>
+                  </>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant font-digital text-base">
@@ -891,20 +1173,42 @@ export default function FootballScoreboard({
                   {teamHome}
                 </td>
                 <td className="py-3 px-3 text-text-primary font-semibold text-lg">{goals.home}</td>
-                <td className="py-3 px-3 text-text-secondary">{yellowCards.home}</td>
-                <td className="py-3 px-3 text-text-secondary">{redCards.home}</td>
-                <td className="py-3 px-3 text-text-secondary">{corners.home}</td>
-                <td className="py-3 px-3 text-text-secondary">{fouls.home}</td>
+                {isUltimate ? (
+                  <>
+                    <td className="py-3 px-3 text-text-secondary">
+                      {timeouts.home}/{ultimateMaxTimeouts}
+                    </td>
+                    <td className="py-3 px-3 text-text-secondary">{turnovers.home}</td>
+                  </>
+                ) : (
+                  <>
+                    <td className="py-3 px-3 text-text-secondary">{yellowCards.home}</td>
+                    <td className="py-3 px-3 text-text-secondary">{redCards.home}</td>
+                    <td className="py-3 px-3 text-text-secondary">{corners.home}</td>
+                    <td className="py-3 px-3 text-text-secondary">{fouls.home}</td>
+                  </>
+                )}
               </tr>
               <tr>
                 <td className="py-3 px-4 text-left font-sans text-text-primary font-medium">
                   {teamAway}
                 </td>
                 <td className="py-3 px-3 text-text-primary font-semibold text-lg">{goals.away}</td>
-                <td className="py-3 px-3 text-text-secondary">{yellowCards.away}</td>
-                <td className="py-3 px-3 text-text-secondary">{redCards.away}</td>
-                <td className="py-3 px-3 text-text-secondary">{corners.away}</td>
-                <td className="py-3 px-3 text-text-secondary">{fouls.away}</td>
+                {isUltimate ? (
+                  <>
+                    <td className="py-3 px-3 text-text-secondary">
+                      {timeouts.away}/{ultimateMaxTimeouts}
+                    </td>
+                    <td className="py-3 px-3 text-text-secondary">{turnovers.away}</td>
+                  </>
+                ) : (
+                  <>
+                    <td className="py-3 px-3 text-text-secondary">{yellowCards.away}</td>
+                    <td className="py-3 px-3 text-text-secondary">{redCards.away}</td>
+                    <td className="py-3 px-3 text-text-secondary">{corners.away}</td>
+                    <td className="py-3 px-3 text-text-secondary">{fouls.away}</td>
+                  </>
+                )}
               </tr>
             </tbody>
           </table>
@@ -923,8 +1227,8 @@ export default function FootballScoreboard({
         title={translations.scoreboard.endMatch}
         message={
           locale === "pt"
-            ? "Tens a certeza que queres terminar este jogo de Futebol?"
-            : "Are you sure you want to end this Football match?"
+            ? `Tens a certeza que queres terminar este jogo de ${getSportTranslation(sportType, t)}?`
+            : `Are you sure you want to end this ${getSportTranslation(sportType, t)} match?`
         }
         confirmText={translations.scoreboard.endMatch}
         cancelText={t("common.cancel")}
@@ -945,9 +1249,14 @@ export default function FootballScoreboard({
         onSubmit={(side, playerOut, playerIn) => {
           const minute = Math.floor(elapsedSeconds / 60) + 1;
           const nextSubs = { ...substitutionsUsed, [side]: substitutionsUsed[side] + 1 };
+          const nextEntered = {
+            ...enteredSubs,
+            [side]: Array.from(new Set([...enteredSubs[side], playerIn])),
+          };
           setSubstitutionsUsed(nextSubs);
+          setEnteredSubs(nextEntered);
           void persistFootballState(
-            { substitutions_used: nextSubs },
+            { substitutions_used: nextSubs, entered_subs: nextEntered },
             {
               type: "substitution",
               side,

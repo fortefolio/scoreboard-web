@@ -236,7 +236,11 @@ function ScoreboardContent() {
               halfMinutes={
                 rules?.half_minutes ??
                 match?.settings?.half_minutes ??
-                (match.sport_type === "Futsal" ? 20 : 45)
+                (match.sport_type === "Futsal"
+                  ? 20
+                  : match.sport_type === "Ultimate Frisbee"
+                  ? 50
+                  : 45)
               }
               extraTimeMinutes={rules?.extra_time_minutes ?? match?.settings?.extra_time_minutes ?? 15}
               tieBreaker={rules?.tie_breaker ?? match?.settings?.tie_breaker ?? "none"}
@@ -249,6 +253,7 @@ function ScoreboardContent() {
               matchData={match}
               rules={rules}
               canEdit={canEdit}
+              isPro={isPro}
             />
           )}
 
