@@ -11,10 +11,21 @@ interface RuleModalProps {
   initialRules: Record<string, any>;
   isOpen: boolean;
   onClose: () => void;
-  onSave: (setsOrRules: any, pointsOrCourt?: any, cap?: any, court?: string | null, noAd?: boolean, eventName?: string | null) => void;
+  onSave: (
+    setsOrRules: any,
+    pointsOrCourt?: any,
+    cap?: any,
+    court?: string | null,
+    noAd?: boolean,
+    eventName?: string | null,
+    location?: { city: string | null; country: string | null }
+  ) => void;
   sportType?: string;
   initialCourt?: string | null;
+  initialCity?: string | null;
+  initialCountry?: string | null;
   canEditEventName?: boolean;
+  canEditLocation?: boolean;
 }
 
 export default function RuleModal({
@@ -25,13 +36,17 @@ export default function RuleModal({
   onSave,
   sportType,
   initialCourt,
+  initialCity,
+  initialCountry,
   canEditEventName = false,
+  canEditLocation = false,
 }: RuleModalProps) {
   const { t, locale } = useTranslation();
   const isPt = locale === "pt";
   const sportDefaults = getDefaultTournamentRules(sportType || "Volleyball");
   const isBasketball = sportType === "Basketball";
   const isFootball = isGoalBasedSport(sportType);
+  const isUltimate = sportType === "Ultimate Frisbee";
   const isStrictFootball = sportType === "Football";
   const isVolleyball = sportType === "Volleyball";
   const isTennis = sportType === "Tennis";
@@ -40,6 +55,8 @@ export default function RuleModal({
 
   // Shared
   const [court, setCourt] = useState<string>(initialCourt || "");
+  const [city, setCity] = useState<string>(initialCity || "");
+  const [country, setCountry] = useState<string>(initialCountry || "");
   const [eventName, setEventName] = useState<string>(initialRules?.event_name || "");
 
   // Sets-based sports (Volleyball, Tennis, Padel, Pickleball, Badminton, Table Tennis)
@@ -73,6 +90,12 @@ export default function RuleModal({
   const handleSave = () => {
     const trimmedCourt = court.trim() === "" ? null : court.trim();
     const trimmedEventName = eventName.trim() === "" ? null : eventName.trim();
+    const location = canEditLocation
+      ? {
+          city: city.trim() === "" ? null : city.trim(),
+          country: country.trim() === "" ? null : country.trim(),
+        }
+      : undefined;
 
     if (isBasketball) {
       const savedRules = {
@@ -85,7 +108,11 @@ export default function RuleModal({
         fouls_bonus: foulsBonus,
         max_substitutions: null,
       };
-      onSave(savedRules, trimmedCourt);
+      if (location) {
+        onSave(savedRules, trimmedCourt, undefined, undefined, undefined, undefined, location);
+      } else {
+        onSave(savedRules, trimmedCourt);
+      }
     } else if (isFootball) {
       const savedRules = {
         ...initialRules,
@@ -94,24 +121,39 @@ export default function RuleModal({
         tie_breaker: tieBreaker,
         extra_time_minutes: extraTimeMinutes,
         max_substitutions: isStrictFootball ? maxSubstitutions : null,
+        ...(isUltimate ? { points_per_set: points } : {}),
       };
-      onSave(savedRules, trimmedCourt);
+      if (location) {
+        onSave(savedRules, trimmedCourt, undefined, undefined, undefined, undefined, location);
+      } else {
+        onSave(savedRules, trimmedCourt);
+      }
     } else if (isPadel) {
-      onSave(sets, 6, cap === "" ? null : cap, trimmedCourt, noAd, canEditEventName ? trimmedEventName : undefined);
+      if (location) {
+        onSave(sets, 6, cap === "" ? null : cap, trimmedCourt, noAd, canEditEventName ? trimmedEventName : undefined, location);
+      } else {
+        onSave(sets, 6, cap === "" ? null : cap, trimmedCourt, noAd, canEditEventName ? trimmedEventName : undefined);
+      }
     } else if (isVolleyball) {
-      onSave(
-        {
-          ...initialRules,
-          ...(canEditEventName ? { event_name: trimmedEventName } : {}),
-          max_sets: sets,
-          points_per_set: points,
-          point_cap: cap === "" ? null : cap,
-          max_substitutions: maxSubstitutions,
-        },
-        trimmedCourt
-      );
+      const savedRules = {
+        ...initialRules,
+        ...(canEditEventName ? { event_name: trimmedEventName } : {}),
+        max_sets: sets,
+        points_per_set: points,
+        point_cap: cap === "" ? null : cap,
+        max_substitutions: maxSubstitutions,
+      };
+      if (location) {
+        onSave(savedRules, trimmedCourt, undefined, undefined, undefined, undefined, location);
+      } else {
+        onSave(savedRules, trimmedCourt);
+      }
     } else {
-      onSave(sets, points, cap === "" ? null : cap, trimmedCourt, undefined, canEditEventName ? trimmedEventName : undefined);
+      if (location) {
+        onSave(sets, points, cap === "" ? null : cap, trimmedCourt, undefined, canEditEventName ? trimmedEventName : undefined, location);
+      } else {
+        onSave(sets, points, cap === "" ? null : cap, trimmedCourt, undefined, canEditEventName ? trimmedEventName : undefined);
+      }
     }
 
     onClose();
@@ -153,6 +195,37 @@ export default function RuleModal({
               onChange={(e) => setCourt(e.target.value)}
             />
           </div>
+
+          {canEditLocation && (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="p-3.5 bg-surface-container-high rounded-xl border border-outline-variant">
+                <label className="block text-[11px] font-medium text-text-muted mb-1.5">
+                  {isPt ? "Cidade (Opcional)" : "City (Optional)"}
+                </label>
+                <input
+                  type="text"
+                  placeholder={isPt ? "ex. Lisboa" : "e.g. Lisbon"}
+                  className="w-full bg-transparent text-sm font-semibold text-text-primary outline-none placeholder:text-text-muted/40"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  maxLength={80}
+                />
+              </div>
+              <div className="p-3.5 bg-surface-container-high rounded-xl border border-outline-variant">
+                <label className="block text-[11px] font-medium text-text-muted mb-1.5">
+                  {isPt ? "País (Opcional)" : "Country (Optional)"}
+                </label>
+                <input
+                  type="text"
+                  placeholder={isPt ? "ex. Portugal" : "e.g. Portugal"}
+                  className="w-full bg-transparent text-sm font-semibold text-text-primary outline-none placeholder:text-text-muted/40"
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  maxLength={80}
+                />
+              </div>
+            </div>
+          )}
 
           {/* Basketball Specific Rules */}
           {isBasketball && (
@@ -218,9 +291,41 @@ export default function RuleModal({
             </>
           )}
 
-          {/* Football Specific Rules */}
+          {/* Football / Futsal / Ultimate Specific Rules */}
           {isFootball && (
             <>
+              {isUltimate && (
+                <div className="p-3.5 bg-surface-container-high rounded-xl border border-outline-variant">
+                  <label className="block text-[11px] font-medium text-text-muted mb-1.5">
+                    {isPt ? "Meta de Pontos (Intervalo automático a metade)" : "Point Target (Halftime at half)"}
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={99}
+                    className="w-full bg-transparent text-base font-semibold text-text-primary outline-none"
+                    value={points}
+                    onChange={(e) => setPoints(Math.max(1, parseInt(e.target.value) || 15))}
+                  />
+                  <div className="flex gap-2 mt-2">
+                    {[11, 13, 15, 22].map((target) => (
+                      <button
+                        key={target}
+                        type="button"
+                        onClick={() => setPoints(target)}
+                        className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                          points === target
+                            ? "bg-surface-container text-text-primary border border-outline-variant shadow-sm"
+                            : "text-text-muted hover:text-text-primary"
+                        }`}
+                      >
+                        {target}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="p-3.5 bg-surface-container-high rounded-xl border border-outline-variant">
                 <label className="block text-[11px] font-medium text-text-muted mb-1.5">
                   {t("match.halfDurationMinutes")}

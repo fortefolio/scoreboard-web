@@ -776,7 +776,8 @@ export default function MatchDetailClient({
     cap?: number | null,
     court?: string | null,
     noAd?: boolean,
-    eventName?: string | null
+    eventName?: string | null,
+    location?: { city: string | null; country: string | null }
   ) => {
     let newRules: Record<string, any>;
     let targetCourt: string | null = null;
@@ -800,7 +801,13 @@ export default function MatchDetailClient({
       .from("matches")
       .update({ 
         settings: newRules,
-        court: targetCourt
+        court: targetCourt,
+        ...(location
+          ? {
+              location_city: location.city,
+              location_country: location.country,
+            }
+          : {}),
       })
       .eq("id", matchIdStr);
 
@@ -2956,7 +2963,10 @@ export default function MatchDetailClient({
         onSave={handleSaveRules}
         sportType={match.sport_type}
         initialCourt={match.court}
+        initialCity={match.location_city}
+        initialCountry={match.location_country}
         canEditEventName={!match.tournament_id}
+        canEditLocation={!match.tournament_id}
       />
 
       <ConfirmationModal
