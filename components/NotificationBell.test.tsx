@@ -119,6 +119,11 @@ describe("NotificationBell — authenticated", () => {
       data: [note({ id: "a", title: "First", body: "Match starting" })],
       error: null,
     });
+    // NotificationBell re-fetches on open
+    supabaseMock.__queueResponse("notifications", {
+      data: [note({ id: "a", title: "First", body: "Match starting" })],
+      error: null,
+    });
     renderBell(testUser);
 
     // Wait for fetch to populate

@@ -33,7 +33,8 @@ describe("WorkspaceControlsBar", () => {
 
     expect(screen.getByPlaceholderText("Search matches...")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "New Match" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /all sports/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sport" })).toBeInTheDocument();
+    expect(screen.getByText("All Sports")).toBeInTheDocument();
   });
 
   it("shows clear button when searchQuery is non-empty and clears on click", async () => {
