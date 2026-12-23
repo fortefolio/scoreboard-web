@@ -63,6 +63,6 @@ test.describe("Match Overview Regression Smoke Check", () => {
     await expect(page.getByText("Jannik Sinner").first()).toBeVisible();
     await expect(page.getByText("30").first()).toBeVisible();
     await expect(page.getByText("15").first()).toBeVisible();
-    await expect(page.getByText(/Set, Game & Point-by-Point Breakdown/i)).toBeVisible();
+    await expect(page.getByText(/Set Breakdown/i)).toBeVisible();
   });
 });

@@ -108,6 +108,13 @@ export default function FootballScoreboard({
     (matchData?.participants?.[0]?.players as RosterPlayer[]) || [],
     (matchData?.participants?.[1]?.players as RosterPlayer[]) || [],
   ]);
+
+  useEffect(() => {
+    setRosters([
+      (matchData?.participants?.[0]?.players as RosterPlayer[]) || [],
+      (matchData?.participants?.[1]?.players as RosterPlayer[]) || [],
+    ]);
+  }, [matchData?.participants]);
   const [pendingAttribution, setPendingAttribution] = useState<PendingAttribution | null>(null);
   const [isSubModalOpen, setIsSubModalOpen] = useState(false);
   const [substitutionsUsed, setSubstitutionsUsed] = useState<{ home: number; away: number }>(
@@ -135,8 +142,13 @@ export default function FootballScoreboard({
   ) => {
     const newGoals = updates.goals || goals;
     const newPeriod = updates.period || period;
-    const newElapsed = typeof updates.elapsedSeconds === "number" ? updates.elapsedSeconds : elapsedSeconds;
     const newClockRunning = typeof updates.isClockRunning === "boolean" ? updates.isClockRunning : isClockRunning;
+    const newElapsed =
+      typeof updates.elapsedSeconds === "number"
+        ? updates.elapsedSeconds
+        : newClockRunning && clockStartedAt !== null
+        ? clockBaseElapsedRef.current
+        : elapsedSeconds;
     const newClockStartedAt =
       updates.clockStartedAt !== undefined
         ? updates.clockStartedAt

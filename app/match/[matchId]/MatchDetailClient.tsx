@@ -2307,7 +2307,21 @@ export default function MatchDetailClient({
               {footballTimeline.length > 0 ? (
                 <div>
                   <div className="py-1.5 text-xs">
-                    {[...footballTimeline].reverse().map((ev: any, evIdx: number) => {
+                    {(() => {
+                      let runHome = 0;
+                      let runAway = 0;
+                      const withScores = footballTimeline.map((ev: any) => {
+                        const t = ev.event_data?.type;
+                        const s = ev.event_data?.side || "home";
+                        let scoreAfter: string | null = null;
+                        if (t !== "card" && t !== "substitution") {
+                          if (s === "away") runAway += 1;
+                          else runHome += 1;
+                          scoreAfter = `${runHome} - ${runAway}`;
+                        }
+                        return { ev, scoreAfter };
+                      });
+                      return [...withScores].reverse().map(({ ev, scoreAfter }, evIdx: number) => {
                       const isPt = locale === "pt";
                       const side = ev.event_data?.side || "home";
                       const isHome = side === "home";
@@ -2332,7 +2346,7 @@ export default function MatchDetailClient({
                           : isPt ? "Amarelo" : "Yellow card"
                         : isSub
                         ? isPt ? "Substituição" : "Substitution"
-                        : isPt ? "Golo" : "Goal";
+                        : scoreAfter || (isPt ? "Golo" : "Goal");
 
                       const canEditGoal = Boolean(canManageOfficial && !isCard && !isSub && ev.id);
                       const canEditCard = Boolean(canManageOfficial && isCard && ev.id);
@@ -2385,17 +2399,35 @@ export default function MatchDetailClient({
                             <span className="w-8 font-mono tabular-nums text-text-muted text-[11px] shrink-0 flex items-center justify-end">
                               {minute}
                             </span>
-                            <div className="w-3.5 shrink-0 flex flex-col items-center">
+                            <div className="w-6 shrink-0 flex flex-col items-center">
                               <div
                                 className={`w-px flex-1 ${
                                   isFirst ? "bg-transparent" : "bg-outline-variant/60"
                                 }`}
                               />
                               <div
-                                className={`w-2 h-2 rounded-full shrink-0 ${
-                                  isFirst ? "bg-text-primary" : "bg-text-muted/70"
+                                className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 border ${
+                                  isFirst
+                                    ? "bg-surface-container-high border-outline text-text-primary"
+                                    : "bg-surface-container border-outline-variant/80 text-text-secondary"
                                 }`}
-                              />
+                              >
+                                {isCard ? (
+                                  <span
+                                    className={`w-2 h-3 rounded-[2px] inline-block shrink-0 ${
+                                      cardColor === "red" ? "bg-rose-500" : "bg-amber-400"
+                                    }`}
+                                  />
+                                ) : isSub ? (
+                                  <span className="material-symbols-outlined text-[13px] text-text-secondary shrink-0">swap_horiz</span>
+                                ) : ev.event_data?.type === "timeout" ? (
+                                  <span className="material-symbols-outlined text-[13px] text-text-secondary shrink-0">pause</span>
+                                ) : ev.event_data?.type === "period_change" ? (
+                                  <span className="material-symbols-outlined text-[13px] text-text-secondary shrink-0">flag</span>
+                                ) : (
+                                  <SportIcon sport={match.sport_type || "Football"} className="text-[13px] shrink-0" />
+                                )}
+                              </div>
                               <div
                                 className={`w-px flex-1 ${
                                   isLast ? "bg-transparent" : "bg-outline-variant/60"
@@ -2403,17 +2435,6 @@ export default function MatchDetailClient({
                               />
                             </div>
                             <div className="min-w-0 py-2.5 flex items-center flex-wrap gap-x-1.5">
-                              {isCard ? (
-                                <span
-                                  className={`w-2 h-3 rounded-[2px] inline-block shrink-0 ${
-                                    cardColor === "red" ? "bg-rose-500" : "bg-amber-400"
-                                  }`}
-                                />
-                              ) : isSub ? (
-                                <span className="material-symbols-outlined text-[15px] text-text-muted shrink-0">swap_horiz</span>
-                              ) : (
-                                <SportIcon sport={match.sport_type || "Football"} className="text-text-secondary text-[14px] shrink-0" />
-                              )}
                               <span className="font-medium text-text-primary">
                                 {teamName}
                               </span>
@@ -2452,13 +2473,14 @@ export default function MatchDetailClient({
                                 edit
                               </span>
                             )}
-                            <span className="text-[11px] font-medium text-text-muted">
+                            <span className={`text-[11px] font-medium ${!isCard && !isSub && scoreAfter ? "font-mono tabular-nums text-text-primary text-xs font-semibold" : "text-text-muted"}`}>
                               {eventLabel}
                             </span>
                           </div>
                         </div>
                       );
-                    })}
+                    });
+                    })()}
                   </div>
                 </div>
               ) : (

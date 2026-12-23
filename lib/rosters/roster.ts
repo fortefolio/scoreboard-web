@@ -68,12 +68,14 @@ export function getEligibleScorerPlayers(
   const entered = new Set(
     Array.from(enteredSubNames || [], (n) => n.trim().toLowerCase()).filter(Boolean)
   );
-  return roster.filter(
+  const eligible = roster.filter(
     (p) =>
       p.role === "starter" ||
       !p.role ||
       (p.role === "sub" && entered.has(p.name.trim().toLowerCase()))
   );
+  // If every player was tagged as a sub and none have entered yet, fall back to full roster
+  return eligible.length > 0 ? eligible : roster;
 }
 
 export function getDefaultMaxSubstitutions(sport?: string | null): number | null {
