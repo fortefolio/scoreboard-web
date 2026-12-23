@@ -34,6 +34,10 @@ interface DispatchModule {
       } | null;
       badgeCount?: number;
       nowSeconds?: () => number;
+      sendWebPush?: (
+        subscription: string,
+        payload: string
+      ) => Promise<{ ok: boolean; statusCode?: number; error?: string }>;
     }
   ) => Promise<{
     fcmSent: number;

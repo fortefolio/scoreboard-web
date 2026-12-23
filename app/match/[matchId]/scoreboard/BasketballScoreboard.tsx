@@ -137,7 +137,7 @@ export default function BasketballScoreboard({
           setClockStartedAt(null);
         }
       } else {
-        setQuarterSeconds((prev) => {
+        setQuarterSeconds((prev: number) => {
           if (prev <= 1) {
             setIsClockRunning(false);
             return 0;
