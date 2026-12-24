@@ -19,7 +19,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Always deploy by pushing to `main` (or triggering `.github/workflows/deploy.yml`), which builds in CI using production GitHub Secrets.
 
 # Pre-Commit Test Verification
-- **Before committing, make sure all tests are passing** so we don't waste GHA resources on failed CI/CD.
+- **Before committing, make sure all tests are passing** so we don't waste GHA resources on failed CI/CD:
+  - Typecheck, unit tests & production build: `npx tsc --noEmit && npm test && npm run build`
+  - Match overview smoke check (against local server): `PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000 npx playwright test tests/e2e/match-overview-smoke.spec.ts`
 - **If tests fail, do NOT fix them automatically.** Report the failing tests and root cause to the user and wait for their decision on what to do.
 
 # Cross-Platform Parity Verification (Web ↔ Mobile)
