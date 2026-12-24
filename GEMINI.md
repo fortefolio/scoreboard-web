@@ -47,10 +47,10 @@ This project uses `@supabase/ssr`. Do not regress to the patterns below.
   `process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ""`
 - All secret keys for local development and testing belong strictly in `.env.local` or `.env.test.local`, which are gitignored.
 
-## Test Integrity (No Silent Test Modifications)
+## Test Integrity & Pre-Commit Verification
 - **NEVER modify, update, weaken, or delete existing tests** during new feature development or bug fixes unless the user explicitly asks to update tests.
-- Always run affected tests (`npm run test:affected`) after changes.
-- **If existing tests fail after new developments or bug fixes, STOP and report the failing tests and root cause back to the user** instead of editing the test files to make them pass.
+- **Before committing, make sure all tests are passing** so we don't waste GHA resources on failed CI/CD.
+- **If tests fail, do NOT fix them automatically.** STOP, report the failing tests and root cause back to the user, and wait for their decision on what to do.
 
 ## Zero-Downtime & Breaking Changes (Expand-and-Contract)
 - Never deploy Web changes that assume destructive backend changes (`DROP`/`RENAME` column, mutated RPC/Realtime shapes) before old Mobile clients are migrated.

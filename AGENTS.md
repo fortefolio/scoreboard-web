@@ -18,6 +18,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **NEVER run `wrangler deploy` or `opennextjs-cloudflare deploy` locally.** Local `.env.local` overrides `.env.production` during `next build` and can bake dev/test Supabase credentials into production.
 - Always deploy by pushing to `main` (or triggering `.github/workflows/deploy.yml`), which builds in CI using production GitHub Secrets.
 
+# Pre-Commit Test Verification
+- **Before committing, make sure all tests are passing** so we don't waste GHA resources on failed CI/CD.
+- **If tests fail, do NOT fix them automatically.** Report the failing tests and root cause to the user and wait for their decision on what to do.
+
 # Cross-Platform Parity Verification (Web ↔ Mobile)
 - **Every feature or UI/behavior fix in `scoreboard-web` must be checked against `../scoreboard-mobile`** (and vice versa), even when the user only mentions one platform, so Web and Mobile stay in feature and visual parity.
 - **Verify on the sibling platform before finishing:**
