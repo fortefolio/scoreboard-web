@@ -44,10 +44,10 @@ describe("sports registry", () => {
       points_per_set: 15,
     });
 
-    expect(getBackgroundSportSlug("Futsal")).toBe("football");
-    expect(getBackgroundSportSlug("Ultimate Frisbee")).toBe("football");
-    expect(getBackgroundSportSlug("Pickleball")).toBe("padel");
-    expect(getBackgroundSportSlug("Badminton")).toBe("tennis");
-    expect(getBackgroundSportSlug("Table Tennis")).toBe("padel");
+    expect(getBackgroundSportSlug("Futsal")).toBe("futsal");
+    expect(getBackgroundSportSlug("Ultimate Frisbee")).toBe("ultimate_frisbee");
+    expect(getBackgroundSportSlug("Pickleball")).toBe("pickleball");
+    expect(getBackgroundSportSlug("Badminton")).toBe("badminton");
+    expect(getBackgroundSportSlug("Table Tennis")).toBe("table_tennis");
   });
 });

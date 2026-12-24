@@ -819,20 +819,32 @@ export default function FootballScoreboard({
           <div className="grid grid-cols-2 landscape-compact:grid-cols-1 gap-1.5 landscape-compact:gap-1 w-full landscape-compact:w-auto">
             <ScoreboardActionButton
               variant="secondary"
+              onClick={() => handleUltimateTurnover(side)}
+              title={locale === "pt" ? "+ Turnover" : "+ Turnover"}
+            >
+              <span className="landscape-compact:hidden inline-flex items-center gap-1">
+                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">repeat</span>
+                + Turnover
+              </span>
+              <span className="hidden landscape-compact:inline-flex landscape-compact:flex-col landscape-compact:items-center landscape-compact:leading-none gap-0.5" aria-hidden="true">
+                <span className="material-symbols-outlined text-[14px]">repeat</span>
+                <span className="text-[9px]">{locale === "pt" ? "Perda" : "TOV"}</span>
+              </span>
+            </ScoreboardActionButton>
+            <ScoreboardActionButton
+              variant="secondary"
               onClick={() => handleUltimateTimeout(side)}
               disabled={timeouts[side] <= 0}
               title={locale === "pt" ? "Desconto de tempo" : "Timeout"}
             >
-              <span className="landscape-compact:hidden">TO ({timeouts[side]})</span>
-              <span className="hidden landscape-compact:inline" aria-hidden="true">TO</span>
-            </ScoreboardActionButton>
-            <ScoreboardActionButton
-              variant="secondary"
-              onClick={() => handleUltimateTurnover(side)}
-              title={locale === "pt" ? "+ Turnover" : "+ Turnover"}
-            >
-              <span className="landscape-compact:hidden">+ Turnover</span>
-              <span className="hidden landscape-compact:inline" aria-hidden="true">+TO</span>
+              <span className="landscape-compact:hidden inline-flex items-center gap-1">
+                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">timer</span>
+                TO ({timeouts[side]})
+              </span>
+              <span className="hidden landscape-compact:inline-flex landscape-compact:flex-col landscape-compact:items-center landscape-compact:leading-none gap-0.5" aria-hidden="true">
+                <span className="material-symbols-outlined text-[14px]">timer</span>
+                <span className="text-[9px]">{locale === "pt" ? "Pausa" : "Time"}</span>
+              </span>
             </ScoreboardActionButton>
           </div>
         ) : (

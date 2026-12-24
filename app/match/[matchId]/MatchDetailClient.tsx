@@ -1168,7 +1168,9 @@ export default function MatchDetailClient({
                         <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
                       )}
                       <span className={match.status === "ongoing" ? "text-text-primary" : "text-text-muted"}>
-                        {getStatusTranslation(match.status, t)}
+                        {match.scores?.completion_reason === "expired"
+                          ? (locale === "pt" ? "Expirado" : "Expired")
+                          : getStatusTranslation(match.status, t)}
                       </span>
                     </div>
                     {isGoalBasedSport(match.sport_type) && match.scores?.football && (

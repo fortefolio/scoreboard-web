@@ -94,9 +94,19 @@ describe("MatchAtmosphereBackground component", () => {
     render(<MatchAtmosphereBackground sportType="random" forcedOrientation="landscape" />);
 
     const bg = screen.getByTestId("match-atmosphere-background");
-    expect(["football", "tennis", "beach_volleyball", "volleyball", "basketball", "padel"]).toContain(
-      bg.getAttribute("data-sport")
-    );
+    expect([
+      "badminton",
+      "basketball",
+      "beach_volleyball",
+      "football",
+      "futsal",
+      "padel",
+      "pickleball",
+      "table_tennis",
+      "tennis",
+      "ultimate_frisbee",
+      "volleyball",
+    ]).toContain(bg.getAttribute("data-sport"));
     mathRandomSpy.mockRestore();
   });
 });

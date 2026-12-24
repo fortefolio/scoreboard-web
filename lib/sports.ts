@@ -54,13 +54,7 @@ export const SUPPORTED_SPORTS: readonly SportDefinition[] = [
 
 export type SportValue = (typeof SUPPORTED_SPORTS)[number]["value"];
 export type SportSlug = (typeof SUPPORTED_SPORTS)[number]["slug"];
-export type BackgroundSportSlug =
-  | "basketball"
-  | "beach_volleyball"
-  | "football"
-  | "padel"
-  | "tennis"
-  | "volleyball";
+export type BackgroundSportSlug = SportSlug;
 
 export const SUPPORTED_SPORT_VALUES: SportValue[] = SUPPORTED_SPORTS.map((s) => s.value);
 export const SUPPORTED_SPORT_SLUGS: SportSlug[] = SUPPORTED_SPORTS.map((s) => s.slug);
@@ -136,22 +130,10 @@ export function normalizeSportType(sport?: string | null): SportSlug {
 }
 
 /**
- * Maps any supported sport slug to one of the 6 existing background `.webp` assets.
+ * Maps any supported sport label to its dedicated background `.webp` asset slug.
  */
 export function getBackgroundSportSlug(sport?: string | null): BackgroundSportSlug {
-  const slug = normalizeSportType(sport);
-  switch (slug) {
-    case "futsal":
-    case "ultimate_frisbee":
-      return "football";
-    case "pickleball":
-    case "table_tennis":
-      return "padel";
-    case "badminton":
-      return "tennis";
-    default:
-      return slug;
-  }
+  return normalizeSportType(sport);
 }
 
 export function normalizeSportSlug(input?: string | null): SportSlug {
