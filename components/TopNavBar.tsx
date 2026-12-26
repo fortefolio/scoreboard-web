@@ -186,7 +186,7 @@ export default function TopNavBar() {
                       onClick={() => { setIsMenuOpen(false); router.push('/my-matches'); }}
                       className="w-full flex items-center gap-2.5 px-2.5 py-2 text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface-container-high rounded-lg transition-colors cursor-pointer mt-0.5"
                     >
-                      <span className="material-symbols-outlined text-base">dashboard</span>
+                      <span className="material-symbols-outlined text-base">calendar_today</span>
                       {locale === "pt" ? "Os Meus Eventos" : "My Events"}
                     </button>
                     <button

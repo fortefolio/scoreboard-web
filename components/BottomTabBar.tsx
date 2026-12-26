@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import { useTranslation } from "@/lib/i18n/LanguageContext";
+import SportIcon from "@/components/SportIcon";
 
 export default function BottomTabBar() {
   const pathname = usePathname();
@@ -47,7 +48,7 @@ export default function BottomTabBar() {
               : "text-text-muted hover:text-text-secondary"
           }`}
         >
-          <span className="material-symbols-outlined text-[20px]">sports_tennis</span>
+          <SportIcon sport="Tennis" className="text-[20px]" />
           <span className="text-[10px] font-medium tracking-tight mt-0.5">
             {t("nav.matches")}
           </span>
@@ -105,7 +106,7 @@ export default function BottomTabBar() {
               : "text-text-muted hover:text-text-secondary"
           }`}
         >
-          <span className="material-symbols-outlined text-[20px]">grid_view</span>
+          <span className="material-symbols-outlined text-[20px]">calendar_today</span>
           <span className="text-[10px] font-medium tracking-tight mt-0.5 whitespace-nowrap">
             {locale === "pt" ? "Eventos" : "My Events"}
           </span>
