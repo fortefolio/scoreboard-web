@@ -84,8 +84,7 @@ export default function GroupedMatchList({
   defaultCollapsedKeys = [],
 }: GroupedMatchListProps) {
   const router = useRouter();
-  const { t, locale } = useTranslation();
-  const isPt = locale === "pt";
+  const { t } = useTranslation();
 
   const [collapsedMap, setCollapsedMap] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
@@ -152,7 +151,7 @@ export default function GroupedMatchList({
                       <span className="material-symbols-outlined text-[14px]">sports</span>
                     </div>
                     <span className="text-xs sm:text-sm font-semibold text-text-primary truncate">
-                      {isPt ? "Jogos Isolados" : "Standalone Matches"}
+                      {t("common.standaloneMatches")}
                     </span>
                   </>
                 )}
@@ -167,9 +166,7 @@ export default function GroupedMatchList({
                 >
                   {isCollapsed && (
                     <span>
-                      {isPt
-                        ? `Jogos (${group.matches.length})`
-                        : `Matches (${group.matches.length})`}
+                      {t("common.matchesCountLabel", { count: group.matches.length })}
                     </span>
                   )}
                   <span className="material-symbols-outlined text-[18px]">
@@ -210,10 +207,10 @@ export default function GroupedMatchList({
                       <tr className="border-b border-outline-variant text-text-muted text-[11px] font-medium bg-surface-container-high/20">
                         <th className="py-2.5 px-6">{t("common.teamsOrPlayers")}</th>
                         {showOrganizerCol && (
-                          <th className="py-2.5 px-4 text-left w-44">{isPt ? "Organizador" : "Organizer"}</th>
+                          <th className="py-2.5 px-4 text-left w-44">{t("common.organizer")}</th>
                         )}
                         {showLocationCol && (
-                          <th className="py-2.5 px-4 text-left w-44">{isPt ? "Localização" : "Location"}</th>
+                          <th className="py-2.5 px-4 text-left w-44">{t("common.location")}</th>
                         )}
                         <th className="py-2.5 px-4 text-center w-28">{t("common.status")}</th>
                         <th className="py-2.5 px-4 text-right w-36">{t("common.date")}</th>

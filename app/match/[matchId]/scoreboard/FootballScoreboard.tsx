@@ -39,6 +39,17 @@ function normalizeFootballPeriod(raw: unknown): string {
 
 function formatFootballPeriodLabel(period: string, locale: string): string {
   if (locale === "pt") return period;
+  if (locale === "es") {
+    const esMap: Record<string, string> = {
+      "1ª Parte": "1.ª Parte",
+      Intervalo: "Descanso",
+      "2ª Parte": "2.ª Parte",
+      Prolongamento: "Prórroga",
+      Penáltis: "Penaltis",
+      "Fim do Jogo": "Final",
+    };
+    return esMap[period] ?? period;
+  }
   const enMap: Record<string, string> = {
     "1ª Parte": "1st Half",
     Intervalo: "Half Time",
@@ -703,7 +714,7 @@ export default function FootballScoreboard({
               }
             >
               {isPulling && <span className="w-1.5 h-1.5 rounded-full bg-text-primary" />}
-              <span>{isPulling ? (locale === "pt" ? "PULL" : "PULLING") : locale === "pt" ? "Ataque" : "Offense"}</span>
+              <span>{isPulling ? translations.scoreboard.football.pulling : translations.scoreboard.football.offense}</span>
             </button>
           ) : (
             <span className="inline-flex items-center text-text-muted text-xs font-medium px-2 py-0.5">
@@ -722,7 +733,7 @@ export default function FootballScoreboard({
                 </span>
               </span>
               <span className="px-2 py-0.5 rounded-md bg-surface-container-high text-text-secondary border border-outline-variant font-medium">
-                {locale === "pt" ? "Turnovers:" : "Turnovers:"}{" "}
+                {translations.scoreboard.football.turnovers}:{" "}
                 <span className="font-digital text-sm compact:text-xs text-text-primary">
                   {turnovers[side]}
                 </span>
@@ -743,7 +754,7 @@ export default function FootballScoreboard({
               </span>
             )}
             <span className="px-2 py-0.5 rounded-md bg-surface-container-high text-text-secondary border border-outline-variant font-medium">
-              {locale === "pt" ? "Cantos:" : "Corners:"} <span className="font-digital text-sm compact:text-xs text-text-primary">{teamCorners ?? 0}</span>
+              {translations.scoreboard.football.corners}: <span className="font-digital text-sm compact:text-xs text-text-primary">{teamCorners ?? 0}</span>
             </span>
             <span className="px-2 py-0.5 rounded-md bg-surface-container-high text-text-secondary border border-outline-variant font-medium">
               {translations.scoreboard.foulsShort} <span className="font-digital text-sm compact:text-xs text-text-primary">{teamFouls ?? 0}</span>
@@ -934,21 +945,21 @@ export default function FootballScoreboard({
   );
 
   const periodOptions = [
-    { short: locale === "pt" ? "1ª Parte" : "1st Half", value: "1ª Parte" },
-    { short: locale === "pt" ? "Intervalo" : "HT", value: "Intervalo" },
-    { short: locale === "pt" ? "2ª Parte" : "2nd Half", value: "2ª Parte" },
+    { short: translations.scoreboard.football.firstHalf, value: "1ª Parte" },
+    { short: locale === "pt" ? "Intervalo" : locale === "es" ? "Desc." : "HT", value: "Intervalo" },
+    { short: translations.scoreboard.football.secondHalf, value: "2ª Parte" },
     ...(tieBreaker === "extra_time" ||
     tieBreaker === "extra_time_and_penalties" ||
     wentToExtraTime ||
     period === "Prolongamento"
-      ? [{ short: locale === "pt" ? "Prol." : "ET", value: "Prolongamento" }]
+      ? [{ short: locale === "pt" ? "Prol." : locale === "es" ? "Prór." : "ET", value: "Prolongamento" }]
       : []),
     ...(tieBreaker === "penalties" ||
     tieBreaker === "extra_time_and_penalties" ||
     period === "Penáltis" ||
     penalties.home > 0 ||
     penalties.away > 0
-      ? [{ short: locale === "pt" ? "Penáltis" : "Pens", value: "Penáltis" }]
+      ? [{ short: locale === "pt" ? "Penáltis" : locale === "es" ? "Pen." : "Pens", value: "Penáltis" }]
       : []),
     { short: locale === "pt" ? "Fim" : "Final", value: "Fim do Jogo" },
   ];
@@ -1173,7 +1184,7 @@ export default function FootballScoreboard({
           <table className="w-full text-center text-sm">
             <thead>
               <tr className="border-b border-outline-variant text-text-muted text-xs font-medium">
-                <th className="py-2.5 px-4 text-left">{locale === "pt" ? "Equipa" : "Team"}</th>
+                <th className="py-2.5 px-4 text-left">{translations.common.team}</th>
                 {isUltimate ? (
                   <>
                     <th className="py-2.5 px-3">{locale === "pt" ? "Pontos" : "Score"}</th>
@@ -1183,10 +1194,10 @@ export default function FootballScoreboard({
                 ) : (
                   <>
                     <th className="py-2.5 px-3">{locale === "pt" ? "Golos" : "Goals"}</th>
-                    <th className="py-2.5 px-3">{locale === "pt" ? "Amarelos" : "Yellow"}</th>
-                    <th className="py-2.5 px-3">{locale === "pt" ? "Vermelhos" : "Red"}</th>
-                    <th className="py-2.5 px-3">{locale === "pt" ? "Cantos" : "Corners"}</th>
-                    <th className="py-2.5 px-3">{locale === "pt" ? "Faltas" : "Fouls"}</th>
+                    <th className="py-2.5 px-3">{translations.scoreboard.football.yellowCard}</th>
+                    <th className="py-2.5 px-3">{translations.scoreboard.football.redCard}</th>
+                    <th className="py-2.5 px-3">{translations.scoreboard.football.corners}</th>
+                    <th className="py-2.5 px-3">{translations.scoreboard.football.fouls}</th>
                   </>
                 )}
               </tr>

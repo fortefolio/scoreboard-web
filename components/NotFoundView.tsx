@@ -5,30 +5,17 @@ import Image from "next/image";
 import { useTranslation } from "@/lib/i18n";
 
 export default function NotFoundView() {
-  const { locale } = useTranslation();
-  const isPt = locale === "pt";
+  const { t } = useTranslation();
 
-  const copy = isPt
-    ? {
-        status: "Fora de jogo",
-        title: "Esta página saiu das quatro linhas",
-        description:
-          "O jogo, torneio ou ligação que procura já terminou, foi movido ou nunca entrou em campo.",
-        primaryCta: "Ver jogos em direto",
-        secondaryCta: "Explorar torneios",
-        periodLabel: "Resultado",
-        codeLabel: "ERRO",
-      }
-    : {
-        status: "Out of bounds",
-        title: "This page is off the court",
-        description:
-          "The match, tournament, or link you are looking for has ended, moved, or never existed.",
-        primaryCta: "Back to live feeds",
-        secondaryCta: "Browse tournaments",
-        periodLabel: "Status",
-        codeLabel: "ERR",
-      };
+  const copy = {
+    status: t("notFound.status"),
+    title: t("notFound.title"),
+    description: t("notFound.description"),
+    primaryCta: t("notFound.primaryCta"),
+    secondaryCta: t("notFound.secondaryCta"),
+    periodLabel: t("notFound.periodLabel"),
+    codeLabel: t("notFound.codeLabel"),
+  };
 
   return (
     <div

@@ -108,7 +108,7 @@ export default function BottomTabBar() {
         >
           <span className="material-symbols-outlined text-[20px]">calendar_today</span>
           <span className="text-[10px] font-medium tracking-tight mt-0.5 whitespace-nowrap">
-            {locale === "pt" ? "Eventos" : "My Events"}
+            {t("nav.myEventsShort")}
           </span>
           {isMyEventsActive && (
             <span className="w-1 h-1 rounded-full bg-text-primary mt-0.5" />

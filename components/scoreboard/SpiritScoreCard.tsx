@@ -20,14 +20,13 @@ export interface MatchSpiritData {
 
 const SPIRIT_CATEGORIES: Array<{
   key: keyof TeamSpiritScores;
-  en: string;
-  pt: string;
+  labelKey: string;
 }> = [
-  { key: "rules", en: "Rules Knowledge", pt: "Conhecimento das Regras" },
-  { key: "fouls", en: "Fouls & Contact", pt: "Faltas e Contacto" },
-  { key: "fair", en: "Fair-Mindedness", pt: "Desportivismo" },
-  { key: "attitude", en: "Positive Attitude", pt: "Atitude Positiva" },
-  { key: "communication", en: "Communication", pt: "Comunicação" },
+  { key: "rules", labelKey: "scoreboard.spirit.rules" },
+  { key: "fouls", labelKey: "scoreboard.spirit.fouls" },
+  { key: "fair", labelKey: "scoreboard.spirit.fair" },
+  { key: "attitude", labelKey: "scoreboard.spirit.attitude" },
+  { key: "communication", labelKey: "scoreboard.spirit.communication" },
 ];
 
 const DEFAULT_TEAM_SPIRIT: TeamSpiritScores = {
@@ -72,8 +71,7 @@ export default function SpiritScoreCard({
   canEdit,
   onSaved,
 }: SpiritScoreCardProps) {
-  const { locale } = useTranslation();
-  const isPt = locale === "pt";
+  const { t } = useTranslation();
 
   const initialSpirit = (matchScores?.spirit || {}) as MatchSpiritData;
   const [homeSpirit, setHomeSpirit] = useState<TeamSpiritScores>(() =>
@@ -116,11 +114,11 @@ export default function SpiritScoreCard({
         })
         .eq("id", matchId);
       if (error) {
-        toast.error(error.message || (isPt ? "Erro ao guardar." : "Failed to save spirit score."));
+        toast.error(error.message || t("scoreboard.spirit.saveError"));
         return;
       }
       onSaved?.(nextScores);
-      toast.success(isPt ? "Spirit of the Game guardado!" : "Spirit of the Game saved!");
+      toast.success(t("scoreboard.spirit.saved"));
     } finally {
       setSaving(false);
     }
@@ -134,12 +132,10 @@ export default function SpiritScoreCard({
       <div className="flex items-center justify-between gap-3 mb-3">
         <div>
           <h3 className="text-sm font-semibold text-text-primary">
-            Spirit of the Game
+            {t("scoreboard.spirit.title")}
           </h3>
           <p className="text-[11px] text-text-muted mt-0.5">
-            {isPt
-              ? "Classificação pós-jogo (0–4 por categoria · máx. 20)"
-              : "Post-match rating (0–4 per category · max 20)"}
+            {t("scoreboard.spirit.subtitle")}
           </p>
         </div>
         <div className="flex items-center gap-2 font-mono text-xs tabular-nums shrink-0">
@@ -172,9 +168,10 @@ export default function SpiritScoreCard({
       </div>
 
       <p className="text-[11px] text-text-muted mb-2.5">
-        {isPt
-          ? `Classificação para ${teamNames[activeSide === "home" ? 0 : 1]} (atribuída por ${teamNames[activeSide === "home" ? 1 : 0]})`
-          : `Rating for ${teamNames[activeSide === "home" ? 0 : 1]} (given by ${teamNames[activeSide === "home" ? 1 : 0]})`}
+        {t("scoreboard.spirit.ratingFor", {
+          team: teamNames[activeSide === "home" ? 0 : 1],
+          opponent: teamNames[activeSide === "home" ? 1 : 0],
+        })}
       </p>
 
       <div className="space-y-2">
@@ -184,7 +181,7 @@ export default function SpiritScoreCard({
             className="flex items-center justify-between gap-3 py-1.5 border-b border-outline-variant/40 last:border-b-0"
           >
             <span className="text-xs text-text-secondary truncate">
-              {isPt ? cat.pt : cat.en}
+              {t(cat.labelKey)}
             </span>
             <div className="flex items-center gap-1 shrink-0">
               {[0, 1, 2, 3, 4].map((val) => {
@@ -202,7 +199,7 @@ export default function SpiritScoreCard({
                         ? "bg-text-primary text-surface-container-lowest border-text-primary font-semibold"
                         : "bg-surface-container-low border-outline-variant text-text-muted hover:text-text-primary"
                     }`}
-                    aria-label={`${cat.en}: ${val}`}
+                    aria-label={`${t(cat.labelKey)}: ${val}`}
                   >
                     {val}
                   </button>
@@ -222,8 +219,8 @@ export default function SpiritScoreCard({
             className="h-9 px-4 rounded-xl bg-text-primary hover:bg-white text-surface-container-lowest text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
           >
             {saving
-              ? isPt ? "A guardar..." : "Saving..."
-              : isPt ? "Guardar Spirit" : "Save Spirit"}
+              ? t("scoreboard.spirit.saving")
+              : t("scoreboard.spirit.save")}
           </button>
         </div>
       )}

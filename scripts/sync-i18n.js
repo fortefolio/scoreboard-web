@@ -59,6 +59,7 @@ const FILES_TO_SYNC = [
   'types.ts',
   path.join('locales', 'en.ts'),
   path.join('locales', 'pt.ts'),
+  path.join('locales', 'es.ts'),
 ];
 
 let hasDrift = false;

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getLocalDayKey, parseDayKey } from "@/lib/matchDayFilter";
+import { useTranslation } from "@/lib/i18n";
 
 interface CalendarPopoverProps {
   selectedDay: string;
@@ -18,6 +19,7 @@ export default function CalendarPopover({
   locale,
   onSelectDay,
 }: CalendarPopoverProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -44,7 +46,8 @@ export default function CalendarPopover({
   }, [open]);
 
   const monthLabel = useMemo(() => {
-    return new Intl.DateTimeFormat(locale === "pt" ? "pt-PT" : "en-GB", {
+    const intlLocale = locale === "pt" ? "pt-PT" : locale === "es" ? "es-ES" : "en-GB";
+    return new Intl.DateTimeFormat(intlLocale, {
       month: "long",
       year: "numeric",
     }).format(new Date(viewYear, viewMonth, 1));
@@ -55,7 +58,8 @@ export default function CalendarPopover({
     return Array.from({ length: 7 }, (_, i) => {
       const d = new Date(baseMonday);
       d.setDate(baseMonday.getDate() + i);
-      return new Intl.DateTimeFormat(locale === "pt" ? "pt-PT" : "en-US", {
+      const intlLocale = locale === "pt" ? "pt-PT" : locale === "es" ? "es-ES" : "en-US";
+      return new Intl.DateTimeFormat(intlLocale, {
         weekday: "short",
       })
         .format(d)
@@ -89,8 +93,8 @@ export default function CalendarPopover({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        aria-label={locale === "pt" ? "Escolher data" : "Pick a date"}
-        title={locale === "pt" ? "Escolher data" : "Pick a date"}
+        aria-label={t("common.pickDate")}
+        title={t("common.pickDate")}
         className={`h-9 w-9 rounded-lg flex items-center justify-center border transition-colors cursor-pointer ${
           open
             ? "bg-surface-container-highest border-outline text-text-primary"
@@ -106,7 +110,7 @@ export default function CalendarPopover({
             <button
               type="button"
               onClick={() => shiftMonth(-1)}
-              aria-label={locale === "pt" ? "Mês anterior" : "Previous month"}
+              aria-label={t("common.previousMonth")}
               className="w-7 h-7 rounded-lg flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-surface-container-highest transition-colors cursor-pointer"
             >
               <span className="material-symbols-outlined text-[16px]">chevron_left</span>
@@ -117,7 +121,7 @@ export default function CalendarPopover({
             <button
               type="button"
               onClick={() => shiftMonth(1)}
-              aria-label={locale === "pt" ? "Mês seguinte" : "Next month"}
+              aria-label={t("common.nextMonth")}
               className="w-7 h-7 rounded-lg flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-surface-container-highest transition-colors cursor-pointer"
             >
               <span className="material-symbols-outlined text-[16px]">chevron_right</span>
@@ -182,7 +186,7 @@ export default function CalendarPopover({
                 }}
                 className="text-xs font-medium text-text-primary hover:underline underline-offset-2 cursor-pointer"
               >
-                {locale === "pt" ? "Ir para Hoje" : "Jump to Today"}
+                {t("common.jumpToToday")}
               </button>
             </div>
           )}

@@ -13,6 +13,7 @@ export interface LanguageOption {
 export const SUPPORTED_LANGUAGES: LanguageOption[] = [
   { code: "en", label: "English", nativeName: "English" },
   { code: "pt", label: "Portuguese", nativeName: "Português" },
+  { code: "es", label: "Spanish", nativeName: "Español" },
 ];
 
 export default function LanguageSelector() {
@@ -73,7 +74,7 @@ export default function LanguageSelector() {
         >
           <div className="px-2.5 py-1.5 border-b border-outline-variant mb-1 flex items-center justify-between">
             <span className="text-xs font-medium text-text-muted">
-              {locale === "pt" ? "Idioma" : "Language"}
+              {locale === "pt" || locale === "es" ? "Idioma" : "Language"}
             </span>
           </div>
 

@@ -778,6 +778,19 @@ export default function SettingsPage() {
                     <span>Português</span>
                     <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-container-highest text-text-muted">PT</span>
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedLanguage("es")}
+                    className={`p-3 rounded-lg border flex items-center justify-between transition-colors cursor-pointer text-xs font-medium ${
+                      selectedLanguage === "es"
+                        ? "border-outline-variant bg-surface-container-high text-text-primary shadow-sm"
+                        : "border-outline-variant bg-surface-container text-text-muted hover:text-text-primary"
+                    }`}
+                  >
+                    <span>Español</span>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-container-highest text-text-muted">ES</span>
+                  </button>
                 </div>
               </div>
 

@@ -9,7 +9,7 @@ export function MyWorkspaceTabs({ active }: { active: "matches" | "tournaments" 
   const tabs = [
     { key: "matches" as const, href: "/my-matches", label: t("nav.myMatches") },
     { key: "tournaments" as const, href: "/my-tournaments", label: t("nav.myTournaments") },
-    { key: "umpiring" as const, href: "/umpire-matches", label: locale === "pt" ? "Arbitragem" : "Umpiring" },
+    { key: "umpiring" as const, href: "/umpire-matches", label: t("nav.umpiring") },
   ];
 
   return (

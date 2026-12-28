@@ -4,10 +4,12 @@ import React, { createContext, useContext, useEffect, useState, useMemo } from "
 import { Locale, Translations } from "./types";
 import { en } from "./locales/en";
 import { pt } from "./locales/pt";
+import { es } from "./locales/es";
 
 const dictionaries: Record<Locale, Translations> = {
   en,
   pt,
+  es,
 };
 
 interface LanguageContextType {
@@ -39,7 +41,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setMounted(true);
     const saved = localStorage.getItem(STORAGE_KEY) as Locale | null;
-    if (saved && (saved === "en" || saved === "pt")) {
+    if (saved && (saved === "en" || saved === "pt" || saved === "es")) {
       setLocaleState(saved);
       document.documentElement.lang = saved;
     } else {
@@ -48,6 +50,9 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       if (browserLang.startsWith("pt")) {
         setLocaleState("pt");
         document.documentElement.lang = "pt";
+      } else if (browserLang.startsWith("es")) {
+        setLocaleState("es");
+        document.documentElement.lang = "es";
       }
     }
   }, []);

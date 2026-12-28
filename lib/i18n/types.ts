@@ -1,4 +1,4 @@
-export type Locale = "en" | "pt";
+export type Locale = "en" | "pt" | "es";
 
 export interface Translations {
   nav: {
@@ -10,6 +10,9 @@ export interface Translations {
     settings: string;
     myMatches: string;
     myTournaments: string;
+    myEvents: string;
+    myEventsShort: string;
+    umpiring: string;
     signIn: string;
     signUp: string;
     getStarted: string;
@@ -59,6 +62,14 @@ export interface Translations {
     pointsLabel: string;
     teamDefault: string;
     roundCount: string;
+    standaloneMatches: string;
+    matchesCountLabel: string;
+    organizer: string;
+    location: string;
+    pickDate: string;
+    previousMonth: string;
+    nextMonth: string;
+    jumpToToday: string;
   };
   sports: {
     all: string;
@@ -357,9 +368,30 @@ export interface Translations {
       plusFoul: string;
       stoppageShort: string;
       firstHalf: string;
+      halfTime: string;
       secondHalf: string;
       extraTime: string;
       penalties: string;
+      fullTime: string;
+      corners: string;
+      fouls: string;
+      turnovers: string;
+      pulling: string;
+      offense: string;
+    };
+    spirit: {
+      title: string;
+      subtitle: string;
+      ratingFor: string;
+      save: string;
+      saving: string;
+      saved: string;
+      saveError: string;
+      rules: string;
+      fouls: string;
+      fair: string;
+      attitude: string;
+      communication: string;
     };
   };
   settings: {
@@ -480,5 +512,14 @@ export interface Translations {
     settings: string;
     statusOnline: string;
     allRightsReserved: string;
+  };
+  notFound: {
+    status: string;
+    title: string;
+    description: string;
+    primaryCta: string;
+    secondaryCta: string;
+    periodLabel: string;
+    codeLabel: string;
   };
 }
