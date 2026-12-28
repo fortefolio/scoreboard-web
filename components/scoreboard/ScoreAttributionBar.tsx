@@ -38,8 +38,7 @@ export function ScoreAttributionBar({
   onDismiss,
   onPlayerAdded,
 }: ScoreAttributionBarProps) {
-  const { locale } = useTranslation();
-  const isPt = locale === "pt";
+  const { t } = useTranslation();
   const isCard = pending?.kind === "card";
   const allowAssist = !isCard && supportsAssists(sportType);
 
@@ -161,10 +160,10 @@ export function ScoreAttributionBar({
         <span className="text-xs font-semibold text-text-primary truncate">
           {pending.label} ·{" "}
           {isCard
-            ? isPt ? "Quem viu o cartão?" : "Who was booked?"
+            ? t("scoreboard.attribution.whoBooked")
             : pickingAssist
-            ? isPt ? `Assistência (${scorer})?` : `Assist for ${scorer}?`
-            : isPt ? "Quem marcou?" : "Who scored?"}
+            ? t("scoreboard.attribution.assistFor", { scorer })
+            : t("scoreboard.attribution.whoScored")}
         </span>
         <div className="flex items-center gap-2 shrink-0">
           {pickingAssist && (
@@ -174,7 +173,7 @@ export function ScoreAttributionBar({
               disabled={saving}
               className="text-[11px] font-medium px-2.5 py-1 rounded-md bg-text-primary text-surface-container-lowest cursor-pointer"
             >
-              {isPt ? "Guardar" : "Save"}
+              {t("common.save")}
             </button>
           )}
           <button
@@ -182,7 +181,7 @@ export function ScoreAttributionBar({
             onClick={onDismiss}
             className="text-[11px] text-text-muted hover:text-text-primary cursor-pointer"
           >
-            {isPt ? "Ignorar" : "Skip"}
+            {t("scoreboard.attribution.skip")}
           </button>
         </div>
       </div>
@@ -194,7 +193,7 @@ export function ScoreAttributionBar({
             onClick={() => setShowCustomInput(true)}
             className="px-2.5 py-1.5 rounded-lg bg-surface-container-low border border-outline-variant hover:border-outline text-xs font-medium text-text-secondary hover:text-text-primary shrink-0 whitespace-nowrap cursor-pointer"
           >
-            {isPt ? "+ Nome" : "+ Name"}
+            {t("scoreboard.attribution.addName")}
           </button>
           {players.map((p) => (
             <button
@@ -234,10 +233,10 @@ export function ScoreAttributionBar({
             autoFocus={showCustomInput}
             placeholder={
               isCard
-                ? isPt ? "Ou escreva o nome do jogador..." : "Or type player name..."
+                ? t("scoreboard.attribution.orTypePlayerName")
                 : pickingAssist
-                ? isPt ? "Nome da assistência..." : "Assist player name..."
-                : isPt ? "Ou escreva o nome do marcador..." : "Or type scorer name..."
+                ? t("scoreboard.attribution.assistPlaceholder")
+                : t("scoreboard.attribution.orTypeScorerName")
             }
             className="flex-1 min-w-0 bg-surface-container border border-outline-variant rounded-lg px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-muted/60 outline-none"
           />
@@ -246,7 +245,7 @@ export function ScoreAttributionBar({
             disabled={saving || !customInput.trim()}
             className="px-3 py-1.5 rounded-lg bg-text-primary text-surface-container-lowest text-xs font-medium disabled:opacity-40 shrink-0 cursor-pointer"
           >
-            {isPt ? "OK" : "Tag"}
+            {t("scoreboard.attribution.tagBtn")}
           </button>
         </form>
       )}
@@ -275,8 +274,7 @@ export function SubstitutionModal({
   volleyballSetSubs,
   onSubmit,
 }: SubstitutionModalProps) {
-  const { locale } = useTranslation();
-  const isPt = locale === "pt";
+  const { t } = useTranslation();
   const [side, setSide] = useState<"home" | "away">("home");
   const [step, setStep] = useState<"out" | "in">("out");
   const [playerOut, setPlayerOut] = useState("");
@@ -401,7 +399,7 @@ export function SubstitutionModal({
         <div className="shrink-0">
           <div className="flex items-center justify-between mb-2.5">
             <h3 className="text-base font-semibold">
-              {isPt ? "Registar substituição" : "Log substitution"}
+              {t("scoreboard.attribution.logSub")}
             </h3>
             <div className="flex items-center gap-2">
               {typeof maxSubstitutions === "number" && maxSubstitutions > 0 && (
@@ -436,7 +434,7 @@ export function SubstitutionModal({
 
           {lastLoggedPill && (
             <div className="mb-2.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-[11px] text-emerald-300">
-              {isPt ? `Registada: ${lastLoggedPill}` : `Logged: ${lastLoggedPill}`}
+              {t("scoreboard.attribution.subLogged", { summary: lastLoggedPill })}
             </div>
           )}
 
@@ -472,8 +470,8 @@ export function SubstitutionModal({
           <div className="flex items-center justify-between gap-2 mb-2.5">
             <span className="text-xs font-medium text-text-secondary">
               {step === "out"
-                ? isPt ? "1. Quem sai?" : "1. Player Out"
-                : isPt ? "2. Quem entra?" : "2. Player In"}
+                ? t("scoreboard.attribution.playerOutStep")
+                : t("scoreboard.attribution.playerInStep")}
             </span>
             <div className="flex items-center gap-2">
               {step === "in" && playerOut && (
@@ -497,8 +495,8 @@ export function SubstitutionModal({
                   className="text-[11px] text-text-muted hover:text-text-primary cursor-pointer"
                 >
                   {showAllInStep
-                    ? isPt ? "Filtrar" : "Filter"
-                    : isPt ? "Mostrar todos" : "Show all"}
+                    ? t("scoreboard.attribution.filter")
+                    : t("scoreboard.attribution.showAll")}
                 </button>
               )}
             </div>
@@ -549,7 +547,7 @@ export function SubstitutionModal({
                   onClick={() => setShowCustomInput(true)}
                   className="min-h-[40px] px-2.5 py-2 rounded-lg text-left text-xs border border-dashed border-outline-variant text-text-muted hover:text-text-primary cursor-pointer"
                 >
-                  {isPt ? "+ Outro nome" : "+ Custom name"}
+                  {t("scoreboard.attribution.customName")}
                 </button>
               </div>
             ) : (
@@ -579,8 +577,8 @@ export function SubstitutionModal({
                   }}
                   placeholder={
                     step === "out"
-                      ? isPt ? "Nome do jogador que sai" : "Player leaving"
-                      : isPt ? "Nome do jogador que entra" : "Player entering"
+                      ? t("scoreboard.attribution.playerLeaving")
+                      : t("scoreboard.attribution.playerEntering")
                   }
                   className="flex-1 h-9 bg-surface-container-high border border-outline-variant rounded-lg px-3 text-xs text-text-primary outline-none"
                 />
@@ -590,7 +588,7 @@ export function SubstitutionModal({
                     onClick={handleCustomApply}
                     className="h-9 px-3 rounded-lg bg-text-primary text-surface-container-lowest text-xs font-medium cursor-pointer"
                   >
-                    {isPt ? "Seguinte" : "Next"}
+                    {t("common.next")}
                   </button>
                 )}
               </div>
@@ -604,7 +602,7 @@ export function SubstitutionModal({
               onClick={onClose}
               className="flex-1 h-10 rounded-lg bg-transparent hover:bg-surface-container-high text-xs font-medium text-text-secondary border border-outline-variant cursor-pointer"
             >
-              {isPt ? "Cancelar" : "Cancel"}
+              {t("common.cancel")}
             </button>
             {playerOut.trim() && playerIn.trim() && (
               <button
@@ -621,7 +619,7 @@ export function SubstitutionModal({
               disabled={submitting || !playerOut.trim() || !playerIn.trim()}
               className="flex-1 h-10 rounded-lg bg-text-primary hover:bg-white text-surface-container-lowest text-xs font-semibold cursor-pointer disabled:opacity-40"
             >
-              {submitting ? "..." : isPt ? "Confirmar" : "Confirm"}
+              {submitting ? "..." : t("common.confirm")}
             </button>
           </div>
         </form>
@@ -664,8 +662,7 @@ export function EventAttributionModal({
   players,
   onSaved,
 }: EventAttributionModalProps) {
-  const { locale } = useTranslation();
-  const isPt = locale === "pt";
+  const { t } = useTranslation();
   const isCard = event?.kind === "card";
   const allowAssist = !isCard && supportsAssists(sportType);
 
@@ -725,8 +722,8 @@ export function EventAttributionModal({
           <div className="min-w-0">
             <h3 className="text-base font-semibold truncate">
               {isCard
-                ? isPt ? "Atribuir cartão" : "Card attribution"
-                : isPt ? "Atribuir golo" : "Goal attribution"}
+                ? t("scoreboard.attribution.cardAttribution")
+                : t("scoreboard.attribution.goalAttribution")}
             </h3>
             <p className="text-xs text-text-muted truncate">
               {event.minute ? `${event.minute}' · ` : ""}
@@ -748,8 +745,8 @@ export function EventAttributionModal({
             <div className="space-y-2">
               <label className="block text-xs font-medium text-text-secondary">
                 {isCard
-                  ? isPt ? "Jogador" : "Player"
-                  : isPt ? "Marcador" : "Scorer"}
+                  ? t("scoreboard.attribution.playerLabel")
+                  : t("scoreboard.attribution.scorerLabel")}
               </label>
               {players.length > 0 && (
                 <div className="grid grid-cols-2 gap-1.5 max-h-36 overflow-y-auto">
@@ -788,7 +785,7 @@ export function EventAttributionModal({
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="block text-xs font-medium text-text-secondary">
-                    {isPt ? "Assistência (opcional)" : "Assist (optional)"}
+                    {t("scoreboard.attribution.assistOptional")}
                   </label>
                   {assist && (
                     <button
@@ -796,7 +793,7 @@ export function EventAttributionModal({
                       onClick={() => setAssist("")}
                       className="text-[11px] text-text-muted hover:text-text-primary cursor-pointer"
                     >
-                      {isPt ? "Limpar" : "Clear"}
+                      {t("scoreboard.attribution.clear")}
                     </button>
                   )}
                 </div>
@@ -825,7 +822,7 @@ export function EventAttributionModal({
                   value={assist}
                   onChange={(e) => setAssist(e.target.value)}
                   maxLength={50}
-                  placeholder={isPt ? "Nome da assistência" : "Assist player name"}
+                  placeholder={t("scoreboard.attribution.assistPlaceholder")}
                   className="w-full h-9 bg-surface-container-high border border-outline-variant rounded-lg px-3 text-xs text-text-primary outline-none"
                 />
               </div>
@@ -838,14 +835,14 @@ export function EventAttributionModal({
               onClick={onClose}
               className="flex-1 h-10 rounded-lg bg-transparent hover:bg-surface-container-high text-xs font-medium text-text-secondary border border-outline-variant cursor-pointer"
             >
-              {isPt ? "Cancelar" : "Cancel"}
+              {t("common.cancel")}
             </button>
             <button
               type="submit"
               disabled={saving || !scorer.trim()}
               className="flex-1 h-10 rounded-lg bg-text-primary hover:bg-white text-surface-container-lowest text-xs font-semibold cursor-pointer disabled:opacity-40"
             >
-              {saving ? "..." : isPt ? "Guardar" : "Save"}
+              {saving ? "..." : t("common.save")}
             </button>
           </div>
         </form>
