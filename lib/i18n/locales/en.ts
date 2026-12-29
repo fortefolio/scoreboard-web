@@ -920,6 +920,10 @@ export const en: Translations = {
     substitutions: "Substitutions",
     turnovers: "Turnovers",
     breaks: "Breaks",
+    playerStatsTitle: "Player Stats",
+    playerPts: "PTS",
+    playerAst: "AST",
+    playerCards: "YC / RC",
   },
   settingsPage: {
     warningTitle: "Warning",

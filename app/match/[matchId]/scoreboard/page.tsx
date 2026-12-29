@@ -224,7 +224,8 @@ function ScoreboardContent() {
             <BasketballScoreboard 
               matchData={match} 
               canEdit={canEdit} 
-              rules={rules} 
+              rules={rules}
+              isPro={isPro}
             />
           )}
 

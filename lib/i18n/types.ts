@@ -915,6 +915,10 @@ export interface Translations {
     substitutions: string;
     turnovers: string;
     breaks: string;
+    playerStatsTitle: string;
+    playerPts: string;
+    playerAst: string;
+    playerCards: string;
   };
   settingsPage: {
     warningTitle: string;

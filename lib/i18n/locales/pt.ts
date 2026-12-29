@@ -920,6 +920,10 @@ export const pt: Translations = {
     substitutions: "Substituições",
     turnovers: "Turnovers",
     breaks: "Breaks",
+    playerStatsTitle: "Estatísticas por Jogador",
+    playerPts: "PTS",
+    playerAst: "AST",
+    playerCards: "CA / CV",
   },
   settingsPage: {
     warningTitle: "Aviso",

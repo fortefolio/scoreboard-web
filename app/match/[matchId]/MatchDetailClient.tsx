@@ -28,7 +28,7 @@ import ReportModal from "@/components/ReportModal";
 import RosterModal from "@/components/RosterModal";
 import SpiritScoreCard from "@/components/scoreboard/SpiritScoreCard";
 import { EventAttributionModal, type EditableGoalEvent } from "@/components/scoreboard/ScoreAttributionBar";
-import { computeMatchStats } from "@/lib/stats/computeMatchStats";
+import { computeMatchStats, computePlayerStats } from "@/lib/stats/computeMatchStats";
 import {
   extractEnteredSubNames,
   getEligibleScorerPlayers,
@@ -2844,7 +2844,10 @@ export default function MatchDetailClient({
           }
 
           const stats = computeMatchStats(match, matchEvents);
-          if (!stats.hasData) {
+          const playerStats = computePlayerStats(match, matchEvents);
+          const showAssists = playerStats.some((p) => p.assists > 0);
+          const showCards = playerStats.some((p) => p.yellowCards > 0 || p.redCards > 0);
+          if (!stats.hasData && playerStats.length === 0) {
             return (
               <div className="w-full bg-surface-container rounded-2xl p-6 border border-outline-variant text-center text-xs text-text-muted">
                 {t("matchStats.noData")}
@@ -2853,40 +2856,93 @@ export default function MatchDetailClient({
           }
 
           return (
-            <div className="w-full bg-surface-container rounded-2xl p-5 border border-outline-variant">
-              <div className="flex items-center justify-between text-xs font-semibold text-text-secondary mb-4 pb-3 border-b border-outline-variant">
-                <span className="truncate max-w-[40%]">{formatTeamOrPlayerName(match.participants?.[0]?.name) || "Home"}</span>
-                <span className="text-[11px] text-text-muted uppercase tracking-wide">{t("matchDetail.statsTab")}</span>
-                <span className="truncate max-w-[40%] text-right">{formatTeamOrPlayerName(match.participants?.[1]?.name) || "Away"}</span>
-              </div>
-              <div className="space-y-3.5">
-                {stats.rows.map((row) => {
-                  const total = row.homeNum + row.awayNum;
-                  const homePct = total > 0 ? Math.round((row.homeNum / total) * 100) : 50;
-                  const awayPct = total > 0 ? 100 - homePct : 50;
-                  return (
-                    <div key={row.key} className="space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold tabular-nums text-text-primary w-12">{row.home}</span>
-                        <span className="text-text-secondary text-[11px] text-center flex-1">
-                          {t(`matchStats.${row.labelKey}` as any)}
-                        </span>
-                        <span className="font-semibold tabular-nums text-text-primary w-12 text-right">{row.away}</span>
-                      </div>
-                      <div className="h-1.5 w-full rounded-full bg-surface-container-highest overflow-hidden flex">
-                        <div
-                          className="h-full bg-emerald-500/80 transition-all"
-                          style={{ width: `${homePct}%` }}
-                        />
-                        <div
-                          className="h-full bg-sky-500/70 transition-all"
-                          style={{ width: `${awayPct}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+            <div className="w-full space-y-4">
+              {stats.hasData && (
+                <div className="w-full bg-surface-container rounded-2xl p-5 border border-outline-variant">
+                  <div className="flex items-center justify-between text-xs font-semibold text-text-secondary mb-4 pb-3 border-b border-outline-variant">
+                    <span className="truncate max-w-[40%]">{formatTeamOrPlayerName(match.participants?.[0]?.name) || "Home"}</span>
+                    <span className="text-[11px] text-text-muted uppercase tracking-wide">{t("matchDetail.statsTab")}</span>
+                    <span className="truncate max-w-[40%] text-right">{formatTeamOrPlayerName(match.participants?.[1]?.name) || "Away"}</span>
+                  </div>
+                  <div className="space-y-3.5">
+                    {stats.rows.map((row) => {
+                      const total = row.homeNum + row.awayNum;
+                      const homePct = total > 0 ? Math.round((row.homeNum / total) * 100) : 50;
+                      const awayPct = total > 0 ? 100 - homePct : 50;
+                      return (
+                        <div key={row.key} className="space-y-1.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-semibold tabular-nums text-text-primary w-12">{row.home}</span>
+                            <span className="text-text-secondary text-[11px] text-center flex-1">
+                              {t(`matchStats.${row.labelKey}` as any)}
+                            </span>
+                            <span className="font-semibold tabular-nums text-text-primary w-12 text-right">{row.away}</span>
+                          </div>
+                          <div className="h-1.5 w-full rounded-full bg-surface-container-highest overflow-hidden flex">
+                            <div
+                              className="h-full bg-emerald-500/80 transition-all"
+                              style={{ width: `${homePct}%` }}
+                            />
+                            <div
+                              className="h-full bg-sky-500/70 transition-all"
+                              style={{ width: `${awayPct}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {playerStats.length > 0 && (
+                <div className="w-full bg-surface-container rounded-2xl p-5 border border-outline-variant">
+                  <h3 className="text-xs font-semibold text-text-primary mb-3">
+                    {t("matchStats.playerStatsTitle")}
+                  </h3>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="text-text-muted text-[11px] border-b border-outline-variant">
+                          <th className="text-left pb-2 font-medium">#</th>
+                          <th className="text-right pb-2 font-medium">{t("matchStats.playerPts")}</th>
+                          {showAssists && (
+                            <th className="text-right pb-2 font-medium">{t("matchStats.playerAst")}</th>
+                          )}
+                          {showCards && (
+                            <th className="text-right pb-2 font-medium">{t("matchStats.playerCards")}</th>
+                          )}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-outline-variant/60">
+                        {playerStats.map((p) => (
+                          <tr key={`${p.side}-${p.name}`}>
+                            <td className="py-2 pr-3">
+                              <span className="text-text-primary font-medium">{p.name}</span>
+                              <span className="ml-2 text-[10px] text-text-muted">
+                                {formatTeamOrPlayerName(match.participants?.[p.side === "home" ? 0 : 1]?.name) || p.side}
+                              </span>
+                            </td>
+                            <td className="py-2 text-right font-semibold tabular-nums text-text-primary">
+                              {p.points}
+                            </td>
+                            {showAssists && (
+                              <td className="py-2 text-right tabular-nums text-text-secondary">
+                                {p.assists}
+                              </td>
+                            )}
+                            {showCards && (
+                              <td className="py-2 text-right tabular-nums text-text-secondary">
+                                {p.yellowCards}/{p.redCards}
+                              </td>
+                            )}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
             </div>
           );
         })()}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeMatchStats } from "./computeMatchStats";
+import { computeMatchStats, computePlayerStats } from "./computeMatchStats";
 
 describe("computeMatchStats", () => {
   it("computes Tennis stats from scores and events", () => {
@@ -113,5 +113,33 @@ describe("computeMatchStats", () => {
     expect(byKey.red_cards.away).toBe(1);
     expect(byKey.corners.home).toBe(5);
     expect(byKey.fouls.away).toBe(11);
+  });
+
+  it("computes player stats for basketball and football attributed events", () => {
+    const bball = computePlayerStats(
+      { sport_type: "Basketball" },
+      [
+        { event_data: { type: "point_scored", side: "home", points: 3, scorer_name: "Ana" } },
+        { event_data: { type: "score", side: "home", points: 2, scorer_name: "Ana" } },
+        { event_data: { type: "score", side: "away", points: 2, scorer_name: "Bruno" } },
+      ]
+    );
+    expect(bball).toEqual([
+      { name: "Ana", side: "home", points: 5, assists: 0, yellowCards: 0, redCards: 0 },
+      { name: "Bruno", side: "away", points: 2, assists: 0, yellowCards: 0, redCards: 0 },
+    ]);
+
+    const fb = computePlayerStats(
+      { sport_type: "Football" },
+      [
+        { event_data: { type: "goal", side: "home", scorer_name: "Diogo", assist_name: "Rafa" } },
+        { event_data: { type: "yellow_card", side: "away", player_name: "Pepe" } },
+      ]
+    );
+    expect(fb).toEqual([
+      { name: "Diogo", side: "home", points: 1, assists: 0, yellowCards: 0, redCards: 0 },
+      { name: "Rafa", side: "home", points: 0, assists: 1, yellowCards: 0, redCards: 0 },
+      { name: "Pepe", side: "away", points: 0, assists: 0, yellowCards: 1, redCards: 0 },
+    ]);
   });
 });

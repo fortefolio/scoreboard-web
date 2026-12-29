@@ -31,10 +31,12 @@ export default function BasketballScoreboard({
   matchData,
   canEdit,
   rules,
+  isPro = false,
 }: {
   matchData: any;
   canEdit: boolean;
   rules?: any;
+  isPro?: boolean;
 }) {
   const { t, translations, locale } = useTranslation();
   const defaultQuarterMinutes = rules?.quarter_minutes || 10;
@@ -258,7 +260,7 @@ export default function BasketballScoreboard({
       return;
     }
 
-    if (points > 0 && idempotencyKey) {
+    if (isPro && points > 0 && idempotencyKey) {
       setPendingAttribution({
         idempotencyKey,
         side,
@@ -692,7 +694,7 @@ export default function BasketballScoreboard({
         rightActions={canEdit ? renderTeamActions("away") : undefined}
       />
 
-      {canEdit && (
+      {canEdit && isPro && (
         <ScoreAttributionBar
           matchId={matchData.id}
           sportType={matchData?.sport_type || "Basketball"}

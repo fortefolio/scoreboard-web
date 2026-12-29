@@ -287,3 +287,68 @@ export function computeMatchStats(match: any, events: any[] = []): MatchStatsRes
 
   return { sportGroup, hasData: false, rows: [] };
 }
+
+export interface PlayerStatEntry {
+  name: string;
+  side: "home" | "away";
+  points: number;
+  assists: number;
+  yellowCards: number;
+  redCards: number;
+}
+
+export function computePlayerStats(match: any, events: any[] = []): PlayerStatEntry[] {
+  const safeEvents = Array.isArray(events) ? events : [];
+  const map = new Map<string, PlayerStatEntry>();
+  const sportGroup = getSportGroup(match?.sport_type);
+
+  const getOrCreate = (rawName: string, side: "home" | "away"): PlayerStatEntry | null => {
+    const name = rawName.trim();
+    if (!name) return null;
+    const key = `${side}::${name.toLowerCase()}`;
+    let entry = map.get(key);
+    if (!entry) {
+      entry = { name, side, points: 0, assists: 0, yellowCards: 0, redCards: 0 };
+      map.set(key, entry);
+    }
+    return entry;
+  };
+
+  for (const e of safeEvents) {
+    const d = e?.event_data || e;
+    if (!d) continue;
+    const sideRaw = d.stat_side ?? d.side;
+    const side: "home" | "away" | null =
+      sideRaw === "home" || sideRaw === 0 ? "home" : sideRaw === "away" || sideRaw === 1 ? "away" : null;
+    if (!side) continue;
+
+    if (typeof d.scorer_name === "string" && d.scorer_name.trim()) {
+      const entry = getOrCreate(d.scorer_name, side);
+      if (entry) {
+        const pts = sportGroup === "basketball" ? asNum(d.points) || 1 : 1;
+        entry.points += pts;
+      }
+    }
+    if (typeof d.assist_name === "string" && d.assist_name.trim()) {
+      const entry = getOrCreate(d.assist_name, side);
+      if (entry) entry.assists += 1;
+    }
+    if (typeof d.player_name === "string" && d.player_name.trim()) {
+      if (d.type === "yellow_card") {
+        const entry = getOrCreate(d.player_name, side);
+        if (entry) entry.yellowCards += 1;
+      } else if (d.type === "red_card") {
+        const entry = getOrCreate(d.player_name, side);
+        if (entry) entry.redCards += 1;
+      }
+    }
+  }
+
+  return Array.from(map.values()).sort((a, b) => {
+    if (b.points !== a.points) return b.points - a.points;
+    if (b.assists !== a.assists) return b.assists - a.assists;
+    if (b.redCards !== a.redCards) return b.redCards - a.redCards;
+    if (b.yellowCards !== a.yellowCards) return b.yellowCards - a.yellowCards;
+    return a.name.localeCompare(b.name);
+  });
+}
