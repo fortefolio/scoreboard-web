@@ -29,8 +29,7 @@ export function ProPlanContent({
   onDone,
   showManageBilling = false,
 }: ProPlanContentProps) {
-  const { t, locale } = useTranslation();
-  const isPt = locale === "pt";
+  const { t } = useTranslation();
   const [currency, setCurrency] = useState<"eur" | "usd">("eur");
   const [prices, setPrices] = useState<StripePricesMap>(DEFAULT_STRIPE_PRICES);
 
@@ -82,11 +81,11 @@ export function ProPlanContent({
       window.location.href = url;
     } catch (err: any) {
       if (err?.message === "AUTH_REQUIRED") {
-        toast.error(isPt ? "Inicie sessão primeiro" : "Please log in first");
+        toast.error(t("pricing.loginFirst"));
         return;
       }
       console.error("Stripe Checkout Error:", err);
-      toast.error(err?.message || (isPt ? "Erro ao iniciar pagamento" : "Failed to initiate checkout"));
+      toast.error(err?.message || t("pricing.checkoutFailed"));
     } finally {
       setLoadingCycle(null);
     }
@@ -98,7 +97,7 @@ export function ProPlanContent({
       const url = await openStripeBillingPortal(supabase);
       window.location.href = url;
     } catch (err: any) {
-      toast.error(err?.message || (isPt ? "Erro ao abrir portal de faturação" : "Failed to open billing portal"));
+      toast.error(err?.message || t("pricing.billingPortalFailed"));
     } finally {
       setLoadingPortal(false);
     }
@@ -109,7 +108,7 @@ export function ProPlanContent({
     const cleanCode = voucherCode.trim().toUpperCase();
 
     if (!cleanCode) {
-      toast.error(isPt ? "Introduza um código válido" : "Please enter a valid voucher code");
+      toast.error(t("settingsPage.enterVoucherPrompt"));
       return;
     }
 
@@ -134,7 +133,7 @@ export function ProPlanContent({
       }
     } catch (err: any) {
       console.error("Voucher error:", err);
-      toast.error(err?.message || (isPt ? "Erro ao validar voucher" : "Error redeeming voucher"));
+      toast.error(err?.message || t("pricing.voucherRedeemError"));
     } finally {
       setRedeemingVoucher(false);
     }
@@ -152,12 +151,12 @@ export function ProPlanContent({
       pro: true,
     },
     {
-      label: isPt ? "Criação ilimitada de torneios e ligas" : "Unlimited tournament creation & brackets",
+      label: t("pricing.featureUnlimitedTournaments"),
       free: false,
       pro: true,
     },
     {
-      label: isPt ? "Fases de grupos + eliminação direta" : "Group stages + knockout brackets",
+      label: t("pricing.featureGroupsKnockout"),
       free: false,
       pro: true,
     },
@@ -255,7 +254,7 @@ export function ProPlanContent({
                 </span>
               </div>
               <p className="text-[11px] text-text-muted mb-4">
-                {isPt ? `~${annualMonthlyEquiv}/mês` : `~${annualMonthlyEquiv}/mo`}
+                {t("pricing.annualEquivOnly", { amount: annualMonthlyEquiv })}
               </p>
             </div>
             {isGuest ? (
@@ -275,7 +274,7 @@ export function ProPlanContent({
                 {loadingCycle === "annual" ? (
                   <div className="w-4 h-4 border-2 border-surface-container-lowest/30 border-t-surface-container-lowest rounded-full animate-spin" />
                 ) : (
-                  <span>{isPt ? "Subscrever Anual" : "Subscribe Annual"}</span>
+                  <span>{t("pricing.subscribeAnnual")}</span>
                 )}
               </button>
             )}
@@ -318,7 +317,7 @@ export function ProPlanContent({
                 {loadingCycle === "monthly" ? (
                   <div className="w-4 h-4 border-2 border-text-primary/30 border-t-text-primary rounded-full animate-spin" />
                 ) : (
-                  <span>{isPt ? "Subscrever Mensal" : "Subscribe Monthly"}</span>
+                  <span>{t("pricing.subscribeMonthly")}</span>
                 )}
               </button>
             )}
@@ -367,7 +366,7 @@ export function ProPlanContent({
             <div className="flex gap-2">
               <input
                 type="text"
-                placeholder={isPt ? "Ex: BETA-CLUB-60D" : "e.g. BETA-CLUB-60D"}
+                placeholder={t("pricing.voucherExamplePlaceholder")}
                 value={voucherCode}
                 onChange={(e) => setVoucherCode(e.target.value)}
                 className="flex-1 bg-surface-container-high border border-outline-variant rounded-lg px-3 py-2 text-xs text-text-primary placeholder:text-text-muted/60 focus:outline-none focus:border-outline font-mono uppercase tracking-wider"

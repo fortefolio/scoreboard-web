@@ -793,6 +793,7 @@ export interface Translations {
   };
   pricing: {
     annualEquivSave: string;
+    annualEquivOnly: string;
     subscribeAnnual: string;
     subscribeMonthly: string;
     featureLiveAllSports: string;
@@ -1358,5 +1359,29 @@ export interface Translations {
     start: string;
     quarterBreakdown: string;
     finishConfirmMessage: string;
+  };
+  bracketView: {
+    emptyText: string;
+    final: string;
+    semiFinals: string;
+    quarterFinals: string;
+    roundOf16: string;
+    roundOf32: string;
+    roundLabel: string;
+    bestOfSets: string;
+    matchOrder: string;
+    live: string;
+    scheduled: string;
+  };
+  groupStandings: {
+    emptyText: string;
+    leagueTable: string;
+    groupLabel: string;
+    team: string;
+    playedShort: string;
+    wonShort: string;
+    drawnShort: string;
+    lostShort: string;
+    advanceLegend: string;
   };
 }
