@@ -887,6 +887,34 @@ export interface Translations {
     unmuteNotifications: string;
     muteNotifications: string;
     appointOtherOfficialPro: string;
+    statsTab: string;
+  };
+  matchStats: {
+    noData: string;
+    proOnlyTitle: string;
+    proOnlyDesc: string;
+    pointsWon: string;
+    totalPoints: string;
+    goals: string;
+    aces: string;
+    doubleFaults: string;
+    winners: string;
+    unforcedErrors: string;
+    forcedErrors: string;
+    spikes: string;
+    blocks: string;
+    oppErrors: string;
+    freeThrows: string;
+    twoPointers: string;
+    threePointers: string;
+    fouls: string;
+    timeouts: string;
+    yellowCards: string;
+    redCards: string;
+    corners: string;
+    substitutions: string;
+    turnovers: string;
+    breaks: string;
   };
   settingsPage: {
     warningTitle: string;

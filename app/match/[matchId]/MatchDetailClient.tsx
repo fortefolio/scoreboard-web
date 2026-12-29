@@ -28,6 +28,7 @@ import ReportModal from "@/components/ReportModal";
 import RosterModal from "@/components/RosterModal";
 import SpiritScoreCard from "@/components/scoreboard/SpiritScoreCard";
 import { EventAttributionModal, type EditableGoalEvent } from "@/components/scoreboard/ScoreAttributionBar";
+import { computeMatchStats } from "@/lib/stats/computeMatchStats";
 import {
   extractEnteredSubNames,
   getEligibleScorerPlayers,
@@ -391,7 +392,7 @@ export default function MatchDetailClient({
   const [expandedSets, setExpandedSets] = useState<Record<number, boolean>>({ 1: true });
   const [matchEvents, setMatchEvents] = useState<any[]>(initialEvents);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [activeDetailTab, setActiveDetailTab] = useState<"progress" | "lineups" | "spirit" | "rules" | "official">("progress");
+  const [activeDetailTab, setActiveDetailTab] = useState<"progress" | "stats" | "lineups" | "spirit" | "rules" | "official">("progress");
   const [prevPath, setPrevPath] = useState<string | null>(null);
   const [footballClockSeconds, setFootballClockSeconds] = useState<number>(() =>
     typeof initialMatch?.scores?.football?.elapsed_seconds === "number"
@@ -583,12 +584,16 @@ export default function MatchDetailClient({
             mData.umpire_id
               ? supabase
                   .from("users")
-                  .select(currentUser ? "id, username, display_name" : "id, username")
+                  .select(currentUser ? "id, username, display_name, subscription_tier" : "id, username")
                   .eq("id", mData.umpire_id)
                   .single()
               : Promise.resolve({ data: null }),
             needOrganizerFetch
-              ? supabase.from("users").select("id, username").eq("id", ownerId).single()
+              ? supabase
+                  .from("users")
+                  .select(currentUser ? "id, username, subscription_tier" : "id, username")
+                  .eq("id", ownerId)
+                  .single()
               : Promise.resolve({ data: null }),
           ]);
 
@@ -1550,6 +1555,18 @@ export default function MatchDetailClient({
             >
               <span className="material-symbols-outlined text-[14px] sm:text-[15px]">analytics</span>
               <span>{t("match.scoreProgress")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveDetailTab("stats")}
+              className={`flex-1 justify-center px-2 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-colors flex items-center gap-1 sm:gap-1.5 cursor-pointer shrink-0 ${
+                activeDetailTab === "stats"
+                  ? "bg-surface-container-high text-text-primary shadow-sm"
+                  : "text-text-muted hover:text-text-secondary"
+              }`}
+            >
+              <span className="material-symbols-outlined text-[14px] sm:text-[15px]">bar_chart</span>
+              <span>{t("matchDetail.statsTab")}</span>
             </button>
             {match.sport_type === "Ultimate Frisbee" &&
               (canManageOfficial || Boolean(match.scores?.spirit?.home || match.scores?.spirit?.away)) && (
@@ -2783,6 +2800,96 @@ export default function MatchDetailClient({
             )}
           </div>
         )}
+
+        {/* TAB: STATISTICS (PRO) */}
+        {activeDetailTab === "stats" && (() => {
+          const isStatsOwnerPro =
+            match?.organizer?.subscription_tier === "pro" ||
+            match?.umpire?.subscription_tier === "pro";
+          const hasProStatRecords = Boolean(
+            match?.scores?.tennis?.detailed_stats ||
+              match?.scores?.tennis?.stats ||
+              match?.scores?.volleyball?.current_set_rallies?.some((r: any) => r?.stat_tag || r?.tag) ||
+              match?.scores?.sets?.some((s: any) =>
+                Array.isArray(s?.rallies_history) && s.rallies_history.some((r: any) => r?.stat_tag || r?.tag)
+              ) ||
+              matchEvents.some((e: any) => e?.event_data?.type === "stat_tag")
+          );
+          const canViewStats =
+            isStatsOwnerPro ||
+            (canManageOfficial && subscriptionTier === "pro") ||
+            hasProStatRecords;
+
+          if (!canViewStats) {
+            return (
+              <div className="w-full bg-surface-container rounded-2xl p-6 border border-outline-variant text-center">
+                <span className="material-symbols-outlined text-text-muted text-2xl mb-2">lock</span>
+                <h3 className="font-semibold text-sm text-text-primary mb-1">
+                  {t("matchStats.proOnlyTitle")}
+                </h3>
+                <p className="text-xs text-text-muted max-w-md mx-auto">
+                  {t("matchStats.proOnlyDesc")}
+                </p>
+                {canManageOfficial && (
+                  <button
+                    type="button"
+                    onClick={() => setIsUpgradeModalOpen(true)}
+                    className="mt-4 px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+                  >
+                    PRO
+                  </button>
+                )}
+              </div>
+            );
+          }
+
+          const stats = computeMatchStats(match, matchEvents);
+          if (!stats.hasData) {
+            return (
+              <div className="w-full bg-surface-container rounded-2xl p-6 border border-outline-variant text-center text-xs text-text-muted">
+                {t("matchStats.noData")}
+              </div>
+            );
+          }
+
+          return (
+            <div className="w-full bg-surface-container rounded-2xl p-5 border border-outline-variant">
+              <div className="flex items-center justify-between text-xs font-semibold text-text-secondary mb-4 pb-3 border-b border-outline-variant">
+                <span className="truncate max-w-[40%]">{formatTeamOrPlayerName(match.participants?.[0]?.name) || "Home"}</span>
+                <span className="text-[11px] text-text-muted uppercase tracking-wide">{t("matchDetail.statsTab")}</span>
+                <span className="truncate max-w-[40%] text-right">{formatTeamOrPlayerName(match.participants?.[1]?.name) || "Away"}</span>
+              </div>
+              <div className="space-y-3.5">
+                {stats.rows.map((row) => {
+                  const total = row.homeNum + row.awayNum;
+                  const homePct = total > 0 ? Math.round((row.homeNum / total) * 100) : 50;
+                  const awayPct = total > 0 ? 100 - homePct : 50;
+                  return (
+                    <div key={row.key} className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold tabular-nums text-text-primary w-12">{row.home}</span>
+                        <span className="text-text-secondary text-[11px] text-center flex-1">
+                          {t(`matchStats.${row.labelKey}` as any)}
+                        </span>
+                        <span className="font-semibold tabular-nums text-text-primary w-12 text-right">{row.away}</span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-surface-container-highest overflow-hidden flex">
+                        <div
+                          className="h-full bg-emerald-500/80 transition-all"
+                          style={{ width: `${homePct}%` }}
+                        />
+                        <div
+                          className="h-full bg-sky-500/70 transition-all"
+                          style={{ width: `${awayPct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* TAB 3: MATCH OFFICIAL */}
         {activeDetailTab === "official" && (
