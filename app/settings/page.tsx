@@ -211,11 +211,7 @@ export default function SettingsPage() {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       if (params.get("checkout") === "success") {
-        toast.success(
-          locale === "pt"
-            ? "Bem-vindo ao ScoreBoard Pro Organizer!"
-            : "Welcome to ScoreBoard Pro Organizer!"
-        );
+        toast.success(t("settingsPage.welcomePro"));
         window.history.replaceState({}, "", window.location.pathname);
       }
     }
@@ -228,11 +224,11 @@ export default function SettingsPage() {
       window.location.href = url;
     } catch (err: any) {
       if (err?.message === "AUTH_REQUIRED") {
-        toast.error(locale === "pt" ? "Inicie sessão primeiro" : "Please log in first");
+        toast.error(t("pricing.loginFirst"));
         return;
       }
       console.error("Portal error:", err);
-      toast.error(err.message || (locale === "pt" ? "Erro ao abrir portal de pagamentos" : "Error opening billing portal"));
+      toast.error(err.message || t("settingsPage.portalError"));
     } finally {
       setOpeningPortal(false);
     }
@@ -255,7 +251,7 @@ export default function SettingsPage() {
     const displayNameChanged = trimmedDisplayName !== initialDisplayName;
 
     if (!usernameChanged && !displayNameChanged) {
-      toast.info(locale === "pt" ? "Sem alterações para guardar" : "No changes to save");
+      toast.info(t("settingsPage.noChangesToSave"));
       return;
     }
 
@@ -290,7 +286,7 @@ export default function SettingsPage() {
         .eq("id", user.id);
 
       if (error) {
-        toast.error(`${locale === "pt" ? "Erro ao atualizar perfil" : "Failed to update profile"}: ${error.message}`);
+        toast.error(`${t("settingsPage.profileUpdateFailed")}: ${error.message}`);
       } else {
         setInitialUsername(trimmedUsername);
         setUsername(trimmedUsername);
@@ -299,7 +295,7 @@ export default function SettingsPage() {
         toast.success(t("settings.profile.success"));
       }
     } catch {
-      toast.error(locale === "pt" ? "Erro inesperado ao guardar o perfil." : "An unexpected error occurred while saving profile.");
+      toast.error(t("settingsPage.profileSaveUnexpectedError"));
     } finally {
       setSavingProfile(false);
     }
@@ -335,13 +331,13 @@ export default function SettingsPage() {
         .eq("id", user.id);
 
       if (error) {
-        toast.error(`${locale === "pt" ? "Erro ao guardar preferências" : "Failed to save preferences"}: ${error.message}`);
+        toast.error(`${t("settingsPage.preferencesSaveFailed")}: ${error.message}`);
       } else {
         setLocale(selectedLanguage);
         toast.success(t("settings.preferences.saved"));
       }
     } catch {
-      toast.error(locale === "pt" ? "Erro ao atualizar preferências." : "Error updating preferences.");
+      toast.error(t("settingsPage.preferencesUpdateError"));
     } finally {
       setSavingPreferences(false);
     }
@@ -402,7 +398,7 @@ export default function SettingsPage() {
         setConfirmPassword("");
       }
     } catch {
-      toast.error(locale === "pt" ? "Erro ao atualizar palavra-passe." : "Error updating password.");
+      toast.error(t("settingsPage.passwordUpdateError"));
     } finally {
       setSavingPassword(false);
     }
@@ -417,7 +413,7 @@ export default function SettingsPage() {
       const { data, error } = await supabase.rpc("export_user_data");
 
       if (error) {
-        toast.error(`${locale === "pt" ? "Erro na exportação" : "Export failed"}: ${error.message}`);
+        toast.error(`${t("settingsPage.exportFailed")}: ${error.message}`);
         return;
       }
 
@@ -432,7 +428,7 @@ export default function SettingsPage() {
 
       toast.success(t("settings.security.exportSuccess"));
     } catch {
-      toast.error(locale === "pt" ? "Falha ao gerar exportação de dados." : "Failed to generate data export.");
+      toast.error(t("settingsPage.exportGenerateFailed"));
     } finally {
       setExportingData(false);
     }
@@ -444,7 +440,7 @@ export default function SettingsPage() {
     setDeleteErrorMessage(null);
 
     if (deleteConfirmation.trim().toUpperCase() !== "DELETE") {
-      setDeleteErrorMessage(locale === "pt" ? "Por favor escreve DELETE para confirmar." : "Please type DELETE to confirm.");
+      setDeleteErrorMessage(t("settingsPage.typeDeleteConfirm"));
       return;
     }
 
@@ -470,7 +466,7 @@ export default function SettingsPage() {
       await signOut();
       router.push("/");
     } catch (e: any) {
-      const msg = e?.message || (locale === "pt" ? "Erro ao eliminar conta." : "Error deleting account.");
+      const msg = e?.message || t("settingsPage.deleteAccountError");
       setDeleteErrorMessage(msg);
       toast.error(msg);
       setIsDeleting(false);
@@ -506,7 +502,7 @@ export default function SettingsPage() {
             className="inline-flex items-center gap-1.5 text-xs font-medium text-text-muted hover:text-text-primary transition-colors"
           >
             <span className="material-symbols-outlined text-[16px] leading-none">arrow_back</span>
-            <span>{locale === "pt" ? "Voltar ao Início" : "Back to Home"}</span>
+            <span>{t("settingsPage.backToHome")}</span>
           </Link>
         </div>
 
@@ -588,9 +584,7 @@ export default function SettingsPage() {
           <div className="bg-surface-container rounded-2xl p-6 sm:p-8 border border-outline-variant">
             <h2 className="text-lg font-semibold text-text-primary mb-1">{t("settings.tabs.profile")}</h2>
             <p className="text-xs text-text-muted mb-6">
-              {locale === "pt"
-                ? "Gere o teu identificador público e informações visíveis em torneios e tabelas classificativas."
-                : "Manage your public handle and display information visible across tournaments and scoreboards."}
+              {t("settingsPage.profileSubtitle")}
             </p>
 
             <form onSubmit={handleSaveProfile} className="space-y-5">
@@ -652,35 +646,25 @@ export default function SettingsPage() {
                     <div className="min-w-0">
                       <span className="block text-xs font-medium text-text-primary">
                         {subscriptionTier === "pro"
-                          ? locale === "pt"
-                            ? "Plano Pro"
-                            : "Pro Plan"
-                          : locale === "pt"
-                          ? "Plano Gratuito"
-                          : "Free Plan"}
+                          ? t("settingsPage.proPlan")
+                          : t("settingsPage.freePlan")}
                       </span>
                       <span className="block text-[11px] text-text-muted truncate">
                         {subscriptionTier === "free"
-                          ? locale === "pt"
-                            ? "Torneios, quadros e overlays disponíveis no Pro"
-                            : "Unlock tournament brackets, umpires & overlays"
+                          ? t("settingsPage.freePlanSub")
                           : subDetails?.cancel_at_period_end && subDetails?.current_period_end
-                          ? `${locale === "pt" ? "Cancela a" : "Cancels on"} ${new Date(
+                          ? `${t("settingsPage.cancelsOn")}${new Date(
                               subDetails.current_period_end
                             ).toLocaleDateString()}`
                           : subDetails?.provider === "voucher" && subDetails.current_period_end
-                          ? `${locale === "pt" ? "Ativo via voucher até" : "Active via voucher until"} ${new Date(
+                          ? `${t("settingsPage.activeViaVoucherUntil")}${new Date(
                               subDetails.current_period_end
                             ).toLocaleDateString()}`
                           : subDetails?.provider === "apple" ||
                             subDetails?.provider === "google" ||
                             subDetails?.provider === "revenuecat"
-                          ? locale === "pt"
-                            ? "Subscrito via App Store / Google Play"
-                            : "Subscribed via App Store / Google Play"
-                          : locale === "pt"
-                          ? "Todas as ferramentas de torneios e arbitragem ativas"
-                          : "Full tournament and referee tools unlocked"}
+                          ? t("settingsPage.subscribedViaStore")
+                          : t("settingsPage.allProToolsUnlocked")}
                       </span>
                     </div>
                   </div>
@@ -691,7 +675,7 @@ export default function SettingsPage() {
                       onClick={() => setShowUpgradeModal(true)}
                       className="bg-surface-container hover:bg-surface-container-highest border border-outline-variant text-text-primary text-xs font-medium px-3 py-1.5 rounded-lg transition-colors cursor-pointer shrink-0"
                     >
-                      {locale === "pt" ? "Aderir ao Pro" : "Upgrade to Pro"}
+                      {t("settingsPage.upgradeToPro")}
                     </button>
                   ) : subDetails?.provider === "stripe" ? (
                     <button
@@ -701,12 +685,8 @@ export default function SettingsPage() {
                       className="bg-surface-container hover:bg-surface-container-highest border border-outline-variant text-text-primary text-xs font-medium px-3 py-1.5 rounded-lg transition-colors cursor-pointer disabled:opacity-50 shrink-0"
                     >
                       {openingPortal
-                        ? locale === "pt"
-                          ? "A abrir..."
-                          : "Opening..."
-                        : locale === "pt"
-                        ? "Gerir faturação"
-                        : "Manage billing"}
+                        ? t("settingsPage.opening")
+                        : t("settingsPage.manageBilling")}
                     </button>
                   ) : subDetails?.provider === "voucher" ? (
                     <button
@@ -714,13 +694,13 @@ export default function SettingsPage() {
                       onClick={() => setShowUpgradeModal(true)}
                       className="bg-surface-container hover:bg-surface-container-highest border border-outline-variant text-text-secondary hover:text-text-primary text-xs font-medium px-3 py-1.5 rounded-lg transition-colors cursor-pointer shrink-0"
                     >
-                      {locale === "pt" ? "Resgatar voucher" : "Redeem voucher"}
+                      {t("settingsPage.redeemVoucher")}
                     </button>
                   ) : subDetails?.provider === "apple" ||
                     subDetails?.provider === "google" ||
                     subDetails?.provider === "revenuecat" ? (
                     <span className="text-[11px] text-text-muted shrink-0">
-                      {locale === "pt" ? "Gerir na loja" : "Manage in store"}
+                      {t("settingsPage.manageInStore")}
                     </span>
                   ) : null}
                 </div>
@@ -857,9 +837,7 @@ export default function SettingsPage() {
               <div>
                 <h2 className="text-lg font-semibold text-text-primary mb-1">{t("settings.notifications.title")}</h2>
                 <p className="text-xs text-text-muted">
-                  {locale === "pt"
-                    ? "Escolhe quais os alertas globais e por modalidade que pretendes receber."
-                    : "Choose which global and sport-specific alerts you want to receive."}
+                  {t("settingsPage.notificationsSubtitle")}
                 </p>
               </div>
               <ToggleSwitch
@@ -1056,7 +1034,7 @@ export default function SettingsPage() {
                           <div className="px-4 py-1 divide-y divide-outline-variant/60 border-t border-outline-variant">
                             <div className="flex items-center justify-between gap-4 py-3">
                               <span className="block text-xs font-medium text-text-primary">
-                                {locale === "pt" ? "Ativar alertas" : "Enable alerts"}
+                                {t("settingsPage.enableAlerts")}
                               </span>
                               <ToggleSwitch
                                 checked={pref.enabled}
@@ -1119,9 +1097,7 @@ export default function SettingsPage() {
             <div className="bg-surface-container rounded-2xl p-6 sm:p-8 border border-outline-variant">
               <h2 className="text-lg font-semibold text-text-primary mb-1">{t("settings.security.changePassword")}</h2>
               <p className="text-xs text-text-muted mb-6">
-                {locale === "pt"
-                  ? "Atualiza as tuas credenciais de início de sessão de forma segura."
-                  : "Update your login credentials securely."}
+                {t("settingsPage.securitySubtitle")}
               </p>
 
               <form onSubmit={handleUpdatePassword} className="space-y-4 max-w-md">
