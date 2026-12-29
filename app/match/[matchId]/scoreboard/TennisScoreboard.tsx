@@ -301,10 +301,10 @@ export default function TennisScoreboard({
   };
 
   const tennisStatOptions = [
-    { key: "Ace", label: locale === "pt" ? "Ás" : "Ace" },
+    { key: "Ace", label: t("tennisBoard.statAce") },
     { key: "Winner", label: "Winner" },
-    { key: "Double Fault", label: locale === "pt" ? "Dupla Falta" : "Double Fault" },
-    { key: "Unforced Error", label: locale === "pt" ? "Erro Não Forçado" : "Unforced Error" },
+    { key: "Double Fault", label: t("tennisBoard.statDoubleFault") },
+    { key: "Unforced Error", label: t("tennisBoard.statUnforcedError") },
   ];
 
   const handleTagLastPoint = async (tagKey: string) => {
@@ -508,7 +508,7 @@ export default function TennisScoreboard({
     });
 
     if (!error) {
-      toast.success(locale === "pt" ? "Jogo terminado com sucesso!" : "Match finished!");
+      toast.success(t("tennisBoard.matchFinished"));
     }
   };
 
@@ -550,7 +550,7 @@ export default function TennisScoreboard({
             </span>
           ) : (
             <span className="inline-flex items-center text-text-muted text-xs compact:text-[11px] font-medium px-2 py-0.5">
-              {locale === "pt" ? "Recetor" : "Receiver"}
+              {t("tennisBoard.receiver")}
             </span>
           )
         }
@@ -584,7 +584,7 @@ export default function TennisScoreboard({
           >
             <span className="material-symbols-outlined text-[14px] landscape-compact:text-[13px]" aria-hidden="true">add</span>
             <span className="landscape-compact:hidden">{translations.scoreboard.point}</span>
-            <span className="hidden landscape-compact:inline" aria-hidden="true">{locale === "pt" ? "Pt" : "Pt"}</span>
+            <span className="hidden landscape-compact:inline" aria-hidden="true">{t("tennisBoard.ptShort")}</span>
           </ScoreboardActionButton>
           <ScoreboardActionButton
             variant="secondary"
@@ -607,7 +607,7 @@ export default function TennisScoreboard({
             title={translations.scoreboard.tennis.ace}
           >
             <span className="material-symbols-outlined text-[13px] landscape-compact:text-[12px] text-text-muted shrink-0" aria-hidden="true">bolt</span>
-            <span className="truncate">{locale === "pt" ? "Ás" : "Ace"}</span>
+            <span className="truncate">{t("tennisBoard.statAce")}</span>
           </ScoreboardActionButton>
           <ScoreboardActionButton
             variant="secondary"
@@ -618,7 +618,7 @@ export default function TennisScoreboard({
           >
             <span className="material-symbols-outlined text-[13px] landscape-compact:text-[12px] text-text-muted shrink-0" aria-hidden="true">close</span>
             <span className="truncate landscape-compact:hidden">{translations.scoreboard.tennis.doubleFault}</span>
-            <span className="hidden landscape-compact:inline" aria-hidden="true">{locale === "pt" ? "FD" : "DF"}</span>
+            <span className="hidden landscape-compact:inline" aria-hidden="true">{t("tennisBoard.dfShort")}</span>
           </ScoreboardActionButton>
         </div>
         )}
@@ -628,11 +628,7 @@ export default function TennisScoreboard({
 
   const handleToggleStats = () => {
     if (!isPro) {
-      toast.info(
-        locale === "pt"
-          ? "O modo de estatísticas detalhadas (Ás, Winner, Dupla Falta, Erro) é exclusivo do plano PRO."
-          : "Detailed Stat Mode (Ace, Winner, Double Fault, Error) is available on ScoreBoard PRO."
-      );
+      toast.info(t("tennisBoard.proStatsInfo"));
       return;
     }
     setDetailedStatsEnabled((prev) => {
@@ -651,9 +647,7 @@ export default function TennisScoreboard({
           ? detailedStatsEnabled
             ? "Detailed stats enabled"
             : "Enable detailed stats"
-          : locale === "pt"
-          ? "Estatísticas detalhadas (PRO)"
-          : "Detailed stats (PRO)"
+          : t("volleyballBoard.detailedStatsPro")
       }
       className={`${
         compact ? "h-7 px-2 text-[11px]" : "h-8 px-2.5 text-xs"
@@ -684,12 +678,10 @@ export default function TennisScoreboard({
         >
           <div className="w-full max-w-sm bg-surface-container rounded-2xl shadow-2xl border border-outline-variant p-6 text-center">
             <h3 id="select-first-server-title" className="text-base font-semibold text-text-primary">
-              {locale === "pt" ? "Selecionar Primeiro Servidor" : "Select First Server"}
+              {t("tennisBoard.selectFirstServer")}
             </h3>
             <p className="text-xs text-text-muted mt-1 mb-5">
-              {locale === "pt"
-                ? "Escolhe quem serve primeiro para iniciar o jogo"
-                : "Choose who serves first to start the match"}
+              {t("tennisBoard.chooseFirstServer")}
             </p>
             <div className="flex flex-col sm:flex-row gap-2.5">
               {[0, 1].map((idx) => (
@@ -709,7 +701,7 @@ export default function TennisScoreboard({
                 className="inline-flex items-center gap-1.5 mt-4 text-xs text-text-muted hover:text-text-primary transition-colors"
               >
                 <span className="material-symbols-outlined text-sm">arrow_back</span>
-                {locale === "pt" ? "Voltar ao jogo" : "Back to match"}
+                {t("volleyballBoard.backToMatch")}
               </Link>
             )}
           </div>
@@ -720,7 +712,7 @@ export default function TennisScoreboard({
       <ScoreboardHeader
         sportType={isPadel ? "Padel" : "Tennis"}
         sportLabel={getSportTranslation(isPadel ? "Padel" : "Tennis", t)}
-        eventName={matchData?.tournaments?.name || (locale === "pt" ? "Jogo Isolado" : "Single Match")}
+        eventName={matchData?.tournaments?.name || t("volleyballBoard.singleMatch")}
         teamHome={formatTeamOrPlayerName(teamHome)}
         teamAway={formatTeamOrPlayerName(teamAway)}
         rightSlot={
@@ -760,7 +752,7 @@ export default function TennisScoreboard({
         compactHeader={{
           sportType: isPadel ? "Padel" : "Tennis",
           sportLabel: getSportTranslation(isPadel ? "Padel" : "Tennis", t),
-          eventName: matchData?.tournaments?.name || (locale === "pt" ? "Jogo Isolado" : "Single Match"),
+          eventName: matchData?.tournaments?.name || t("volleyballBoard.singleMatch"),
           statusBadge: `Set ${setHistory.length + 1}`,
           extraActions: canEdit && !isAmericano ? renderStatsButton(true) : undefined,
           onFinish: canEdit ? handleFinalizeMatch : undefined,
@@ -771,7 +763,7 @@ export default function TennisScoreboard({
           isAmericano ? (
             <div className="flex flex-col items-center text-center">
               <div className="text-xs font-medium text-text-muted mb-1">
-                {locale === "pt" ? "Pontos Totais" : "Total Points"}
+                {t("tennisBoard.totalPoints")}
               </div>
               <div className="flex items-center gap-3 my-2 compact:my-0.5">
                 <div className="text-3xl md:text-4xl compact:text-2xl font-digital text-text-primary py-2 compact:py-1 px-6 compact:px-4 rounded-xl bg-surface-container-high border border-outline-variant tracking-wide">
@@ -800,7 +792,7 @@ export default function TennisScoreboard({
               {/* Server Court Side Indicator */}
               <div className="flex items-center gap-1.5 text-xs compact:text-[11px] text-text-muted mt-1 compact:mt-0.5">
                 <span className="material-symbols-outlined text-[15px] compact:text-[14px]">swap_horiz</span>
-                <span>{locale === "pt" ? "Lado:" : "Side:"} <strong className="text-text-secondary font-medium">{isDeuceCourt ? translations.scoreboard.tennis.rightDeuceSide : translations.scoreboard.tennis.leftAdvantageSide}</strong></span>
+                <span>{t("tennisBoard.sideLabel")} <strong className="text-text-secondary font-medium">{isDeuceCourt ? translations.scoreboard.tennis.rightDeuceSide : translations.scoreboard.tennis.leftAdvantageSide}</strong></span>
               </div>
 
             {/* Technical Match Context Alerts */}
@@ -874,26 +866,22 @@ export default function TennisScoreboard({
 
       {/* Set-by-Set Breakdown Table */}
       <ScoreboardSummaryCard
-        title={locale === "pt" ? "Resumo por Set e Estatísticas" : "Set Summary & Statistics"}
-        subtitle={
-          locale === "pt"
-            ? `Melhor de ${defaultMaxSets} sets (${setsToWin} para vencer)`
-            : `Best of ${defaultMaxSets} sets (${setsToWin} to win)`
-        }
+        title={t("tennisBoard.setSummaryStats")}
+        subtitle={t("tennisBoard.bestOfSetsToWin", { max: defaultMaxSets, toWin: setsToWin })}
       >
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="text-text-muted border-b border-outline-variant text-xs font-medium">
-              <th className="py-2.5">{locale === "pt" ? "Equipa / Jogador" : "Team / Player"}</th>
+              <th className="py-2.5">{t("tennisBoard.teamOrPlayer")}</th>
               {Array.from({ length: defaultMaxSets }).map((_, i) => (
                 <th key={i} className="py-2.5 text-center">
                   S{i + 1}
                 </th>
               ))}
-              <th className="py-2.5 text-center">{locale === "pt" ? "Jogos" : "Games"}</th>
-              <th className="py-2.5 text-center">{locale === "pt" ? "Pontos" : "Points"}</th>
+              <th className="py-2.5 text-center">{t("tennisBoard.games")}</th>
+              <th className="py-2.5 text-center">{t("tennisBoard.points")}</th>
               <th className="py-2.5 text-center">Aces</th>
-              <th className="py-2.5 text-center">{locale === "pt" ? "Duplas Faltas" : "Double Faults"}</th>
+              <th className="py-2.5 text-center">{t("tennisBoard.doubleFaults")}</th>
               <th className="py-2.5 text-center text-text-primary font-semibold">Sets</th>
             </tr>
           </thead>
@@ -962,11 +950,9 @@ export default function TennisScoreboard({
         onClose={() => setIsFinalizeModalOpen(false)}
         onConfirm={confirmFinalizeMatch}
         title={translations.scoreboard.endMatch}
-        message={
-          locale === "pt"
-            ? `Tens a certeza que queres terminar este jogo de ${isPadel ? "Padel" : "Ténis"}?`
-            : `Are you sure you want to end this ${isPadel ? "Padel" : "Tennis"} match?`
-        }
+        message={t("tennisBoard.finishConfirmMessage", {
+          sport: isPadel ? "Padel" : locale === "pt" ? "Ténis" : locale === "es" ? "Tenis" : "Tennis",
+        })}
         confirmText={translations.scoreboard.endMatch}
         cancelText={t("common.cancel")}
         isDanger

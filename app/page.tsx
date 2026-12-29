@@ -386,7 +386,7 @@ function HomeContent() {
           options: {
             data: {
               display_name: username.trim(),
-              locale: locale === "pt" ? "pt" : "en",
+              locale,
             },
           },
         });
@@ -836,12 +836,8 @@ function HomeContent() {
               <div className="h-px flex-1 bg-outline-variant" />
               <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-text-secondary shrink-0">
                 {activeTab === "tournaments"
-                  ? locale === "pt"
-                    ? "Torneios Recentes"
-                    : "Recent Tournaments"
-                  : locale === "pt"
-                  ? "Jogos em Direto e Recentes"
-                  : "Live & Recent Matches"}
+                  ? t("homePage.recentTournaments")
+                  : t("homePage.liveAndRecentMatches")}
               </h2>
               <div className="h-px flex-1 bg-outline-variant" />
             </div>
@@ -903,11 +899,7 @@ function HomeContent() {
               </span>
               <input
                 type="text"
-                placeholder={
-                  locale === "pt"
-                    ? "Pesquisar jogos, torneios, @utilizadores ou cidade..."
-                    : "Search matches, tournaments, @users, or city..."
-                }
+                placeholder={t("homePage.searchPlaceholder")}
                 value={searchQuery}
                 onFocus={() => setSearchFocused(true)}
                 onBlur={() => setTimeout(() => setSearchFocused(false), 150)}
@@ -942,7 +934,7 @@ function HomeContent() {
                   {matchingOrganizers.length > 0 && (
                     <div className="py-1">
                       <div className="px-3 py-1 text-[11px] font-semibold text-text-secondary">
-                        {locale === "pt" ? "Organizadores" : "Organizers"}
+                        {t("homePage.organizers")}
                       </div>
                       {matchingOrganizers.map((org) => (
                         <Link
@@ -1212,7 +1204,7 @@ function HomeContent() {
                   <button
                     type="button"
                     onClick={() => setStripAnchorDay((d) => shiftDayKey(d, -4))}
-                    aria-label={locale === "pt" ? "Dias anteriores" : "Previous days"}
+                    aria-label={t("homePage.previousDays")}
                     className="h-9 rounded-lg flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-surface-container-high transition-colors cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[16px]">chevron_left</span>
@@ -1257,7 +1249,7 @@ function HomeContent() {
                   <button
                     type="button"
                     onClick={() => setStripAnchorDay((d) => shiftDayKey(d, 4))}
-                    aria-label={locale === "pt" ? "Próximos dias" : "Next days"}
+                    aria-label={t("homePage.nextDays")}
                     className="h-9 rounded-lg flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-surface-container-high transition-colors cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[16px]">chevron_right</span>
@@ -1269,7 +1261,7 @@ function HomeContent() {
                     onClick={() => handleSelectDay(todayKey)}
                     className="h-9 px-2.5 rounded-lg text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface-container-high border border-outline-variant/60 transition-colors cursor-pointer shrink-0"
                   >
-                    {locale === "pt" ? "Hoje" : "Today"}
+                    {t("homePage.today")}
                   </button>
                 )}
                 <CalendarPopover
@@ -1287,7 +1279,7 @@ function HomeContent() {
                   <button
                     type="button"
                     onClick={() => setStripAnchorDay((d) => shiftDayKey(d, -3))}
-                    aria-label={locale === "pt" ? "Dias anteriores" : "Previous days"}
+                    aria-label={t("homePage.previousDays")}
                     className="h-9 rounded-lg flex items-center justify-center text-text-muted hover:text-text-primary transition-colors cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[15px]">chevron_left</span>
@@ -1332,7 +1324,7 @@ function HomeContent() {
                   <button
                     type="button"
                     onClick={() => setStripAnchorDay((d) => shiftDayKey(d, 3))}
-                    aria-label={locale === "pt" ? "Próximos dias" : "Next days"}
+                    aria-label={t("homePage.nextDays")}
                     className="h-9 rounded-lg flex items-center justify-center text-text-muted hover:text-text-primary transition-colors cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[15px]">chevron_right</span>
@@ -1344,7 +1336,7 @@ function HomeContent() {
                     onClick={() => handleSelectDay(todayKey)}
                     className="h-8 px-2.5 rounded-full bg-surface-container-high hover:bg-surface-container-highest text-[11px] font-medium text-text-secondary hover:text-text-primary border border-outline-variant/70 transition-colors cursor-pointer shrink-0"
                   >
-                    {locale === "pt" ? "Hoje" : "Today"}
+                    {t("homePage.today")}
                   </button>
                 )}
                 <CalendarPopover
@@ -1377,16 +1369,16 @@ function HomeContent() {
                 filteredMatches.length > 0 && (
                   <div className="flex items-center justify-between gap-3 px-3.5 py-2 mb-3 rounded-xl bg-surface-container border border-outline-variant/70 text-xs">
                     <span className="text-text-secondary">
-                      {locale === "pt"
-                        ? `Sem jogos hoje · A mostrar ${formatReadableDay(selectedDay, todayKey, locale)}`
-                        : `No matches today · Showing ${formatReadableDay(selectedDay, todayKey, locale)}`}
+                      {t("homePage.noMatchesTodayShowing", {
+                        day: formatReadableDay(selectedDay, todayKey, locale),
+                      })}
                     </span>
                     <button
                       type="button"
                       onClick={() => handleSelectDay(todayKey)}
                       className="text-text-primary font-medium hover:underline underline-offset-2 cursor-pointer shrink-0"
                     >
-                      {locale === "pt" ? "Ir para Hoje" : "View Today"}
+                      {t("homePage.viewToday")}
                     </button>
                   </div>
                 )}
@@ -1401,16 +1393,14 @@ function HomeContent() {
                   <h3 className="font-sans font-semibold text-base text-text-primary mb-1.5">
                     {isSearchingMatches
                       ? t("home.noMatchesFound")
-                      : locale === "pt"
-                      ? `Sem jogos em ${formatReadableDay(selectedDay, todayKey, locale)}`
-                      : `No matches on ${formatReadableDay(selectedDay, todayKey, locale)}`}
+                      : t("homePage.noMatchesOnDay", {
+                          day: formatReadableDay(selectedDay, todayKey, locale),
+                        })}
                   </h3>
                   <p className="text-text-muted text-xs max-w-md mx-auto mb-5 leading-relaxed">
                     {isSearchingMatches
                       ? t("home.noMatchesFilterDesc")
-                      : locale === "pt"
-                      ? "Navega para um dia com jogos ou cria um novo jogo."
-                      : "Jump to a day with scheduled or finished matches, or create a new match."}
+                      : t("homePage.jumpToDayHint")}
                   </p>
                   <div className="flex flex-wrap items-center justify-center gap-2">
                     {!isSearchingMatches && adjacentActiveDays.prevDay && (
@@ -1431,7 +1421,7 @@ function HomeContent() {
                         onClick={() => handleSelectDay(todayKey)}
                         className="px-3.5 py-2 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-text-primary text-xs font-medium border border-outline-variant inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
-                        {locale === "pt" ? "Hoje" : "Today"}
+                        {t("homePage.today")}
                       </button>
                     )}
                     {!isSearchingMatches && adjacentActiveDays.nextDay && (
@@ -1834,9 +1824,7 @@ function HomeContent() {
               <form onSubmit={handleAuthSubmit} className="space-y-4">
                 <div>
                   <label className="block text-xs font-medium text-text-secondary mb-1.5">
-                    {locale === "pt"
-                      ? "Código de Autenticação (6 dígitos)"
-                      : "Authenticator Code (6 digits)"}
+                    {t("homePage.authCodeLabel")}
                   </label>
                   <input
                     type="text"
@@ -1859,9 +1847,7 @@ function HomeContent() {
                 >
                   {isSubmitting
                     ? t("auth.processing")
-                    : locale === "pt"
-                    ? "Verificar Código"
-                    : "Verify Code"}
+                    : t("homePage.verifyCodeBtn")}
                 </button>
 
                 <button
@@ -1891,7 +1877,7 @@ function HomeContent() {
                         <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
                         <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
                       </svg>
-                      <span>{locale === "pt" ? "Continuar com Google" : "Continue with Google"}</span>
+                      <span>{t("homePage.continueGoogle")}</span>
                     </button>
 
                     <button
@@ -1903,13 +1889,13 @@ function HomeContent() {
                       <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25Z" />
                       </svg>
-                      <span>{locale === "pt" ? "Continuar com Apple" : "Continue with Apple"}</span>
+                      <span>{t("homePage.continueApple")}</span>
                     </button>
 
                     <div className="relative flex py-1 items-center">
                       <div className="flex-grow border-t border-outline-variant/60" />
                       <span className="flex-shrink mx-3 text-[11px] uppercase tracking-wider text-text-muted">
-                        {locale === "pt" ? "ou" : "or"}
+                        {t("homePage.orDivider")}
                       </span>
                       <div className="flex-grow border-t border-outline-variant/60" />
                     </div>
@@ -2012,15 +1998,13 @@ function HomeContent() {
 
                   {authModal === "signup" && (
                     <p className="text-[11px] text-text-muted text-center leading-relaxed">
-                      {locale === "pt"
-                        ? "Ao criar conta, concordas com os nossos "
-                        : "By signing up, you agree to our "}
+                      {t("homePage.agreeTermsPrefix")}
                       <Link
                         href="/terms"
                         onClick={() => setAuthModal(null)}
                         className="text-text-secondary hover:text-text-primary underline underline-offset-2"
                       >
-                        {locale === "pt" ? "Termos e Privacidade" : "Terms & Privacy"}
+                        {t("homePage.termsAndPrivacy")}
                       </Link>
                       .
                     </p>
