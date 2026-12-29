@@ -763,4 +763,32 @@ export interface Translations {
     redeemHeading: string;
     redeemBtn: string;
   };
+  streamOverlay: {
+    copyFailed: string;
+    invalidImageType: string;
+    imageTooLarge: string;
+    signInToUpload: string;
+    logoUploaded: string;
+    logoUploadFailed: string;
+    screenPosition: string;
+    top: string;
+    bottom: string;
+    sizeScale: string;
+    brandingHeading: string;
+    scoreboardBadge: string;
+    sponsorPlaceholder: string;
+    uploadLogoTitle: string;
+    upload: string;
+    accent: string;
+    browserSourceUrl: string;
+    copied: string;
+    copy: string;
+    obsSetupTitle: string;
+    obsStep1: string;
+    obsStep2: string;
+    obsStep3: string;
+    obsStep4: string;
+    openPreview: string;
+    close: string;
+  };
 }

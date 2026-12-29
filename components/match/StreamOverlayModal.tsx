@@ -55,7 +55,7 @@ interface StreamOverlayModalProps {
 const ACCENT_PRESETS = ["#ffffff", "#10b981", "#3b82f6", "#f59e0b", "#ef4444"];
 
 export default function StreamOverlayModal({ isOpen, onClose, matchId }: StreamOverlayModalProps) {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const [position, setPosition] = useState<"top" | "bottom">("top");
   const [scale, setScale] = useState<"sm" | "md" | "lg">("md");
@@ -85,7 +85,7 @@ export default function StreamOverlayModal({ isOpen, onClose, matchId }: StreamO
       toast.success(t("match.streamOverlayCopied"));
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      toast.error(locale === "pt" ? "Erro ao copiar URL" : "Failed to copy URL");
+      toast.error(t("streamOverlay.copyFailed"));
     }
   };
 
@@ -95,7 +95,7 @@ export default function StreamOverlayModal({ isOpen, onClose, matchId }: StreamO
     if (!file) return;
 
     if (!ALLOWED_LOGO_TYPES.has(file.type)) {
-      toast.error(isPt ? "Usa PNG, WebP ou JPEG." : "Please use PNG, WebP, or JPEG.");
+      toast.error(t("streamOverlay.invalidImageType"));
       return;
     }
 
@@ -103,14 +103,14 @@ export default function StreamOverlayModal({ isOpen, onClose, matchId }: StreamO
     try {
       const { blob, ext, mime } = await prepareLogoBlob(file);
       if (blob.size > MAX_LOGO_BYTES) {
-        toast.error(isPt ? "Imagem demasiado grande (máx. 512 KB)." : "Image too large (max 512 KB).");
+        toast.error(t("streamOverlay.imageTooLarge"));
         return;
       }
 
       const supabase = getSupabaseBrowserClient();
       const { data: userData } = await supabase.auth.getUser();
       if (!userData?.user) {
-        toast.error(isPt ? "Inicia sessão para carregar um logótipo." : "Sign in to upload a logo.");
+        toast.error(t("streamOverlay.signInToUpload"));
         return;
       }
 
@@ -126,15 +126,13 @@ export default function StreamOverlayModal({ isOpen, onClose, matchId }: StreamO
         .getPublicUrl(filePath);
 
       setLogoUrl(publicData.publicUrl);
-      toast.success(isPt ? "Logótipo carregado!" : "Logo uploaded!");
+      toast.success(t("streamOverlay.logoUploaded"));
     } catch (err: any) {
-      toast.error(err?.message || (isPt ? "Falha ao carregar logótipo." : "Failed to upload logo."));
+      toast.error(err?.message || t("streamOverlay.logoUploadFailed"));
     } finally {
       setUploadingLogo(false);
     }
   };
-
-  const isPt = locale === "pt";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
@@ -169,7 +167,7 @@ export default function StreamOverlayModal({ isOpen, onClose, matchId }: StreamO
         <div className="grid grid-cols-2 gap-3 mb-5">
           <div>
             <label className="block text-[11px] font-medium text-text-muted mb-1.5">
-              {isPt ? "Posição no Vídeo" : "Screen Position"}
+              {t("streamOverlay.screenPosition")}
             </label>
             <div className="flex bg-surface-container-low p-0.5 rounded-lg border border-outline-variant">
               <button
@@ -181,7 +179,7 @@ export default function StreamOverlayModal({ isOpen, onClose, matchId }: StreamO
                     : "text-text-muted hover:text-text-primary"
                 }`}
               >
-                {isPt ? "Topo" : "Top"}
+                {t("streamOverlay.top")}
               </button>
               <button
                 type="button"
@@ -192,14 +190,14 @@ export default function StreamOverlayModal({ isOpen, onClose, matchId }: StreamO
                     : "text-text-muted hover:text-text-primary"
                 }`}
               >
-                {isPt ? "Fundo" : "Bottom"}
+                {t("streamOverlay.bottom")}
               </button>
             </div>
           </div>
 
           <div>
             <label className="block text-[11px] font-medium text-text-muted mb-1.5">
-              {isPt ? "Escala / Tamanho" : "Size Scale"}
+              {t("streamOverlay.sizeScale")}
             </label>
             <div className="flex bg-surface-container-low p-0.5 rounded-lg border border-outline-variant">
               <button
@@ -243,7 +241,7 @@ export default function StreamOverlayModal({ isOpen, onClose, matchId }: StreamO
         <div className="space-y-3 mb-5 p-3.5 rounded-xl bg-surface-container-low border border-outline-variant">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-medium text-text-secondary">
-              {isPt ? "Personalização & Patrocinador" : "Custom Branding & Sponsor"}
+              {t("streamOverlay.brandingHeading")}
             </span>
             <label className="flex items-center gap-1.5 text-[11px] text-text-muted cursor-pointer">
               <input
@@ -252,7 +250,7 @@ export default function StreamOverlayModal({ isOpen, onClose, matchId }: StreamO
                 onChange={(e) => setShowBrand(e.target.checked)}
                 className="rounded border-outline-variant"
               />
-              <span>{isPt ? "Badge ScoreBoard" : "ScoreBoard Badge"}</span>
+              <span>{t("streamOverlay.scoreboardBadge")}</span>
             </label>
           </div>
 
@@ -262,7 +260,7 @@ export default function StreamOverlayModal({ isOpen, onClose, matchId }: StreamO
               maxLength={40}
               value={sponsorText}
               onChange={(e) => setSponsorText(e.target.value)}
-              placeholder={isPt ? "Nome do Clube / Patrocinador" : "Club / Sponsor Name"}
+              placeholder={t("streamOverlay.sponsorPlaceholder")}
               className="bg-surface-container-high border border-outline-variant rounded-lg px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-muted/60 outline-none focus:border-outline"
             />
             <div className="flex items-center gap-1.5">
@@ -284,17 +282,17 @@ export default function StreamOverlayModal({ isOpen, onClose, matchId }: StreamO
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploadingLogo}
-                title={isPt ? "Carregar logótipo (PNG/WebP/JPG, máx 512KB)" : "Upload logo (PNG/WebP/JPG, max 512KB)"}
+                title={t("streamOverlay.uploadLogoTitle")}
                 className="px-2.5 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant text-[11px] font-medium text-text-primary transition-colors cursor-pointer disabled:opacity-40 shrink-0"
               >
-                {uploadingLogo ? "..." : isPt ? "Carregar" : "Upload"}
+                {uploadingLogo ? "..." : t("streamOverlay.upload")}
               </button>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             <span className="text-[11px] text-text-muted">
-              {isPt ? "Cor de Destaque:" : "Accent:"}
+              {t("streamOverlay.accent")}
             </span>
             <div className="flex items-center gap-1.5">
               {ACCENT_PRESETS.map((hex) => (
@@ -324,7 +322,7 @@ export default function StreamOverlayModal({ isOpen, onClose, matchId }: StreamO
         {/* URL Box & Copy Button */}
         <div className="mb-5">
           <label className="block text-[11px] font-medium text-text-muted mb-1.5">
-            {isPt ? "URL da Fonte de Navegador (Browser Source)" : "Browser Source URL"}
+            {t("streamOverlay.browserSourceUrl")}
           </label>
           <div className="flex items-center gap-2 bg-surface-container-low border border-outline-variant rounded-lg p-1.5 pl-3">
             <input
@@ -341,12 +339,12 @@ export default function StreamOverlayModal({ isOpen, onClose, matchId }: StreamO
               {copied ? (
                 <>
                   <span className="material-symbols-outlined text-[15px] leading-none">check</span>
-                  <span>{isPt ? "Copiado!" : "Copied!"}</span>
+                  <span>{t("streamOverlay.copied")}</span>
                 </>
               ) : (
                 <>
                   <span className="material-symbols-outlined text-[15px] leading-none">content_copy</span>
-                  <span>{isPt ? "Copiar" : "Copy"}</span>
+                  <span>{t("streamOverlay.copy")}</span>
                 </>
               )}
             </button>
@@ -357,13 +355,13 @@ export default function StreamOverlayModal({ isOpen, onClose, matchId }: StreamO
         <div className="bg-surface-container-low border border-outline-variant rounded-xl p-4 mb-6 text-xs text-text-secondary space-y-2">
           <p className="font-medium text-text-primary flex items-center gap-1.5">
             <span className="material-symbols-outlined text-sm text-text-muted leading-none">info</span>
-            <span>{isPt ? "Como configurar no OBS Studio:" : "How to set up in OBS Studio:"}</span>
+            <span>{t("streamOverlay.obsSetupTitle")}</span>
           </p>
           <ol className="list-decimal pl-4 space-y-1.5 text-text-muted text-[11px] leading-relaxed">
-            <li>{isPt ? "No OBS, clique em '+' sob 'Fontes' e adicione um 'Navegador' (Browser)." : "In OBS, click '+' under Sources and add a 'Browser' source."}</li>
-            <li>{isPt ? "Cole o URL acima no campo 'URL'." : "Paste the URL above into the 'URL' field."}</li>
-            <li>{isPt ? "Defina Largura: 1920 e Altura: 1080 (o fundo é 100% transparente)." : "Set Width: 1920 and Height: 1080 (the background is 100% transparent)."}</li>
-            <li>{isPt ? "O resultado atualiza-se em tempo real automaticamente sem tocar no computador!" : "Scores will update in real-time as the match is scored!"}</li>
+            <li>{t("streamOverlay.obsStep1")}</li>
+            <li>{t("streamOverlay.obsStep2")}</li>
+            <li>{t("streamOverlay.obsStep3")}</li>
+            <li>{t("streamOverlay.obsStep4")}</li>
           </ol>
         </div>
 
@@ -375,14 +373,14 @@ export default function StreamOverlayModal({ isOpen, onClose, matchId }: StreamO
             rel="noopener noreferrer"
             className="flex-1 py-2.5 px-4 bg-surface-container-high hover:bg-surface-container-highest text-text-primary text-center text-xs font-medium rounded-lg transition-colors cursor-pointer border border-outline-variant"
           >
-            {isPt ? "Abrir Pré-visualização ↗" : "Open Live Preview ↗"}
+            {t("streamOverlay.openPreview")}
           </a>
           <button
             type="button"
             onClick={onClose}
             className="px-5 py-2.5 bg-transparent hover:bg-surface-container-high text-text-secondary text-xs font-medium rounded-lg transition-colors cursor-pointer border border-outline-variant"
           >
-            {isPt ? "Fechar" : "Close"}
+            {t("streamOverlay.close")}
           </button>
         </div>
       </div>
