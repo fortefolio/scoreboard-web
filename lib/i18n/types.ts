@@ -1137,6 +1137,8 @@ export interface Translations {
     orDivider: string;
     agreeTermsPrefix: string;
     termsAndPrivacy: string;
+    noLiveOrRecentMatches: string;
+    deleteMatchFailed: string;
   };
   capabilities: {
     sectionTitle: string;
@@ -1413,5 +1415,26 @@ export interface Translations {
     markRead: string;
     matchEnded: string;
     matchStarted: string;
+  };
+  guestHero: {
+    headlineLine1: string;
+    headlineLine2: string;
+    subtitle: string;
+    getStarted: string;
+    watchLive: string;
+    telemetrySync: string;
+  };
+  myMatchesPage: {
+    deleteErrorTitle: string;
+    signInTitle: string;
+    signInSubtitle: string;
+    signInBtn: string;
+    emptyTitle: string;
+    emptySubtitle: string;
+    createFirstMatch: string;
+    deleteMatchTitle: string;
+    deleteMatchConfirm: string;
+    cancel: string;
+    deleteBtn: string;
   };
 }

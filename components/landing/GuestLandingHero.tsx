@@ -16,8 +16,7 @@ export function GuestLandingHero({
   onGetStarted,
   onExploreLive,
 }: GuestLandingHeroProps) {
-  const { locale } = useTranslation();
-  const isPt = locale === "pt";
+  const { t } = useTranslation();
 
   return (
     <section
@@ -27,25 +26,13 @@ export function GuestLandingHero({
       {/* Left: Headline, copy & CTAs */}
       <div className="space-y-4 sm:space-y-5">
         <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight text-text-primary leading-[1.08]">
-          {isPt ? (
-            <>
-              Não te limites a seguir o resultado.
-              <br />
-              Faz parte do jogo.
-            </>
-          ) : (
-            <>
-              Don&apos;t just follow the score.
-              <br />
-              Be part of the game.
-            </>
-          )}
+          {t("guestHero.headlineLine1")}
+          <br />
+          {t("guestHero.headlineLine2")}
         </h1>
 
         <p className="text-sm sm:text-base text-text-secondary max-w-lg leading-relaxed">
-          {isPt
-            ? "Pontuação em tempo real à beira do campo, quadros competitivos automáticos e overlays de transmissão para cada torneio e jogo."
-            : "Court-side live scorekeeping, automated tournament brackets, and broadcast-ready overlays for every match and competition."}
+          {t("guestHero.subtitle")}
         </p>
 
         <div className="flex flex-wrap items-center gap-2.5 pt-1">
@@ -54,7 +41,7 @@ export function GuestLandingHero({
             onClick={onGetStarted}
             className="h-9 sm:h-10 px-4 sm:px-5 rounded-lg bg-text-primary hover:bg-white text-surface-container-lowest font-medium text-xs sm:text-sm inline-flex items-center gap-2 transition-colors cursor-pointer shadow-sm"
           >
-            {isPt ? "Começar Agora" : "Get Started"}
+            {t("guestHero.getStarted")}
           </button>
 
           <button
@@ -62,7 +49,7 @@ export function GuestLandingHero({
             onClick={onExploreLive}
             className="h-9 sm:h-10 px-4 sm:px-5 rounded-lg bg-surface-container hover:bg-surface-container-high border border-outline-variant text-text-primary font-medium text-xs sm:text-sm inline-flex items-center gap-2 transition-colors cursor-pointer"
           >
-            {isPt ? "Ver Jogos em Direto" : "Watch Live Feeds"}
+            {t("guestHero.watchLive")}
           </button>
         </div>
       </div>
@@ -85,7 +72,7 @@ export function GuestLandingHero({
               <span className="material-symbols-outlined text-[13px] text-text-secondary">
                 scoreboard
               </span>
-              {isPt ? "Sincronização em tempo real" : "Real-time telemetry sync"}
+              {t("guestHero.telemetrySync")}
             </span>
             <span className="hidden sm:inline font-digital-logo text-sm text-text-secondary tracking-tight">
               SCORE:BOARD
