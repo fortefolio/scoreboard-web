@@ -1400,4 +1400,18 @@ export interface Translations {
     verifyingAuth: string;
     enterNewPassword: string;
   };
+  scoreProgress: {
+    noSetDetails: string;
+    serving: string;
+    wonBy: string;
+  };
+  notificationsPage: {
+    justNow: string;
+    minutesAgo: string;
+    hoursAgo: string;
+    daysAgo: string;
+    markRead: string;
+    matchEnded: string;
+    matchStarted: string;
+  };
 }

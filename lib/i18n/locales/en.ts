@@ -1405,4 +1405,18 @@ export const en: Translations = {
     verifyingAuth: "Verifying authorization...",
     enterNewPassword: "Enter your new access password.",
   },
+  scoreProgress: {
+    noSetDetails: "No point-by-point details for this set.",
+    serving: "serving",
+    wonBy: "Won by ",
+  },
+  notificationsPage: {
+    justNow: "Just now",
+    minutesAgo: "{n}m ago",
+    hoursAgo: "{n}h ago",
+    daysAgo: "{n}d ago",
+    markRead: "Mark read",
+    matchEnded: "Match Ended",
+    matchStarted: "Match Started",
+  },
 };
