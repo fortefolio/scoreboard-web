@@ -734,5 +734,15 @@ export interface Translations {
     voucherPrompt: string;
     voucherPlaceholder: string;
     apply: string;
+    activeProTitle: string;
+    activeProDesc: string;
+    alreadyProTitle: string;
+    alreadyProDesc: string;
+    hostTitle: string;
+    manageBilling: string;
+    cancelAnytime: string;
+    signInToRedeem: string;
+    redeemHeading: string;
+    redeemBtn: string;
   };
 }

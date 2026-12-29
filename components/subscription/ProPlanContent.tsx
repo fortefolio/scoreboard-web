@@ -29,7 +29,7 @@ export function ProPlanContent({
   onDone,
   showManageBilling = false,
 }: ProPlanContentProps) {
-  const { locale } = useTranslation();
+  const { t, locale } = useTranslation();
   const isPt = locale === "pt";
   const [currency, setCurrency] = useState<"eur" | "usd">("eur");
   const [prices, setPrices] = useState<StripePricesMap>(DEFAULT_STRIPE_PRICES);
@@ -123,14 +123,14 @@ export function ProPlanContent({
 
       if (data?.success) {
         toast.success(
-          data.message || (isPt ? "Voucher ativado com sucesso!" : "Voucher redeemed successfully!")
+          data.message || t("proUpgrade.voucherSuccess")
         );
         setVoucherCode("");
         if (onSuccess) onSuccess();
         if (onDone) onDone();
         window.location.reload();
       } else {
-        toast.error(data?.message || (isPt ? "Código inválido ou expirado" : "Invalid or expired voucher code"));
+        toast.error(data?.message || t("proUpgrade.voucherError"));
       }
     } catch (err: any) {
       console.error("Voucher error:", err);
@@ -142,12 +142,12 @@ export function ProPlanContent({
 
   const comparisonRows: Array<{ label: string; description?: string; free: boolean; pro: boolean }> = [
     {
-      label: isPt ? "Jogos & marcadores ao vivo" : "Live matches & scoreboards",
+      label: t("proUpgrade.featureLive"),
       free: true,
       pro: true,
     },
     {
-      label: isPt ? "Seguir equipas & notificações" : "Follow teams & notifications",
+      label: t("proUpgrade.featureFollow"),
       free: true,
       pro: true,
     },
@@ -162,34 +162,26 @@ export function ProPlanContent({
       pro: true,
     },
     {
-      label: isPt ? "Atribuição e nomeação de árbitros" : "Official referee & umpire assignments",
-      description: isPt
-        ? "Convide e delegue o marcador a árbitros oficiais"
-        : "Invite and delegate live scoring to officials",
+      label: t("proUpgrade.featureReferees"),
+      description: t("proUpgrade.featureRefereesDesc"),
       free: false,
       pro: true,
     },
     {
-      label: isPt ? "Overlay OBS/vMix & exportação PDF/CSV" : "Broadcast overlays & exports",
-      description: isPt
-        ? "Marcador limpo para streaming + exportação de classificações"
-        : "Clean OBS/vMix overlay + PDF/CSV standings",
+      label: t("proUpgrade.featureOverlays"),
+      description: t("proUpgrade.featureOverlaysDesc"),
       free: false,
       pro: true,
     },
     {
-      label: isPt ? "Plantéis & equipas guardadas" : "Team lineups & saved rosters",
-      description: isPt
-        ? "Crie plantéis, dorsais e equipas reutilizáveis para os seus jogos"
-        : "Create match lineups, squad numbers & reusable club rosters",
+      label: t("proUpgrade.featureRosters"),
+      description: t("proUpgrade.featureRostersDesc"),
       free: false,
       pro: true,
     },
     {
-      label: isPt ? "Estatísticas detalhadas de jogo" : "Detailed match stats",
-      description: isPt
-        ? "Ataques, blocos, ases, winners, duplas faltas, erros, marcadores e assistências"
-        : "Tag spikes, blocks, aces, winners, double faults, errors, scorers & assists",
+      label: t("proUpgrade.featureStats"),
+      description: t("proUpgrade.featureStatsDesc"),
       free: false,
       pro: true,
     },
@@ -200,12 +192,10 @@ export function ProPlanContent({
       {isAlreadyPro && (
         <div className="mb-6 bg-surface-container-high border border-outline-variant rounded-xl p-4 text-center">
           <span className="text-text-primary font-medium text-xs block mb-1">
-            ✓ {isPt ? "Subscrição Pro Ativa" : "Active Pro Subscription"}
+            ✓ {t("proUpgrade.activeProTitle")}
           </span>
           <span className="text-text-muted text-[11px]">
-            {isPt
-              ? "Pode criar torneios ilimitados e nomear árbitros livremente."
-              : "You can create unlimited competitions and assign match officials."}
+            {t("proUpgrade.activeProDesc")}
           </span>
         </div>
       )}
@@ -213,7 +203,7 @@ export function ProPlanContent({
       {/* Free vs PRO Comparison Table */}
       <div className="mb-5 bg-surface-container-low rounded-xl border border-outline-variant overflow-hidden">
         <div className="grid grid-cols-[1fr_52px_52px] items-center px-4 py-2.5 border-b border-outline-variant text-[10px] font-mono uppercase tracking-wider text-text-muted">
-          <span>{isPt ? "Funcionalidade" : "Feature"}</span>
+          <span>{t("proUpgrade.featureHeader")}</span>
           <span className="text-center">Free</span>
           <span className="text-center text-text-primary font-semibold">Pro</span>
         </div>
@@ -250,7 +240,7 @@ export function ProPlanContent({
             <div>
               <div className="flex items-center justify-between gap-2 mb-2">
                 <span className="text-xs font-semibold text-text-primary">
-                  {isPt ? "PRO Anual" : "PRO Annual"}
+                  {t("proUpgrade.proAnnual")}
                 </span>
                 <span className="text-[10px] font-mono px-1.5 py-0.5 leading-none rounded bg-surface-container text-text-secondary border border-outline-variant">
                   -{savingsPct}%
@@ -261,7 +251,7 @@ export function ProPlanContent({
                   {formatStripeAmount(annualAmount, currency)}
                 </span>
                 <span className="font-mono text-[11px] text-text-muted">
-                  {isPt ? "/ ano" : "/ year"}
+                  {t("proUpgrade.perYear")}
                 </span>
               </div>
               <p className="text-[11px] text-text-muted mb-4">
@@ -273,7 +263,7 @@ export function ProPlanContent({
                 href="/?auth=signup&next=/pricing"
                 className="w-full h-10 px-3 rounded-xl bg-text-primary hover:bg-white text-surface-container-lowest font-medium text-[11px] tracking-wider uppercase whitespace-nowrap transition-colors flex items-center justify-center shadow-sm"
               >
-                {isPt ? "Começar" : "Get Started"}
+                {t("nav.getStarted")}
               </Link>
             ) : (
               <button
@@ -296,7 +286,7 @@ export function ProPlanContent({
             <div>
               <div className="flex items-center justify-between gap-2 mb-2">
                 <span className="text-xs font-semibold text-text-primary">
-                  {isPt ? "PRO Mensal" : "PRO Monthly"}
+                  {t("proUpgrade.proMonthly")}
                 </span>
               </div>
               <div className="flex items-baseline gap-1 mb-1">
@@ -304,11 +294,11 @@ export function ProPlanContent({
                   {formatStripeAmount(monthlyAmount, currency)}
                 </span>
                 <span className="font-mono text-[11px] text-text-muted">
-                  {isPt ? "/ mês" : "/ month"}
+                  {t("proUpgrade.perMonth")}
                 </span>
               </div>
               <p className="text-[11px] text-text-muted mb-4">
-                {isPt ? "Cancele a qualquer momento" : "Cancel anytime"}
+                {t("proUpgrade.cancelAnytime")}
               </p>
             </div>
             {isGuest ? (
@@ -316,7 +306,7 @@ export function ProPlanContent({
                 href="/?auth=signup&next=/pricing"
                 className="w-full h-10 px-3 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-text-primary font-medium text-[11px] tracking-wider uppercase whitespace-nowrap border border-outline-variant transition-colors flex items-center justify-center"
               >
-                {isPt ? "Começar" : "Get Started"}
+                {t("nav.getStarted")}
               </Link>
             ) : (
               <button
@@ -341,7 +331,7 @@ export function ProPlanContent({
           disabled={loadingPortal}
           className="w-full py-3 px-6 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-text-primary font-medium text-xs tracking-wider uppercase border border-outline-variant transition-colors cursor-pointer disabled:opacity-50"
         >
-          {loadingPortal ? "..." : isPt ? "Gerir Subscrição" : "Manage Billing"}
+          {loadingPortal ? "..." : t("proUpgrade.manageBilling")}
         </button>
       ) : onDone ? (
         <button
@@ -349,7 +339,7 @@ export function ProPlanContent({
           onClick={onDone}
           className="w-full py-3 px-6 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-text-primary font-medium text-xs tracking-wider uppercase border border-outline-variant transition-colors cursor-pointer"
         >
-          {isPt ? "Fechar" : "Done"}
+          {t("createMatch.done")}
         </button>
       ) : null}
 
@@ -359,7 +349,7 @@ export function ProPlanContent({
             href="/?auth=login&next=/pricing"
             className="text-xs text-text-muted hover:text-text-primary transition-colors underline underline-offset-4"
           >
-            {isPt ? "Tem um voucher de clube? Inicie sessão para resgatar" : "Have a club voucher? Sign in to redeem"}
+            {t("proUpgrade.signInToRedeem")}
           </Link>
         ) : !showVoucherInput && !isAlreadyPro ? (
           <button
@@ -367,12 +357,12 @@ export function ProPlanContent({
             onClick={() => setShowVoucherInput(true)}
             className="text-xs text-text-muted hover:text-text-primary transition-colors underline underline-offset-4 cursor-pointer"
           >
-            {isPt ? "Tem um voucher de clube ou código beta? Clique aqui" : "Have a club voucher or beta code? Redeem here"}
+            {t("proUpgrade.voucherPrompt")}
           </button>
         ) : (
           <form onSubmit={handleRedeemVoucher} className="space-y-2 mt-2">
             <p className="text-[11px] font-mono text-text-muted mb-1 font-medium">
-              {isPt ? "Resgatar Voucher de Clube / Código Beta:" : "Redeem Club Voucher or Beta Code:"}
+              {t("proUpgrade.redeemHeading")}
             </p>
             <div className="flex gap-2">
               <input
@@ -392,7 +382,7 @@ export function ProPlanContent({
                 {redeemingVoucher ? (
                   <div className="w-3.5 h-3.5 border-2 border-surface-container-lowest/30 border-t-surface-container-lowest rounded-full animate-spin" />
                 ) : (
-                  <span>{isPt ? "Ativar" : "Redeem"}</span>
+                  <span>{t("proUpgrade.redeemBtn")}</span>
                 )}
               </button>
             </div>
@@ -402,7 +392,7 @@ export function ProPlanContent({
                 onClick={() => setShowVoucherInput(false)}
                 className="text-[11px] font-mono text-text-muted hover:text-text-primary transition-colors cursor-pointer"
               >
-                {isPt ? "Cancelar" : "Cancel"}
+                {t("common.cancel")}
               </button>
             )}
           </form>
