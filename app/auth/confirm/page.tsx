@@ -9,15 +9,12 @@ import { useLanguage } from "@/lib/i18n";
 
 function ConfirmContent() {
   const searchParams = useSearchParams();
-  const { locale } = useLanguage();
+  const { locale, t } = useLanguage();
   const langParam = searchParams.get("lang");
   const effectiveLocale =
-    langParam === "pt" || langParam === "en"
+    langParam === "pt" || langParam === "es" || langParam === "en"
       ? langParam
-      : locale === "pt"
-      ? "pt"
-      : "en";
-  const isPt = effectiveLocale === "pt";
+      : locale;
 
   const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
   const [verifiedType, setVerifiedType] = useState<EmailOtpType | null>(null);
@@ -29,9 +26,7 @@ function ConfirmContent() {
 
     if (!token_hash || !type) {
       setStatus("error");
-      setErrorMessage(
-        isPt ? "Parâmetros de confirmação em falta." : "Missing confirmation parameters."
-      );
+      setErrorMessage(t("authConfirm.missingParams"));
       return;
     }
 
@@ -70,26 +65,23 @@ function ConfirmContent() {
       } catch (err: any) {
         setStatus("error");
         setErrorMessage(
-          err?.message ||
-            (isPt
-              ? "Erro inesperado ao verificar conta."
-              : "Unexpected error verifying account.")
+          err?.message || t("authConfirm.unexpectedError")
         );
       }
     };
 
     verify();
-  }, [searchParams, effectiveLocale, isPt]);
+  }, [searchParams, effectiveLocale, t]);
 
   if (status === "loading") {
     return (
       <div className="w-full max-w-md bg-surface-container-low border border-outline-variant/10 rounded-[2.5rem] p-8 text-center shadow-2xl animate-in zoom-in-95 duration-200">
         <div className="w-16 h-16 mx-auto mb-6 border-4 border-text-muted/30 border-t-text-primary rounded-full animate-spin" />
         <h2 className="font-headline text-2xl font-black uppercase tracking-tight text-on-surface mb-2">
-          {isPt ? "A Verificar Conta..." : "Verifying Account..."}
+          {t("authConfirm.verifyingTitle")}
         </h2>
         <p className="font-label text-xs uppercase tracking-widest text-on-surface-variant/70">
-          {isPt ? "Por favor aguarda" : "Please wait"}
+          {t("authConfirm.pleaseWait")}
         </p>
       </div>
     );
@@ -107,31 +99,19 @@ function ConfirmContent() {
 
         <h1 className="font-headline text-3xl font-black uppercase tracking-tight text-on-surface mb-2">
           {isRecovery
-            ? isPt
-              ? "Autorização Confirmada!"
-              : "Verification Complete!"
-            : isPt
-            ? "Conta Confirmada!"
-            : "Account Verified!"}
+            ? t("authConfirm.recoveryCompleteTitle")
+            : t("authConfirm.accountVerifiedTitle")}
         </h1>
         <p className="font-label text-xs uppercase tracking-widest text-emerald-400 font-bold mb-4">
           {isRecovery
-            ? isPt
-              ? "A redirecionar para nova palavra-passe"
-              : "Redirecting to password reset"
-            : isPt
-            ? "Email Verificado"
-            : "Email Verified"}
+            ? t("authConfirm.redirectingReset")
+            : t("authConfirm.emailVerifiedBadge")}
         </p>
 
         <p className="text-sm text-on-surface-variant/80 mb-8 leading-relaxed">
           {isRecovery
-            ? isPt
-              ? "Podes agora definir uma nova palavra-passe para a tua conta ScoreBoard."
-              : "You can now set a new password for your ScoreBoard account."
-            : isPt
-            ? "O teu email foi verificado com sucesso. Podes agora aceder ao ScoreBoard na aplicação móvel ou no navegador."
-            : "Your email has been verified. You can now access ScoreBoard in the mobile app or browser."}
+            ? t("authConfirm.recoveryDesc")
+            : t("authConfirm.verifiedDesc")}
         </p>
 
         <div className="space-y-3">
@@ -140,7 +120,7 @@ function ConfirmContent() {
               href={`/auth/reset-password?lang=${effectiveLocale}`}
               className="block w-full bg-text-primary text-surface-container-lowest hover:bg-white py-3 rounded-xl font-label text-xs font-bold uppercase tracking-wider transition-colors"
             >
-              {isPt ? "Definir Nova Palavra-Passe" : "Set New Password"}
+              {t("authConfirm.setNewPassword")}
             </Link>
           ) : (
             <>
@@ -148,14 +128,14 @@ function ConfirmContent() {
                 href="scoreboard://auth/callback"
                 className="block w-full bg-text-primary text-surface-container-lowest hover:bg-white py-3 rounded-xl font-label text-xs font-bold uppercase tracking-wider transition-colors"
               >
-                {isPt ? "Abrir na App ScoreBoard" : "Open ScoreBoard App"}
+                {t("authConfirm.openApp")}
               </a>
 
               <Link
                 href="/"
                 className="block w-full bg-surface-container hover:bg-surface-container-high text-text-primary py-3 rounded-xl font-label text-xs font-bold uppercase tracking-wider border border-outline-variant transition-colors"
               >
-                {isPt ? "Continuar na Web" : "Continue on Web"}
+                {t("authConfirm.continueWeb")}
               </Link>
             </>
           )}
@@ -178,24 +158,21 @@ function ConfirmContent() {
       </div>
 
       <h1 className="font-headline text-2xl font-black uppercase tracking-tight text-on-surface mb-2">
-        {isPt ? "Ligação Inválida ou Expirada" : "Invalid or Expired Link"}
+        {t("authConfirm.invalidLinkTitle")}
       </h1>
       <p className="font-label text-xs uppercase tracking-widest text-amber-400 font-bold mb-4">
-        {isPt ? "Ligação Expirada" : "Link Expired"}
+        {t("authConfirm.linkExpiredBadge")}
       </p>
 
       <p className="text-sm text-on-surface-variant/80 mb-8 leading-relaxed">
-        {errorMessage ||
-          (isPt
-            ? "Esta ligação de confirmação já foi utilizada ou expirou. Se a tua conta já estiver confirmada, podes iniciar sessão normalmente."
-            : "This confirmation link has already been used or expired. If your account is already verified, you can sign in normally.")}
+        {errorMessage || t("authConfirm.invalidLinkFallback")}
       </p>
 
       <Link
         href="/"
         className="block w-full bg-text-primary text-surface-container-lowest hover:bg-white py-3 rounded-xl font-label text-xs font-bold uppercase tracking-wider transition-colors"
       >
-        {isPt ? "Ir para o ScoreBoard" : "Go to ScoreBoard"}
+        {t("authConfirm.goToScoreboard")}
       </Link>
     </div>
   );

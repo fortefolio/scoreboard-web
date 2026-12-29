@@ -21,12 +21,12 @@ interface ReportModalProps {
   entityLabel?: string;
 }
 
-const REASONS: { value: ReportReason; en: string; pt: string }[] = [
-  { value: "inappropriate_name", en: "Inappropriate name or content", pt: "Nome ou conteúdo impróprio" },
-  { value: "spam", en: "Spam or fake event", pt: "Spam ou evento falso" },
-  { value: "harassment", en: "Harassment or abuse", pt: "Assédio ou abuso" },
-  { value: "impersonation", en: "Impersonation", pt: "Usurpação de identidade" },
-  { value: "other", en: "Other", pt: "Outro" },
+const REASONS: { value: ReportReason; key: "reasonInappropriate" | "reasonSpam" | "reasonHarassment" | "reasonImpersonation" | "reasonOther" }[] = [
+  { value: "inappropriate_name", key: "reasonInappropriate" },
+  { value: "spam", key: "reasonSpam" },
+  { value: "harassment", key: "reasonHarassment" },
+  { value: "impersonation", key: "reasonImpersonation" },
+  { value: "other", key: "reasonOther" },
 ];
 
 export default function ReportModal({
@@ -37,8 +37,7 @@ export default function ReportModal({
   entityLabel,
 }: ReportModalProps) {
   const { user, supabase } = useAuth();
-  const { locale } = useTranslation();
-  const isPt = locale === "pt";
+  const { t } = useTranslation();
 
   const [reason, setReason] = useState<ReportReason>("inappropriate_name");
   const [details, setDetails] = useState("");
@@ -49,7 +48,7 @@ export default function ReportModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
-      toast.error(isPt ? "Inicie sessão para denunciar." : "Please sign in to submit a report.");
+      toast.error(t("reportModal.signInToReport"));
       return;
     }
 
@@ -76,13 +75,11 @@ export default function ReportModal({
         return;
       }
 
-      toast.success(
-        isPt ? "Denúncia enviada. Obrigado!" : "Report submitted. Thank you!"
-      );
+      toast.success(t("reportModal.submittedToast"));
       setDetails("");
       onClose();
     } catch (err: any) {
-      toast.error(err?.message || (isPt ? "Erro ao enviar denúncia." : "Failed to submit report."));
+      toast.error(err?.message || t("reportModal.submitFailed"));
     } finally {
       setSubmitting(false);
     }
@@ -100,7 +97,7 @@ export default function ReportModal({
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h2 className="text-base font-medium text-text-primary tracking-tight">
-              {isPt ? "Denunciar conteúdo" : "Report content"}
+              {t("reportModal.title")}
             </h2>
             {entityLabel && (
               <p className="text-xs text-text-muted mt-1 truncate">{entityLabel}</p>
@@ -119,9 +116,9 @@ export default function ReportModal({
         <form onSubmit={handleSubmit} className="space-y-5 mt-5">
           <div className="space-y-2">
             <label className="block text-xs font-medium text-text-secondary">
-              {isPt ? "Motivo" : "Reason"}
+              {t("reportModal.reasonLabel")}
             </label>
-            <div className="space-y-2" role="radiogroup" aria-label={isPt ? "Motivo" : "Reason"}>
+            <div className="space-y-2" role="radiogroup" aria-label={t("reportModal.reasonLabel")}>
               {REASONS.map((r) => {
                 const selected = reason === r.value;
                 return (
@@ -144,7 +141,7 @@ export default function ReportModal({
                     >
                       {selected && <span className="w-1.5 h-1.5 rounded-full bg-text-primary" />}
                     </span>
-                    <span className="flex-1">{isPt ? r.pt : r.en}</span>
+                    <span className="flex-1">{t(`reportModal.${r.key}`)}</span>
                   </button>
                 );
               })}
@@ -154,7 +151,7 @@ export default function ReportModal({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <label className="block text-xs font-medium text-text-secondary">
-                {isPt ? "Detalhes" : "Details"}
+                {t("reportModal.detailsLabel")}
               </label>
               <span className="text-[11px] font-mono tabular-nums text-text-muted">
                 {details.length}/500
@@ -165,7 +162,7 @@ export default function ReportModal({
               onChange={(e) => setDetails(e.target.value)}
               maxLength={500}
               rows={3}
-              placeholder={isPt ? "Adicionar contexto opcional" : "Add optional context"}
+              placeholder={t("reportModal.detailsPlaceholder")}
               className="w-full bg-surface-container-low/60 border border-outline-variant rounded-lg p-3 text-xs text-text-primary placeholder:text-text-muted/60 outline-none focus:border-outline transition-colors resize-none"
             />
           </div>
@@ -176,7 +173,7 @@ export default function ReportModal({
               onClick={onClose}
               className="flex-1 h-10 px-4 rounded-lg bg-transparent hover:bg-surface-container-high text-text-secondary text-xs font-medium border border-outline-variant transition-colors cursor-pointer"
             >
-              {isPt ? "Cancelar" : "Cancel"}
+              {t("reportModal.cancel")}
             </button>
             <button
               type="submit"
@@ -184,8 +181,8 @@ export default function ReportModal({
               className="flex-1 h-10 px-4 rounded-lg bg-text-primary hover:bg-white text-surface-container-lowest text-xs font-medium transition-colors disabled:opacity-50 cursor-pointer"
             >
               {submitting
-                ? isPt ? "A enviar..." : "Submitting..."
-                : isPt ? "Enviar denúncia" : "Submit report"}
+                ? t("reportModal.submitting")
+                : t("reportModal.submitBtn")}
             </button>
           </div>
         </form>

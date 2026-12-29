@@ -1213,4 +1213,45 @@ export interface Translations {
     edit: string;
     delete: string;
   };
+  reportModal: {
+    reasonInappropriate: string;
+    reasonSpam: string;
+    reasonHarassment: string;
+    reasonImpersonation: string;
+    reasonOther: string;
+    signInRequiredTitle: string;
+    signInToReport: string;
+    submittedToast: string;
+    submitFailed: string;
+    submittedTitle: string;
+    submittedBody: string;
+    done: string;
+    title: string;
+    reasonLabel: string;
+    detailsLabel: string;
+    detailsPlaceholder: string;
+    cancel: string;
+    submitting: string;
+    submitBtn: string;
+    submitShort: string;
+  };
+  authConfirm: {
+    missingParams: string;
+    unexpectedError: string;
+    verifyingTitle: string;
+    pleaseWait: string;
+    recoveryCompleteTitle: string;
+    accountVerifiedTitle: string;
+    redirectingReset: string;
+    emailVerifiedBadge: string;
+    recoveryDesc: string;
+    verifiedDesc: string;
+    setNewPassword: string;
+    openApp: string;
+    continueWeb: string;
+    invalidLinkTitle: string;
+    linkExpiredBadge: string;
+    invalidLinkFallback: string;
+    goToScoreboard: string;
+  };
 }
