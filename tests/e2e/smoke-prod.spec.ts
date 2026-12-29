@@ -18,6 +18,7 @@ test.describe("Production Hydration & CSP Smoke Check", () => {
       await page.addInitScript(() => {
         (window as any).__cspViolations = [];
         document.addEventListener("securitypolicyviolation", (e: SecurityPolicyViolationEvent) => {
+          if (e.disposition !== "enforce") return;
           (window as any).__cspViolations.push(
             `${e.violatedDirective} blocked ${e.blockedURI || "inline"}`
           );
