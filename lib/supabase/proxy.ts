@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { supabaseEnv } from "./env";
 import { createFetchWithTimeout } from "./fetchWithTimeout";
 import { isProtectedPath } from "@/lib/auth/protected-routes";
-import { buildCspHeader } from "@/lib/security/csp";
+import { buildCspHeader, buildCspReportOnlyHeader } from "@/lib/security/csp";
 
 const SECURITY_HEADERS: Record<string, string> = {
   ...(process.env.NODE_ENV !== "development"
@@ -23,6 +23,9 @@ function applySecurityHeaders(res: NextResponse): NextResponse {
     }
   });
   res.headers.set("Content-Security-Policy", buildCspHeader());
+  if (process.env.NODE_ENV === "production") {
+    res.headers.set("Content-Security-Policy-Report-Only", buildCspReportOnlyHeader());
+  }
   return res;
 }
 

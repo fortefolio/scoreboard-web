@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
-import { buildCspHeader } from "./lib/security/csp";
+import { buildCspHeader, buildCspReportOnlyHeader } from "./lib/security/csp";
 
 const nextConfig: NextConfig = {
   /* * React Compiler (Stable in 16.2)
@@ -100,6 +100,14 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: cspDirectives,
           },
+          ...(isDev
+            ? []
+            : [
+                {
+                  key: "Content-Security-Policy-Report-Only",
+                  value: buildCspReportOnlyHeader(),
+                },
+              ]),
         ],
       },
     ];

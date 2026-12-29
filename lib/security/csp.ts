@@ -53,3 +53,40 @@ export function buildCspHeader(): string {
     "base-uri 'none';",
   ].join(" ");
 }
+
+/**
+ * Stricter Report-Only CSP (no `'unsafe-inline'` in `script-src`, narrower `img-src`)
+ * to collect compatibility signals before enforcing with `cacheComponents: true`.
+ */
+export function buildCspReportOnlyHeader(): string {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseHttpOrigins = getSupabaseConnectOrigins(supabaseUrl).filter((o) =>
+    o.startsWith("http")
+  );
+  const imgSrc = `img-src 'self' data: blob: ${supabaseHttpOrigins.join(" ")} https://lh3.googleusercontent.com;`;
+
+  const baseConnectOrigins = [
+    "'self'",
+    ...getSupabaseConnectOrigins(supabaseUrl),
+    "https://api.stripe.com",
+    "https://challenges.cloudflare.com",
+    "https://cloudflareinsights.com",
+    "https://static.cloudflareinsights.com",
+    "https://*.ingest.sentry.io",
+    "https://*.ingest.us.sentry.io",
+    "https://*.ingest.de.sentry.io",
+  ];
+
+  return [
+    "default-src 'self';",
+    "script-src 'self' https://static.cloudflareinsights.com https://challenges.cloudflare.com;",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;",
+    "font-src 'self' data: https://fonts.gstatic.com;",
+    imgSrc,
+    "frame-src 'self' https://challenges.cloudflare.com;",
+    `connect-src ${baseConnectOrigins.join(" ")};`,
+    "frame-ancestors 'none';",
+    "object-src 'none';",
+    "base-uri 'none';",
+  ].join(" ");
+}
