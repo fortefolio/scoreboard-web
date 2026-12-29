@@ -20,7 +20,7 @@ describe("MyWorkspaceTabs localization", () => {
   it("renders tabs in English by default", () => {
     render(
       <LanguageProvider>
-        <MyWorkspaceTabs activeTab="my-matches" />
+        <MyWorkspaceTabs active="matches" />
       </LanguageProvider>
     );
     expect(screen.getByText("My Matches")).toBeInTheDocument();
@@ -32,7 +32,7 @@ describe("MyWorkspaceTabs localization", () => {
     localStorage.setItem("scoreboard_locale", "es");
     render(
       <LanguageProvider>
-        <MyWorkspaceTabs activeTab="umpiring" />
+        <MyWorkspaceTabs active="umpiring" />
       </LanguageProvider>
     );
     expect(screen.getByText("Mis Partidos")).toBeInTheDocument();
@@ -44,7 +44,7 @@ describe("MyWorkspaceTabs localization", () => {
     localStorage.setItem("scoreboard_locale", "pt");
     render(
       <LanguageProvider>
-        <MyWorkspaceTabs activeTab="my-tournaments" />
+        <MyWorkspaceTabs active="tournaments" />
       </LanguageProvider>
     );
     expect(screen.getByText("Os Meus Jogos")).toBeInTheDocument();

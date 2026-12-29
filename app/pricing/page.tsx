@@ -17,8 +17,7 @@ import {
 
 export default function PricingPage() {
   const { user, supabase } = useAuth();
-  const { locale } = useTranslation();
-  const isPt = locale === "pt";
+  const { t } = useTranslation();
 
   const [subscriptionTier, setSubscriptionTier] = useState<string>("free");
   const [billingCycle, setBillingCycle] = useState<"annual" | "monthly">("annual");
@@ -86,65 +85,45 @@ export default function PricingPage() {
       : formatStripeAmount(monthlyAmount, currency);
   const proPeriod =
     billingCycle === "annual"
-      ? isPt
-        ? "/ ano"
-        : "/ year"
-      : isPt
-      ? "/ mês"
-      : "/ month";
+      ? t("proUpgrade.perYear")
+      : t("proUpgrade.perMonth");
   const proSubtext =
     billingCycle === "annual"
-      ? isPt
-        ? `~${annualMonthlyEquiv}/mês · Poupe ${savingsPct}%`
-        : `~${annualMonthlyEquiv}/mo · Save ${savingsPct}%`
-      : isPt
-      ? "Cancele a qualquer momento"
-      : "Cancel anytime";
+      ? t("pricing.annualEquivSave", { amount: annualMonthlyEquiv, pct: savingsPct })
+      : t("proUpgrade.cancelAnytime");
   const proCtaLabel =
     billingCycle === "annual"
-      ? isPt
-        ? "Subscrever Anual"
-        : "Subscribe Annual"
-      : isPt
-      ? "Subscrever Mensal"
-      : "Subscribe Monthly";
+      ? t("pricing.subscribeAnnual")
+      : t("pricing.subscribeMonthly");
 
   const rows: Array<{ label: string; description?: string; free: boolean; pro: boolean }> = [
-    { label: isPt ? "Marcadores em direto (todos os desportos)" : "Live scoreboards (all sports)", free: true, pro: true },
-    { label: isPt ? "Modo árbitro com fila offline" : "Referee mode with offline sync", free: true, pro: true },
-    { label: isPt ? "Partilha pública & jogos ilimitados" : "Public sharing & unlimited matches", free: true, pro: true },
-    { label: isPt ? "Seguir equipas & notificações" : "Follow teams & notifications", free: true, pro: true },
-    { label: isPt ? "Criação ilimitada de torneios e ligas" : "Unlimited tournament creation & brackets", free: false, pro: true },
-    { label: isPt ? "Fases de grupos + eliminação direta" : "Group stages + knockout brackets", free: false, pro: true },
+    { label: t("pricing.featureLiveAllSports"), free: true, pro: true },
+    { label: t("pricing.featureOfflineReferee"), free: true, pro: true },
+    { label: t("pricing.featurePublicSharing"), free: true, pro: true },
+    { label: t("proUpgrade.featureFollow"), free: true, pro: true },
+    { label: t("pricing.featureUnlimitedTournaments"), free: false, pro: true },
+    { label: t("pricing.featureGroupsKnockout"), free: false, pro: true },
     {
-      label: isPt ? "Atribuição e nomeação de árbitros" : "Official referee & umpire assignments",
-      description: isPt
-        ? "Convide e delegue o marcador a árbitros oficiais"
-        : "Invite and delegate live scoring to officials",
+      label: t("pricing.featureRefereesOfficial"),
+      description: t("proUpgrade.featureRefereesDesc"),
       free: false,
       pro: true,
     },
     {
-      label: isPt ? "Overlay OBS/vMix & exportação PDF/CSV" : "Broadcast overlays & exports",
-      description: isPt
-        ? "Marcador limpo para streaming + exportação de classificações"
-        : "Clean OBS/vMix overlay + PDF/CSV standings",
+      label: t("pricing.featureBroadcastExports"),
+      description: t("proUpgrade.featureOverlaysDesc"),
       free: false,
       pro: true,
     },
     {
-      label: isPt ? "Plantéis & equipas guardadas" : "Team lineups & saved rosters",
-      description: isPt
-        ? "Crie plantéis, dorsais e equipas reutilizáveis para os seus jogos"
-        : "Create match lineups, squad numbers & reusable club rosters",
+      label: t("proUpgrade.featureRosters"),
+      description: t("proUpgrade.featureRostersDesc"),
       free: false,
       pro: true,
     },
     {
-      label: isPt ? "Estatísticas detalhadas de jogo" : "Detailed match stats",
-      description: isPt
-        ? "Ataques, blocos, ases, winners, duplas faltas, erros, marcadores e assistências"
-        : "Tag spikes, blocks, aces, winners, double faults, errors, scorers & assists",
+      label: t("proUpgrade.featureStats"),
+      description: t("proUpgrade.featureStatsDesc"),
       free: false,
       pro: true,
     },
@@ -161,10 +140,10 @@ export default function PricingPage() {
       window.location.href = url;
     } catch (err: any) {
       if (err?.message === "AUTH_REQUIRED") {
-        toast.error(isPt ? "Inicie sessão primeiro" : "Please log in first");
+        toast.error(t("pricing.loginFirst"));
         return;
       }
-      toast.error(err?.message || (isPt ? "Erro ao iniciar pagamento" : "Failed to initiate checkout"));
+      toast.error(err?.message || t("pricing.checkoutFailed"));
     } finally {
       setLoadingCheckout(false);
     }
@@ -180,7 +159,7 @@ export default function PricingPage() {
       const url = await openStripeBillingPortal(client);
       window.location.href = url;
     } catch (err: any) {
-      toast.error(err?.message || (isPt ? "Erro ao abrir portal" : "Failed to open billing portal"));
+      toast.error(err?.message || t("pricing.billingPortalFailed"));
     } finally {
       setLoadingPortal(false);
     }
@@ -200,14 +179,14 @@ export default function PricingPage() {
       const { data, error } = await client.rpc("redeem_voucher", { code_input: cleanCode });
       if (error) throw error;
       if (data?.success) {
-        toast.success(data.message || (isPt ? "Voucher ativado!" : "Voucher redeemed!"));
+        toast.success(data.message || t("pricing.voucherRedeemed"));
         setVoucherCode("");
         window.location.reload();
       } else {
-        toast.error(data?.message || (isPt ? "Código inválido ou expirado" : "Invalid or expired voucher code"));
+        toast.error(data?.message || t("pricing.voucherInvalid"));
       }
     } catch (err: any) {
-      toast.error(err?.message || (isPt ? "Erro ao validar voucher" : "Error redeeming voucher"));
+      toast.error(err?.message || t("pricing.voucherRedeemError"));
     } finally {
       setRedeemingVoucher(false);
     }
@@ -222,7 +201,7 @@ export default function PricingPage() {
           disabled={loadingPortal}
           className="w-full h-10 px-4 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-text-primary font-medium text-xs tracking-wide whitespace-nowrap border border-outline-variant transition-colors cursor-pointer disabled:opacity-50"
         >
-          {loadingPortal ? "..." : isPt ? "Gerir subscrição" : "Manage billing"}
+          {loadingPortal ? "..." : t("proUpgrade.manageBilling")}
         </button>
       );
     }
@@ -257,12 +236,10 @@ export default function PricingPage() {
       {/* Header */}
       <div className="text-center mb-10">
         <h1 className="text-3xl sm:text-4xl font-semibold text-text-primary tracking-tight">
-          {isPt ? "Simples para jogar. Poderoso para organizar." : "Simple to score. Built to host."}
+          {t("pricing.heroTitle")}
         </h1>
         <p className="text-sm text-text-muted mt-3 max-w-xl mx-auto leading-relaxed">
-          {isPt
-            ? "Use os marcadores em direto gratuitamente para sempre, ou passe a Pro para organizar torneios, overlays e estatísticas PRO."
-            : "Score individual matches for free forever, or upgrade to Pro for tournaments, broadcast overlays, and detailed match stats."}
+          {t("pricing.heroSubtitle")}
         </p>
       </div>
 
@@ -272,7 +249,7 @@ export default function PricingPage() {
         <div className="grid grid-cols-[1fr_220px_240px] items-stretch">
           <div className="flex flex-col justify-end pb-6 pr-6 border-b border-outline-variant/60">
             <span className="text-xs font-medium text-text-muted">
-              {isPt ? "Compare os planos" : "Compare plans"}
+              {t("pricing.comparePlans")}
             </span>
           </div>
 
@@ -280,7 +257,7 @@ export default function PricingPage() {
             <div className="flex flex-col items-center">
               <div className="h-7 flex items-center justify-center">
                 <span className="text-sm font-medium text-text-primary">
-                  {isPt ? "Gratuito" : "Free"}
+                  {t("pricing.freeLabel")}
                 </span>
               </div>
               <div className="flex items-baseline justify-center gap-1 mt-3">
@@ -288,11 +265,11 @@ export default function PricingPage() {
                   {formatStripeAmount(0, currency).replace(".00", "")}
                 </span>
                 <span className="font-mono text-xs text-text-muted">
-                  {isPt ? "/ sempre" : "/ forever"}
+                  {t("pricing.perForever")}
                 </span>
               </div>
               <p className="text-[11px] text-text-muted mt-1.5 mb-5">
-                {isPt ? "Sem cartão necessário" : "No credit card required"}
+                {t("pricing.noCardRequired")}
               </p>
             </div>
             <Link
@@ -300,8 +277,8 @@ export default function PricingPage() {
               className="w-full h-10 px-4 rounded-xl bg-transparent hover:bg-surface-container text-text-secondary hover:text-text-primary font-medium text-xs tracking-wide whitespace-nowrap border border-outline-variant transition-colors flex items-center justify-center"
             >
               {user
-                ? isPt ? "Ir para os Meus Jogos" : "Go to My Matches"
-                : isPt ? "Começar grátis" : "Start free"}
+                ? t("pricing.goToMyMatches")
+                : t("pricing.startFree")}
             </Link>
           </div>
 
@@ -311,7 +288,7 @@ export default function PricingPage() {
                 <span className="text-sm font-medium text-text-primary">Pro</span>
                 {isAlreadyPro && (
                   <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-surface-container-high text-text-secondary border border-outline-variant">
-                    {isPt ? "Ativo" : "Active"}
+                    {t("pricing.activeBadge")}
                   </span>
                 )}
               </div>
@@ -335,7 +312,7 @@ export default function PricingPage() {
                         : "text-text-muted hover:text-text-primary"
                     }`}
                   >
-                    {isPt ? "Anual" : "Annual"}
+                    {t("pricing.annual")}
                   </button>
                   <button
                     type="button"
@@ -346,7 +323,7 @@ export default function PricingPage() {
                         : "text-text-muted hover:text-text-primary"
                     }`}
                   >
-                    {isPt ? "Mensal" : "Monthly"}
+                    {t("pricing.monthly")}
                   </button>
                 </div>
               )}
@@ -403,7 +380,7 @@ export default function PricingPage() {
             <span className="text-base font-medium text-text-primary">ScoreBoard Pro</span>
             {isAlreadyPro ? (
               <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-surface-container-high text-text-secondary border border-outline-variant">
-                {isPt ? "Ativo" : "Active"}
+                {t("pricing.activeBadge")}
               </span>
             ) : (
               <div className="inline-flex bg-surface-container-low p-0.5 rounded-lg border border-outline-variant">
@@ -416,7 +393,7 @@ export default function PricingPage() {
                       : "text-text-muted hover:text-text-primary"
                   }`}
                 >
-                  {isPt ? "Anual" : "Annual"}
+                  {t("pricing.annual")}
                 </button>
                 <button
                   type="button"
@@ -427,7 +404,7 @@ export default function PricingPage() {
                       : "text-text-muted hover:text-text-primary"
                   }`}
                 >
-                  {isPt ? "Mensal" : "Monthly"}
+                  {t("pricing.monthly")}
                 </button>
               </div>
             )}
@@ -442,7 +419,7 @@ export default function PricingPage() {
           {renderProCta()}
           <div className="mt-5 pt-4 border-t border-outline-variant/60 space-y-2.5">
             <p className="text-[11px] text-text-muted">
-              {isPt ? "Tudo no plano gratuito, mais:" : "Everything in Free, plus:"}
+              {t("pricing.everythingInFreePlus")}
             </p>
             {rows
               .filter((r) => !r.free)
@@ -459,26 +436,26 @@ export default function PricingPage() {
 
         <div className="p-6 rounded-2xl bg-surface-container-low border border-outline-variant">
           <span className="text-base font-medium text-text-primary">
-            {isPt ? "Plano Gratuito" : "Free"}
+            {t("pricing.freePlanLabel")}
           </span>
           <div className="flex items-baseline gap-1 mt-3">
             <span className="font-mono text-3xl font-semibold text-text-primary tabular-nums">
               {formatStripeAmount(0, currency).replace(".00", "")}
             </span>
             <span className="font-mono text-xs text-text-muted">
-              {isPt ? "/ sempre" : "/ forever"}
+              {t("pricing.perForever")}
             </span>
           </div>
           <p className="text-[11px] text-text-muted mt-1 mb-5">
-            {isPt ? "Sem cartão necessário" : "No credit card required"}
+            {t("pricing.noCardRequired")}
           </p>
           <Link
             href={user ? "/my-matches" : "/?auth=signup"}
             className="w-full h-10 px-4 rounded-xl bg-transparent hover:bg-surface-container text-text-secondary hover:text-text-primary font-medium text-xs tracking-wide border border-outline-variant transition-colors flex items-center justify-center"
           >
             {user
-              ? isPt ? "Ir para os Meus Jogos" : "Go to My Matches"
-              : isPt ? "Começar grátis" : "Start free"}
+              ? t("pricing.goToMyMatches")
+              : t("pricing.startFree")}
           </Link>
           <div className="mt-5 pt-4 border-t border-outline-variant/60 space-y-2.5">
             {rows
@@ -502,9 +479,7 @@ export default function PricingPage() {
             href="/?auth=login&next=/pricing"
             className="text-xs text-text-muted hover:text-text-primary transition-colors underline underline-offset-4"
           >
-            {isPt
-              ? "Tem um voucher de clube? Inicie sessão para resgatar"
-              : "Have a club voucher? Sign in to redeem"}
+            {t("proUpgrade.signInToRedeem")}
           </Link>
         ) : !showVoucher ? (
           <button
@@ -512,16 +487,14 @@ export default function PricingPage() {
             onClick={() => setShowVoucher(true)}
             className="text-xs text-text-muted hover:text-text-primary transition-colors underline underline-offset-4 cursor-pointer"
           >
-            {isPt
-              ? "Tem um voucher de clube ou código beta? Clique aqui"
-              : "Have a club voucher or beta code? Redeem here"}
+            {t("proUpgrade.voucherPrompt")}
           </button>
         ) : (
           <form onSubmit={handleRedeemVoucher} className="max-w-sm mx-auto space-y-2">
             <div className="flex gap-2">
               <input
                 type="text"
-                placeholder={isPt ? "Ex: BETA-CLUB-60D" : "e.g. BETA-CLUB-60D"}
+                placeholder={t("pricing.voucherExamplePlaceholder")}
                 value={voucherCode}
                 onChange={(e) => setVoucherCode(e.target.value)}
                 className="flex-1 bg-surface-container border border-outline-variant rounded-lg px-3 py-2 text-xs text-text-primary placeholder:text-text-muted/60 focus:outline-none focus:border-outline font-mono uppercase tracking-wider"
@@ -533,7 +506,7 @@ export default function PricingPage() {
                 disabled={redeemingVoucher || !voucherCode.trim()}
                 className="bg-text-primary hover:bg-white text-surface-container-lowest disabled:opacity-50 px-4 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer"
               >
-                {redeemingVoucher ? "..." : isPt ? "Ativar" : "Redeem"}
+                {redeemingVoucher ? "..." : t("proUpgrade.redeemBtn")}
               </button>
             </div>
             <button
@@ -541,7 +514,7 @@ export default function PricingPage() {
               onClick={() => setShowVoucher(false)}
               className="text-[11px] font-mono text-text-muted hover:text-text-primary transition-colors cursor-pointer"
             >
-              {isPt ? "Cancelar" : "Cancel"}
+              {t("pricing.cancel")}
             </button>
           </form>
         )}
@@ -552,7 +525,7 @@ export default function PricingPage() {
           href="/"
           className="text-xs text-text-muted hover:text-text-primary transition-colors underline underline-offset-4"
         >
-          {isPt ? "← Voltar ao início" : "← Back to Home"}
+          {t("pricing.backToHome")}
         </Link>
       </div>
     </div>

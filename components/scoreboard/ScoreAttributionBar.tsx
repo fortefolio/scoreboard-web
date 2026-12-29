@@ -426,9 +426,7 @@ export function SubstitutionModal({
 
           {limitReached && (
             <div className="mb-2.5 px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-200">
-              {isPt
-                ? `Limite de ${maxSubstitutions} substituições atingido para esta equipa.`
-                : `Substitution limit (${maxSubstitutions}) reached for this team.`}
+              {t("scoreboard.attribution.maxSubsReached", { max: maxSubstitutions })}
             </div>
           )}
 
@@ -440,9 +438,10 @@ export function SubstitutionModal({
 
           {requiredReturnPlayer && (
             <div className="mb-2.5 px-3 py-1.5 rounded-lg bg-sky-500/10 border border-sky-500/25 text-[11px] text-sky-200">
-              {isPt
-                ? `Regra FIVB: ${playerOut} só pode ser substituído por ${requiredReturnPlayer} neste set.`
-                : `FIVB rule: ${playerOut} may only be replaced by ${requiredReturnPlayer} this set.`}
+              {t("scoreboard.attribution.fivbReturnRule", {
+                playerOut,
+                playerIn: requiredReturnPlayer,
+              })}
             </div>
           )}
 
@@ -522,9 +521,7 @@ export function SubstitutionModal({
                       disabled={isLocked}
                       title={
                         isLocked
-                          ? isPt
-                            ? "Bloqueado neste set após regresso"
-                            : "Locked this set after return"
+                          ? t("scoreboard.attribution.lockedAfterReturn")
                           : undefined
                       }
                       onClick={() => handleSelectPlayer(p.name)}
@@ -774,8 +771,8 @@ export function EventAttributionModal({
                 maxLength={50}
                 placeholder={
                   isCard
-                    ? isPt ? "Nome do jogador" : "Player name"
-                    : isPt ? "Nome do marcador" : "Scorer name"
+                    ? t("scoreboard.attribution.playerNamePlaceholder")
+                    : t("scoreboard.attribution.scorerNamePlaceholder")
                 }
                 className="w-full h-9 bg-surface-container-high border border-outline-variant rounded-lg px-3 text-xs text-text-primary outline-none"
               />

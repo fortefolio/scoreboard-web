@@ -791,4 +791,38 @@ export interface Translations {
     openPreview: string;
     close: string;
   };
+  pricing: {
+    annualEquivSave: string;
+    subscribeAnnual: string;
+    subscribeMonthly: string;
+    featureLiveAllSports: string;
+    featureOfflineReferee: string;
+    featurePublicSharing: string;
+    featureUnlimitedTournaments: string;
+    featureGroupsKnockout: string;
+    featureRefereesOfficial: string;
+    featureBroadcastExports: string;
+    loginFirst: string;
+    checkoutFailed: string;
+    billingPortalFailed: string;
+    voucherRedeemed: string;
+    voucherInvalid: string;
+    voucherRedeemError: string;
+    heroTitle: string;
+    heroSubtitle: string;
+    comparePlans: string;
+    freeLabel: string;
+    freePlanLabel: string;
+    perForever: string;
+    noCardRequired: string;
+    goToMyMatches: string;
+    startFree: string;
+    activeBadge: string;
+    annual: string;
+    monthly: string;
+    everythingInFreePlus: string;
+    voucherExamplePlaceholder: string;
+    cancel: string;
+    backToHome: string;
+  };
 }
