@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { toast } from "sonner";
+import { useTranslation } from "@/lib/i18n/LanguageContext";
 
 interface TwoFactorCardProps {
   supabase: SupabaseClient;
@@ -15,8 +16,8 @@ interface TotpFactor {
   status: string;
 }
 
-export default function TwoFactorCard({ supabase, locale }: TwoFactorCardProps) {
-  const isPt = locale === "pt";
+export default function TwoFactorCard({ supabase }: TwoFactorCardProps) {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
   const [verifiedFactor, setVerifiedFactor] = useState<TotpFactor | null>(null);
   const [enrolling, setEnrolling] = useState(false);
@@ -66,7 +67,7 @@ export default function TwoFactorCard({ supabase, locale }: TwoFactorCardProps) 
       });
 
       if (error || !data) {
-        toast.error(error?.message || (isPt ? "Não foi possível iniciar 2FA." : "Could not start 2FA setup."));
+        toast.error(error?.message || t("twoFactor.startFailed"));
         return;
       }
 
@@ -106,7 +107,7 @@ export default function TwoFactorCard({ supabase, locale }: TwoFactorCardProps) 
         return;
       }
 
-      toast.success(isPt ? "Autenticação de dois fatores ativada." : "Two-factor authentication enabled.");
+      toast.success(t("twoFactor.enabledToast"));
       setPendingFactorId(null);
       setQrCodeSvg(null);
       setTotpSecret(null);
@@ -126,7 +127,7 @@ export default function TwoFactorCard({ supabase, locale }: TwoFactorCardProps) 
         toast.error(error.message);
         return;
       }
-      toast.success(isPt ? "Autenticação de dois fatores desativada." : "Two-factor authentication disabled.");
+      toast.success(t("twoFactor.disabledToast"));
       setVerifiedFactor(null);
     } finally {
       setDisabling(false);
@@ -138,20 +139,18 @@ export default function TwoFactorCard({ supabase, locale }: TwoFactorCardProps) 
       <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
         <div className="flex items-center gap-2.5">
           <h2 className="text-lg font-semibold text-text-primary">
-            {isPt ? "Autenticação de Dois Fatores (2FA)" : "Two-Factor Authentication (2FA)"}
+            {t("twoFactor.title")}
           </h2>
           {!loading && verifiedFactor && (
             <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-              {isPt ? "Ativa" : "Enabled"}
+              {t("twoFactor.enabledBadge")}
             </span>
           )}
         </div>
       </div>
 
       <p className="text-xs text-text-muted mb-5 leading-relaxed max-w-2xl">
-        {isPt
-          ? "Protege a tua conta com um código de 6 dígitos de uma aplicação autenticadora (Google Authenticator, 1Password, Authy)."
-          : "Protect your account with a 6-digit code from an authenticator app (Google Authenticator, 1Password, Authy)."}
+        {t("twoFactor.desc")}
       </p>
 
       {loading ? (
@@ -165,7 +164,7 @@ export default function TwoFactorCard({ supabase, locale }: TwoFactorCardProps) 
                 {verifiedFactor.friendly_name || "Authenticator App (TOTP)"}
               </p>
               <p className="text-[11px] text-text-muted">
-                {isPt ? "Verificação por código TOTP ativa" : "TOTP verification active"}
+                {t("twoFactor.totpActive")}
               </p>
             </div>
           </div>
@@ -176,8 +175,8 @@ export default function TwoFactorCard({ supabase, locale }: TwoFactorCardProps) 
             className="px-3.5 py-2 rounded-lg text-xs font-medium bg-error/10 text-error border border-error/30 hover:bg-error/20 transition-colors cursor-pointer disabled:opacity-40"
           >
             {disabling
-              ? isPt ? "A desativar..." : "Disabling..."
-              : isPt ? "Desativar 2FA" : "Disable 2FA"}
+              ? t("twoFactor.disabling")
+              : t("twoFactor.disableBtn")}
           </button>
         </div>
       ) : pendingFactorId && qrCodeSvg ? (
@@ -194,7 +193,7 @@ export default function TwoFactorCard({ supabase, locale }: TwoFactorCardProps) 
           {totpSecret && (
             <div>
               <p className="text-[11px] text-text-muted mb-1">
-                {isPt ? "Ou introduz esta chave manualmente:" : "Or enter this setup key manually:"}
+                {t("twoFactor.manualKeyPrompt")}
               </p>
               <code className="block px-3 py-2 rounded-lg bg-surface-container-high border border-outline-variant text-xs font-mono text-text-primary select-all break-all">
                 {totpSecret}
@@ -204,7 +203,7 @@ export default function TwoFactorCard({ supabase, locale }: TwoFactorCardProps) 
 
           <div>
             <label className="block text-xs font-medium text-text-secondary mb-1.5">
-              {isPt ? "Código de verificação (6 dígitos)" : "Verification code (6 digits)"}
+              {t("twoFactor.verifyCodeLabel")}
             </label>
             <input
               type="text"
@@ -226,15 +225,15 @@ export default function TwoFactorCard({ supabase, locale }: TwoFactorCardProps) 
               className="bg-text-primary hover:bg-white text-surface-container-lowest px-5 py-2.5 rounded-lg font-medium text-xs transition-colors disabled:opacity-40 cursor-pointer"
             >
               {verifying
-                ? isPt ? "A verificar..." : "Verifying..."
-                : isPt ? "Verificar e Ativar" : "Verify & Enable"}
+                ? t("twoFactor.verifying")
+                : t("twoFactor.verifyAndEnable")}
             </button>
             <button
               type="button"
               onClick={handleCancelEnroll}
               className="px-4 py-2.5 rounded-lg text-xs font-medium text-text-muted hover:text-text-primary border border-outline-variant transition-colors cursor-pointer"
             >
-              {isPt ? "Cancelar" : "Cancel"}
+              {t("twoFactor.cancel")}
             </button>
           </div>
         </form>
@@ -247,8 +246,8 @@ export default function TwoFactorCard({ supabase, locale }: TwoFactorCardProps) 
         >
           <span className="material-symbols-outlined text-[16px]">shield</span>
           {enrolling
-            ? isPt ? "A preparar..." : "Setting up..."
-            : isPt ? "Ativar 2FA" : "Enable 2FA"}
+            ? t("twoFactor.settingUp")
+            : t("twoFactor.enableBtn")}
         </button>
       )}
     </div>

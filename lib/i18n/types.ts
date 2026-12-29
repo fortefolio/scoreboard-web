@@ -1159,4 +1159,29 @@ export interface Translations {
     footerSettings: string;
     allRightsReserved: string;
   };
+  twoFactor: {
+    startFailed: string;
+    enabledToast: string;
+    disabledToast: string;
+    title: string;
+    titleShort: string;
+    enabledBadge: string;
+    desc: string;
+    descShort: string;
+    totpActive: string;
+    accountActive: string;
+    disabling: string;
+    disableBtn: string;
+    manualKeyPrompt: string;
+    setupKeyLabel: string;
+    scanQrDesc: string;
+    verifyCodeLabel: string;
+    verifying: string;
+    verifyAndEnable: string;
+    cancel: string;
+    settingUp: string;
+    enableBtn: string;
+    errorTitle: string;
+    invalidCodeTitle: string;
+  };
 }
