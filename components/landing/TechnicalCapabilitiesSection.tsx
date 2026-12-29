@@ -10,19 +10,18 @@ import { useTranslation } from "@/lib/i18n";
  * real Scoreboard, TournamentBracket, and MatchOverlay views.
  */
 export function TechnicalCapabilitiesSection() {
-  const { locale } = useTranslation();
-  const isPt = locale === "pt";
+  const { t } = useTranslation();
 
   return (
     <section
-      aria-label={isPt ? "Capacidades Técnicas" : "Technical Capabilities"}
+      aria-label={t("capabilities.sectionTitle")}
       className="mt-12 sm:mt-16 pt-2"
     >
       {/* Centered hairline divider heading */}
       <div className="flex items-center gap-4 mb-6 sm:mb-8">
         <div className="h-px flex-1 bg-outline-variant" />
         <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-text-secondary shrink-0">
-          {isPt ? "Capacidades Técnicas" : "Technical Capabilities"}
+          {t("capabilities.sectionTitle")}
         </h2>
         <div className="h-px flex-1 bg-outline-variant" />
       </div>
@@ -33,16 +32,14 @@ export function TechnicalCapabilitiesSection() {
           <div>
             <div className="flex items-center justify-between gap-2 mb-1.5">
               <h3 className="text-sm font-semibold text-text-primary">
-                {isPt ? "Sincronização Árbitro-Público" : "Umpire-to-Crowd Instant Sync"}
+                {t("capabilities.syncTitle")}
               </h3>
               <span className="material-symbols-outlined text-[18px] text-text-muted">
                 sensors
               </span>
             </div>
             <p className="text-xs text-text-muted leading-relaxed">
-              {isPt
-                ? "Consola tátil de campo com atualização instantânea para todos os espetadores."
-                : "Compact courtside scorer console with instant live updates to every viewer."}
+              {t("capabilities.syncDesc")}
             </p>
           </div>
 
@@ -54,12 +51,12 @@ export function TechnicalCapabilitiesSection() {
                   <SportIcon sport="Tennis" className="text-[11px] text-text-primary" />
                 </div>
                 <span className="text-[11px] text-text-secondary truncate">
-                  {isPt ? "Ténis • Set 1" : "Tennis • Set 1"}
+                  {t("capabilities.tennisSet1")}
                 </span>
               </div>
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container-high border border-outline-variant text-[10px] font-medium text-text-primary shrink-0">
                 <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                {isPt ? "Ao Vivo" : "Live"}
+                {t("capabilities.live")}
               </span>
             </div>
 
@@ -79,7 +76,7 @@ export function TechnicalCapabilitiesSection() {
                 <div className="text-[11px] font-medium text-text-primary truncate">Braga</div>
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container-high border border-outline-variant text-[9px] text-text-primary">
                   <span className="w-1 h-1 rounded-full bg-text-primary" />
-                  {isPt ? "Serviço" : "Serving"}
+                  {t("capabilities.serving")}
                 </span>
                 <div className="font-digital text-2xl font-semibold text-text-primary leading-none">
                   15
@@ -88,7 +85,7 @@ export function TechnicalCapabilitiesSection() {
 
               <div className="text-center px-1">
                 <div className="text-[10px] text-text-muted mb-1">
-                  {isPt ? "Jogos" : "Games"}
+                  {t("capabilities.games")}
                 </div>
                 <div className="font-digital text-xs text-text-primary bg-surface-container-high border border-outline-variant rounded px-2 py-1">
                   4 - 3
@@ -99,7 +96,7 @@ export function TechnicalCapabilitiesSection() {
               <div className="text-center space-y-1">
                 <div className="text-[11px] font-medium text-text-primary truncate">Évora</div>
                 <span className="inline-block text-[9px] text-text-muted py-0.5">
-                  {isPt ? "Recetor" : "Receiver"}
+                  {t("capabilities.receiver")}
                 </span>
                 <div className="font-digital text-2xl font-semibold text-text-primary leading-none">
                   40
@@ -124,10 +121,10 @@ export function TechnicalCapabilitiesSection() {
                   <span className="material-symbols-outlined text-[12px] text-text-secondary">
                     arrow_downward
                   </span>
-                  {isPt ? "Vista do Público" : "Crowd Overview"}
+                  {t("capabilities.crowdOverview")}
                 </span>
                 <span className="font-mono text-[9px] text-text-muted">
-                  {isPt ? "Em direto" : "Synced live"}
+                  {t("capabilities.syncedLive")}
                 </span>
               </div>
 
@@ -165,16 +162,14 @@ export function TechnicalCapabilitiesSection() {
           <div>
             <div className="flex items-center justify-between gap-2 mb-1.5">
               <h3 className="text-sm font-semibold text-text-primary">
-                {isPt ? "Motor de Torneios Automático" : "Automated Tournament Engine"}
+                {t("capabilities.tournamentTitle")}
               </h3>
               <span className="material-symbols-outlined text-[18px] text-text-muted">
                 account_tree
               </span>
             </div>
             <p className="text-xs text-text-muted leading-relaxed">
-              {isPt
-                ? "Fase de grupos, eliminação direta ou dupla com progressão automática de jogos."
-                : "Group stages, single or double elimination brackets with automatic advancement."}
+              {t("capabilities.tournamentDesc")}
             </p>
           </div>
 
@@ -194,7 +189,7 @@ export function TechnicalCapabilitiesSection() {
                   </div>
                   <div className="pt-1 border-t border-outline-variant flex items-center justify-between text-[9px] text-text-muted">
                     <span>QF 1</span>
-                    <span>{isPt ? "Terminado" : "Final"}</span>
+                    <span>{t("capabilities.final")}</span>
                   </div>
                 </div>
 
@@ -211,7 +206,7 @@ export function TechnicalCapabilitiesSection() {
                     <span className="text-text-muted">QF 2</span>
                     <span className="inline-flex items-center gap-1 text-text-primary font-medium">
                       <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                      {isPt ? "Ao Vivo" : "Live"}
+                      {t("capabilities.live")}
                     </span>
                   </div>
                 </div>
@@ -236,7 +231,7 @@ export function TechnicalCapabilitiesSection() {
                 </div>
                 <div className="pt-1 border-t border-outline-variant flex items-center justify-between text-[9px] text-text-muted">
                   <span>SF 1</span>
-                  <span>{isPt ? "Agendado" : "Scheduled"}</span>
+                  <span>{t("capabilities.scheduled")}</span>
                 </div>
               </div>
             </div>
@@ -248,16 +243,14 @@ export function TechnicalCapabilitiesSection() {
           <div>
             <div className="flex items-center justify-between gap-2 mb-1.5">
               <h3 className="text-sm font-semibold text-text-primary">
-                {isPt ? "Overlays de Transmissão (OBS / vMix)" : "Broadcast Overlays (OBS / vMix)"}
+                {t("capabilities.overlaysTitle")}
               </h3>
               <span className="material-symbols-outlined text-[18px] text-text-muted">
                 podcasts
               </span>
             </div>
             <p className="text-xs text-text-muted leading-relaxed">
-              {isPt
-                ? "Grafismo transparente em tempo real pronto para browser source em direto."
-                : "Transparent lower-third score bug ready for live OBS or vMix browser sources."}
+              {t("capabilities.overlaysDesc")}
             </p>
           </div>
 
@@ -287,7 +280,7 @@ export function TechnicalCapabilitiesSection() {
                 </span>
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container-high border border-outline-variant text-[9px] font-medium text-text-primary">
                   <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                  {isPt ? "Ao Vivo" : "Live"}
+                  {t("capabilities.live")}
                 </span>
               </div>
 

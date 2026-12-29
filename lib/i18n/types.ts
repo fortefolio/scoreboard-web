@@ -1136,4 +1136,27 @@ export interface Translations {
     agreeTermsPrefix: string;
     termsAndPrivacy: string;
   };
+  capabilities: {
+    sectionTitle: string;
+    syncTitle: string;
+    syncDesc: string;
+    tennisSet1: string;
+    live: string;
+    serving: string;
+    games: string;
+    receiver: string;
+    crowdOverview: string;
+    syncedLive: string;
+    tournamentTitle: string;
+    tournamentDesc: string;
+    final: string;
+    scheduled: string;
+    overlaysTitle: string;
+    overlaysDesc: string;
+    footerTagline: string;
+    footerTournaments: string;
+    footerTerms: string;
+    footerSettings: string;
+    allRightsReserved: string;
+  };
 }
