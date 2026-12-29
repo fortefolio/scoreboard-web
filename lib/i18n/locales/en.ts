@@ -1338,6 +1338,9 @@ export const en: Translations = {
     noTournamentsDesc: "No tournaments match the selected filters.",
     noMatchesTitle: "No matches found",
     noMatchesDesc: "No matches match the selected filters.",
+    publicProfile: "Public Profile",
+    noPublicMatches: "No public matches found.",
+    noPublicTournaments: "No public tournaments found.",
   },
   browserPush: {
     vapidMissing: "Web Push VAPID key not configured.",
@@ -1351,5 +1354,14 @@ export const en: Translations = {
     updating: "Updating...",
     disableBtn: "Disable",
     enableBtn: "Enable in browser",
+  },
+  basketballBoard: {
+    matchFinished: "Match finished!",
+    home: "Home",
+    away: "Away",
+    pause: "Pause",
+    start: "Start",
+    quarterBreakdown: "Quarter Breakdown",
+    finishConfirmMessage: "Are you sure you want to end this Basketball match?",
   },
 };

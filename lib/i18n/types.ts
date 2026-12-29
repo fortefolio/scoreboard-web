@@ -1333,6 +1333,9 @@ export interface Translations {
     noTournamentsDesc: string;
     noMatchesTitle: string;
     noMatchesDesc: string;
+    publicProfile: string;
+    noPublicMatches: string;
+    noPublicTournaments: string;
   };
   browserPush: {
     vapidMissing: string;
@@ -1346,5 +1349,14 @@ export interface Translations {
     updating: string;
     disableBtn: string;
     enableBtn: string;
+  };
+  basketballBoard: {
+    matchFinished: string;
+    home: string;
+    away: string;
+    pause: string;
+    start: string;
+    quarterBreakdown: string;
+    finishConfirmMessage: string;
   };
 }

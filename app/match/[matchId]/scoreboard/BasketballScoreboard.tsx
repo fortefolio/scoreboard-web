@@ -438,7 +438,7 @@ export default function BasketballScoreboard({
     });
 
     if (!error) {
-      toast.success(locale === "pt" ? "Jogo terminado!" : "Match finished!");
+      toast.success(t("basketballBoard.matchFinished"));
     }
   };
 
@@ -460,7 +460,7 @@ export default function BasketballScoreboard({
             </span>
           ) : (
             <span className="inline-flex items-center text-text-muted text-xs compact:text-[11px] font-medium px-2 py-0.5">
-              {isHome ? (locale === "pt" ? "Casa" : "Home") : (locale === "pt" ? "Visitante" : "Away")}
+              {isHome ? t("basketballBoard.home") : t("basketballBoard.away")}
             </span>
           )
         }
@@ -541,7 +541,7 @@ export default function BasketballScoreboard({
             title={translations.scoreboard.timeout}
           >
             <span className="landscape-compact:hidden">{translations.scoreboard.timeout}</span>
-            <span className="hidden landscape-compact:inline" aria-hidden="true">{locale === "pt" ? "Desc" : "TO"}</span>
+            <span className="hidden landscape-compact:inline" aria-hidden="true">{t("volleyballBoard.toShort")}</span>
           </ScoreboardActionButton>
         </div>
       </div>
@@ -554,7 +554,7 @@ export default function BasketballScoreboard({
       <ScoreboardHeader
         sportType="Basketball"
         sportLabel={getSportTranslation("Basketball", t)}
-        eventName={matchData?.tournaments?.name || (locale === "pt" ? "Jogo Isolado" : "Single Match")}
+        eventName={matchData?.tournaments?.name || t("volleyballBoard.singleMatch")}
         teamHome={teamHome}
         teamAway={teamAway}
         rightSlot={
@@ -564,7 +564,7 @@ export default function BasketballScoreboard({
                 type="button"
                 onClick={() => setIsSubModalOpen(true)}
                 className="px-2.5 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-text-secondary hover:text-text-primary border border-outline-variant text-xs font-medium flex items-center gap-1 cursor-pointer"
-                title={locale === "pt" ? "Substituição" : "Substitution"}
+                title={t("volleyballBoard.substitution")}
               >
                 <span className="material-symbols-outlined text-[15px]">swap_horiz</span>
                 <span>Sub</span>
@@ -595,7 +595,7 @@ export default function BasketballScoreboard({
         compactHeader={{
           sportType: "Basketball",
           sportLabel: getSportTranslation("Basketball", t),
-          eventName: matchData?.tournaments?.name || (locale === "pt" ? "Jogo Isolado" : "Single Match"),
+          eventName: matchData?.tournaments?.name || t("volleyballBoard.singleMatch"),
           statusBadge: currentPeriod,
           onFinish: canEdit ? handleFinalizeMatch : undefined,
         }}
@@ -666,7 +666,7 @@ export default function BasketballScoreboard({
                   <span className="material-symbols-outlined text-sm">
                     {isClockRunning ? "pause" : "play_arrow"}
                   </span>
-                  {isClockRunning ? (locale === "pt" ? "Pausar" : "Pause") : (locale === "pt" ? "Iniciar" : "Start")}
+                  {isClockRunning ? t("basketballBoard.pause") : t("basketballBoard.start")}
                 </button>
                 <button
                   onClick={() => setQuarterSeconds(defaultQuarterMinutes * 60)}
@@ -679,7 +679,7 @@ export default function BasketballScoreboard({
                   type="button"
                   onClick={() => setIsSubModalOpen(true)}
                   className="hidden compact:inline-flex h-8 px-2.5 bg-surface-container-high hover:bg-surface-container-highest text-text-secondary hover:text-text-primary rounded-lg border border-outline-variant transition-colors cursor-pointer items-center gap-1 text-xs font-medium"
-                  title={locale === "pt" ? "Substituição" : "Substitution"}
+                  title={t("volleyballBoard.substitution")}
                 >
                   <span className="material-symbols-outlined text-[14px]">swap_horiz</span>
                   <span>Sub</span>
@@ -717,12 +717,12 @@ export default function BasketballScoreboard({
       )}
 
       {/* Quarter by Quarter Breakdown Table */}
-      <ScoreboardSummaryCard title={locale === "pt" ? "Resumo por Período" : "Quarter Breakdown"}>
+      <ScoreboardSummaryCard title={t("basketballBoard.quarterBreakdown")}>
         <div className="overflow-x-auto">
           <table className="w-full text-center text-sm">
             <thead>
               <tr className="border-b border-outline-variant text-text-muted text-xs font-medium">
-                <th className="py-2.5 px-4 text-left">{locale === "pt" ? "Equipa" : "Team"}</th>
+                <th className="py-2.5 px-4 text-left">{t("volleyballBoard.team")}</th>
                 <th className="py-2.5 px-3">Q1</th>
                 <th className="py-2.5 px-3">Q2</th>
                 <th className="py-2.5 px-3">Q3</th>
@@ -769,11 +769,7 @@ export default function BasketballScoreboard({
         onClose={() => setIsFinalizeModalOpen(false)}
         onConfirm={confirmFinalizeMatch}
         title={translations.scoreboard.endMatch}
-        message={
-          locale === "pt"
-            ? "Tens a certeza que queres terminar este jogo de Basquetebol?"
-            : "Are you sure you want to end this Basketball match?"
-        }
+        message={t("basketballBoard.finishConfirmMessage")}
         confirmText={translations.scoreboard.endMatch}
         cancelText={t("common.cancel")}
         isDanger

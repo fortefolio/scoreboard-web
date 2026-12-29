@@ -1338,6 +1338,9 @@ export const pt: Translations = {
     noTournamentsDesc: "Não existem torneios correspondentes aos filtros selecionados.",
     noMatchesTitle: "Nenhum jogo encontrado",
     noMatchesDesc: "Não existem jogos correspondentes aos filtros selecionados.",
+    publicProfile: "Perfil Público",
+    noPublicMatches: "Nenhum jogo público encontrado.",
+    noPublicTournaments: "Nenhum torneio público encontrado.",
   },
   browserPush: {
     vapidMissing: "Chave VAPID Web Push não configurada.",
@@ -1351,5 +1354,14 @@ export const pt: Translations = {
     updating: "A guardar...",
     disableBtn: "Desativar",
     enableBtn: "Ativar no navegador",
+  },
+  basketballBoard: {
+    matchFinished: "Jogo terminado!",
+    home: "Casa",
+    away: "Visitante",
+    pause: "Pausar",
+    start: "Iniciar",
+    quarterBreakdown: "Resumo por Período",
+    finishConfirmMessage: "Tens a certeza que queres terminar este jogo de Basquetebol?",
   },
 };
