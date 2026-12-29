@@ -27,8 +27,7 @@ export default function SavedTeamsModal({
   userId,
   onTeamsUpdated,
 }: SavedTeamsModalProps) {
-  const { t, locale } = useTranslation();
-  const isPt = locale === "pt";
+  const { t } = useTranslation();
 
   const [teams, setTeams] = useState<SavedTeam[]>([]);
   const [loading, setLoading] = useState(true);
@@ -81,7 +80,7 @@ export default function SavedTeamsModal({
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) {
-      toast.error(isPt ? "Introduz o nome da equipa." : "Please enter a team name.");
+      toast.error(t("savedTeams.enterTeamName"));
       return;
     }
 
@@ -100,7 +99,7 @@ export default function SavedTeamsModal({
           .eq("id", editingId)
           .eq("owner_id", userId);
         if (error) throw error;
-        toast.success(isPt ? "Equipa atualizada!" : "Team updated!");
+        toast.success(t("savedTeams.teamUpdated"));
       } else {
         const { error } = await supabase.from("saved_teams").insert({
           owner_id: userId,
@@ -109,13 +108,13 @@ export default function SavedTeamsModal({
           players,
         });
         if (error) throw error;
-        toast.success(isPt ? "Equipa guardada!" : "Team saved!");
+        toast.success(t("savedTeams.teamSaved"));
       }
 
       resetEditor();
       await loadTeams();
     } catch (err: any) {
-      toast.error(err?.message || (isPt ? "Erro ao guardar equipa." : "Failed to save team."));
+      toast.error(err?.message || t("savedTeams.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -133,7 +132,7 @@ export default function SavedTeamsModal({
       return;
     }
     if (editingId === id) resetEditor();
-    toast.success(isPt ? "Equipa eliminada." : "Team deleted.");
+    toast.success(t("savedTeams.teamDeleted"));
     await loadTeams();
   };
 
@@ -145,12 +144,10 @@ export default function SavedTeamsModal({
         <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant">
           <div>
             <h2 className="text-base font-semibold text-text-primary">
-              {isPt ? "Equipas Guardadas" : "Saved Teams & Rosters"}
+              {t("savedTeams.title")}
             </h2>
             <p className="text-[11px] text-text-muted">
-              {isPt
-                ? "Reutiliza equipas e plantéis ao criar jogos ou torneios."
-                : "Reuse team names and rosters when creating matches or tournaments."}
+              {t("savedTeams.subtitle")}
             </p>
           </div>
           <button
@@ -174,8 +171,8 @@ export default function SavedTeamsModal({
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-text-primary">
                 {editingId
-                  ? isPt ? "Editar Equipa" : "Edit Team"
-                  : isPt ? "Nova Equipa" : "New Saved Team"}
+                  ? t("savedTeams.editTeam")
+                  : t("savedTeams.newTeam")}
               </span>
               {editingId && (
                 <button
@@ -183,7 +180,7 @@ export default function SavedTeamsModal({
                   onClick={resetEditor}
                   className="text-[11px] text-text-muted hover:text-text-primary cursor-pointer"
                 >
-                  {isPt ? "Cancelar edição" : "Cancel edit"}
+                  {t("savedTeams.cancelEdit")}
                 </button>
               )}
             </div>
@@ -194,14 +191,14 @@ export default function SavedTeamsModal({
                 maxLength={80}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder={isPt ? "Nome da equipa (ex. SL Benfica)" : "Team name (e.g. Lisbon Lions)"}
+                placeholder={t("savedTeams.teamNamePlaceholderLong")}
                 className="w-full px-3 py-2 bg-surface-container-high rounded-lg border border-outline-variant text-xs text-text-primary outline-none focus:border-outline-focus"
               />
               <SelectField
                 value={sportType}
                 onChange={setSportType}
                 options={[
-                  { value: "", label: isPt ? "Qualquer Modalidade" : "Any Sport" },
+                  { value: "", label: t("savedTeams.anySport") },
                   ...SUPPORTED_SPORTS.map((s) => ({
                     value: s.value,
                     label: getSportTranslation(s.value, t),
@@ -212,9 +209,7 @@ export default function SavedTeamsModal({
 
             <div>
               <label className="block text-[11px] text-text-muted mb-1">
-                {isPt
-                  ? "Jogadores (1 por linha, ex: '10, João Neves' ou 'Diogo Costa')"
-                  : "Players (1 per line, e.g. '10, John Doe' or 'Jane Smith')"}
+                {t("savedTeams.playersHint")}
               </label>
               <textarea
                 rows={4}
@@ -232,10 +227,10 @@ export default function SavedTeamsModal({
                 className="px-4 py-2 rounded-lg bg-text-primary hover:bg-white text-surface-container-lowest text-xs font-medium transition-colors cursor-pointer disabled:opacity-40"
               >
                 {saving
-                  ? isPt ? "A guardar..." : "Saving..."
+                  ? t("savedTeams.saving")
                   : editingId
-                  ? isPt ? "Atualizar Equipa" : "Update Team"
-                  : isPt ? "Guardar Equipa" : "Save Team"}
+                  ? t("savedTeams.updateTeam")
+                  : t("savedTeams.saveTeam")}
               </button>
             </div>
           </form>
@@ -243,14 +238,14 @@ export default function SavedTeamsModal({
           {/* Saved Teams List */}
           <div>
             <h3 className="text-xs font-semibold text-text-muted uppercase tracking-wider mb-2.5">
-              {isPt ? "As Tuas Equipas" : "Your Saved Teams"} ({teams.length})
+              {t("savedTeams.yourTeams")} ({teams.length})
             </h3>
 
             {loading ? (
               <div className="py-6 text-center text-xs text-text-muted">Loading...</div>
             ) : teams.length === 0 ? (
               <div className="py-8 text-center text-xs text-text-muted border border-dashed border-outline-variant rounded-xl">
-                {isPt ? "Ainda não tens equipas guardadas." : "No saved teams yet."}
+                {t("savedTeams.noSavedTeams")}
               </div>
             ) : (
               <div className="divide-y divide-outline-variant border border-outline-variant rounded-xl overflow-hidden bg-surface-container-low">
@@ -269,7 +264,7 @@ export default function SavedTeamsModal({
                       </div>
                       <p className="text-[11px] text-text-muted mt-0.5">
                         {team.players?.length || 0}{" "}
-                        {isPt ? "jogadores" : team.players?.length === 1 ? "player" : "players"}
+                        {team.players?.length === 1 ? t("savedTeams.playerOne") : t("savedTeams.playerMany")}
                       </p>
                     </div>
 
@@ -279,14 +274,14 @@ export default function SavedTeamsModal({
                         onClick={() => handleEdit(team)}
                         className="px-2.5 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant text-[11px] text-text-primary cursor-pointer"
                       >
-                        {isPt ? "Editar" : "Edit"}
+                        {t("savedTeams.edit")}
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDelete(team.id)}
                         className="px-2.5 py-1.5 rounded-lg bg-error/10 hover:bg-error/20 border border-error/30 text-[11px] text-error cursor-pointer"
                       >
-                        {isPt ? "Eliminar" : "Delete"}
+                        {t("savedTeams.delete")}
                       </button>
                     </div>
                   </div>

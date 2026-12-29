@@ -1184,4 +1184,33 @@ export interface Translations {
     errorTitle: string;
     invalidCodeTitle: string;
   };
+  savedTeams: {
+    enterTeamName: string;
+    teamUpdated: string;
+    teamSaved: string;
+    saveFailed: string;
+    teamDeleted: string;
+    title: string;
+    titleShort: string;
+    subtitle: string;
+    editTeam: string;
+    newTeam: string;
+    cancelEdit: string;
+    cancel: string;
+    teamNamePlaceholderLong: string;
+    teamNamePlaceholder: string;
+    anySport: string;
+    playersHint: string;
+    saving: string;
+    updateTeam: string;
+    update: string;
+    saveTeam: string;
+    yourTeams: string;
+    noSavedTeams: string;
+    playerOne: string;
+    playerMany: string;
+    tapToPick: string;
+    edit: string;
+    delete: string;
+  };
 }
