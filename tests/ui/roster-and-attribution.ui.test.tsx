@@ -294,7 +294,7 @@ describe("Web RosterModal, ScoreAttributionBar & SubstitutionModal", () => {
     );
 
     expect(screen.getByText("5/5")).toBeTruthy();
-    expect(screen.getByText(/5 substituições atingido|limit \(5\) reached/i)).toBeTruthy();
+    expect(screen.getByText(/5 substituições atingido|Limit of 5 substitutions reached/i)).toBeTruthy();
   });
 
   it("EventAttributionModal updates scorer and assist by p_event_id", async () => {
@@ -376,7 +376,7 @@ describe("Web RosterModal, ScoreAttributionBar & SubstitutionModal", () => {
 
     // Bruno is currently on court for Alice, so picking Bruno forces Alice as Player In
     await user.click(screen.getByRole("button", { name: "#2 Bruno" }));
-    expect(screen.getByText(/FIVB rule: Bruno may only be replaced by Alice|Regra FIVB: Bruno só pode ser substituído por Alice/i)).toBeTruthy();
+    expect(screen.getByText(/FIVB rule: Bruno can only be replaced by Alice|Regra FIVB: Bruno só pode ser substituído por Alice/i)).toBeTruthy();
     expect(screen.getByRole("button", { name: "#1 Alice" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "#4 Diogo" })).toBeNull();
   });
