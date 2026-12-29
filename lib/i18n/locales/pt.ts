@@ -1316,6 +1316,7 @@ export const pt: Translations = {
     saveFailed: "Erro ao guardar plantel.",
     title: "Plantéis & Jogadores",
     instructions: "Cole uma lista, tabela Excel/Sheets ou importe .csv/.txt (ex: 10 João Silva). Não inclua emails ou telefones.",
+    pasteListHint: "Cola uma lista (um jogador por linha, ex: \"10 Silva\" ou \"Silva\"). Máx {max}.",
     parsedCount: "{count} / 30 jogadores detetados",
     importAria: "Importar CSV ou TXT",
     importBtn: "Importar .csv / .txt",
@@ -1388,5 +1389,20 @@ export const pt: Translations = {
     drawnShort: "E",
     lostShort: "D",
     advanceLegend: "Linhas destacadas avançam para a Fase Eliminatória",
+  },
+  americanoStandings: {
+    roundGenerated: "Ronda {n} gerada com sucesso!",
+    generateFailed: "Erro ao gerar ronda.",
+    loading: "A carregar classificação...",
+    subtitle: "Classificação individual por pontos acumulados",
+    generating: "A gerar...",
+    generateRound: "Gerar Ronda {n}",
+    player: "Jogador",
+  },
+  resetPassword: {
+    updatedTitle: "Palavra-Passe Atualizada",
+    updatedDesc: "A tua palavra-passe foi atualizada com sucesso. Podes voltar à aplicação ScoreBoard.",
+    verifyingAuth: "A verificar autorização...",
+    enterNewPassword: "Introduz a tua nova palavra-passe de acesso.",
   },
 };

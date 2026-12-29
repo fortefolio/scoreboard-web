@@ -1316,6 +1316,7 @@ export const en: Translations = {
     saveFailed: "Failed to save roster.",
     title: "Team Rosters",
     instructions: "Paste a list, Excel/Sheets columns, or import .csv/.txt (e.g. 10 João Silva). Do not include emails or phone numbers.",
+    pasteListHint: "Paste a list (one player per line, e.g. \"10 Silva\" or \"Silva\"). Max {max}.",
     parsedCount: "{count} / 30 players parsed",
     importAria: "Import CSV or TXT",
     importBtn: "Import .csv / .txt",
@@ -1388,5 +1389,20 @@ export const en: Translations = {
     drawnShort: "D",
     lostShort: "L",
     advanceLegend: "Highlighted rows advance to the Knockout Stage",
+  },
+  americanoStandings: {
+    roundGenerated: "Round {n} generated!",
+    generateFailed: "Failed to generate round.",
+    loading: "Loading standings...",
+    subtitle: "Individual leaderboard by cumulative points",
+    generating: "Generating...",
+    generateRound: "Generate Round {n}",
+    player: "Player",
+  },
+  resetPassword: {
+    updatedTitle: "Password Updated",
+    updatedDesc: "Your password has been successfully updated. You can return to the ScoreBoard app.",
+    verifyingAuth: "Verifying authorization...",
+    enterNewPassword: "Enter your new access password.",
   },
 };

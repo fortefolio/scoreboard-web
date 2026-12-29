@@ -24,10 +24,7 @@ function ResetPasswordContent() {
   const effectiveLocale =
     langParam === "pt" || langParam === "en"
       ? langParam
-      : locale === "pt"
-      ? "pt"
-      : "en";
-  const isPt = effectiveLocale === "pt";
+      : locale;
 
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -94,7 +91,7 @@ function ResetPasswordContent() {
         }
       }
     } catch (err: any) {
-      setErrorMsg(err?.message || (isPt ? "Erro ao atualizar palavra-passe." : "Error updating password."));
+      setErrorMsg(err?.message || t("settingsPage.passwordUpdateError"));
     } finally {
       setLoading(false);
     }
@@ -110,12 +107,10 @@ function ResetPasswordContent() {
         </div>
 
         <h1 className="font-headline text-2xl font-black uppercase tracking-tight text-on-surface mb-2">
-          {isPt ? "Palavra-Passe Atualizada" : "Password Updated"}
+          {t("resetPassword.updatedTitle")}
         </h1>
         <p className="text-sm text-on-surface-variant/80 mb-8 leading-relaxed">
-          {isPt
-            ? "A tua palavra-passe foi atualizada com sucesso. Podes voltar à aplicação ScoreBoard."
-            : "Your password has been updated. You can now return to the ScoreBoard app."}
+          {t("resetPassword.updatedDesc")}
         </p>
 
         <div className="space-y-3">
@@ -123,13 +118,13 @@ function ResetPasswordContent() {
             href="scoreboard://"
             className="block w-full bg-text-primary text-surface-container-lowest hover:bg-white py-3 rounded-xl font-label text-xs font-bold uppercase tracking-wider transition-colors"
           >
-            {isPt ? "Abrir na App ScoreBoard" : "Open ScoreBoard App"}
+            {t("authConfirm.openApp")}
           </a>
           <Link
             href="/"
             className="block w-full bg-surface-container hover:bg-surface-container-high text-text-primary py-3 rounded-xl font-label text-xs font-bold uppercase tracking-wider border border-outline-variant transition-colors"
           >
-            {isPt ? "Continuar na Web" : "Continue on Web"}
+            {t("authConfirm.continueWeb")}
           </Link>
         </div>
       </div>
@@ -141,7 +136,7 @@ function ResetPasswordContent() {
       <div className="w-full max-w-md bg-surface-container-low border border-outline-variant/10 rounded-[2.5rem] p-8 text-center shadow-2xl">
         <div className="w-16 h-16 mx-auto mb-6 border-4 border-text-muted/30 border-t-text-primary rounded-full animate-spin" />
         <h2 className="font-headline text-2xl font-black uppercase tracking-tight text-on-surface mb-2">
-          {locale === "pt" ? "A verificar autorização..." : "Verifying authorization..."}
+          {t("resetPassword.verifyingAuth")}
         </h2>
       </div>
     );
@@ -154,9 +149,7 @@ function ResetPasswordContent() {
           {t("auth.resetPassword")}
         </h1>
         <p className="text-xs text-on-surface-variant">
-          {locale === "pt"
-            ? "Introduz a tua nova palavra-passe de acesso."
-            : "Enter your new account password below."}
+          {t("resetPassword.enterNewPassword")}
         </p>
       </div>
 

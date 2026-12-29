@@ -1311,6 +1311,7 @@ export interface Translations {
     saveFailed: string;
     title: string;
     instructions: string;
+    pasteListHint: string;
     parsedCount: string;
     importAria: string;
     importBtn: string;
@@ -1383,5 +1384,20 @@ export interface Translations {
     drawnShort: string;
     lostShort: string;
     advanceLegend: string;
+  };
+  americanoStandings: {
+    roundGenerated: string;
+    generateFailed: string;
+    loading: string;
+    subtitle: string;
+    generating: string;
+    generateRound: string;
+    player: string;
+  };
+  resetPassword: {
+    updatedTitle: string;
+    updatedDesc: string;
+    verifyingAuth: string;
+    enterNewPassword: string;
   };
 }
