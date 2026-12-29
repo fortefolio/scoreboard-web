@@ -1445,6 +1445,7 @@ export interface Translations {
   umpiringPage: {
     signInSubtitle: string;
     openScoreboard: string;
+    scoreMatch: string;
     emptyTitle: string;
     emptySubtitle: string;
   };
@@ -1460,5 +1461,10 @@ export interface Translations {
     scanHint: string;
     copyLink: string;
     share: string;
+    shareLink: string;
+  };
+  authModal: {
+    enter6DigitCode: string;
+    twoFactorVerify: string;
   };
 }

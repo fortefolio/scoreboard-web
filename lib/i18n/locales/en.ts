@@ -1450,6 +1450,7 @@ export const en: Translations = {
   umpiringPage: {
     signInSubtitle: "You need to be signed in to view matches assigned to you for officiating.",
     openScoreboard: "Open Scoreboard",
+    scoreMatch: "Score Match",
     emptyTitle: "No assigned matches",
     emptySubtitle: "Matches where another organizer invites you as referee will appear here.",
   },
@@ -1465,5 +1466,10 @@ export const en: Translations = {
     scanHint: "Scan with your phone camera to open live",
     copyLink: "Copy Link",
     share: "Share",
+    shareLink: "Share Link",
+  },
+  authModal: {
+    enter6DigitCode: "Enter the 6-digit code.",
+    twoFactorVerify: "2FA Verification",
   },
 };

@@ -1450,6 +1450,7 @@ export const es: Translations = {
   umpiringPage: {
     signInSubtitle: "Debes iniciar sesión para ver los partidos asignados para arbitrar.",
     openScoreboard: "Abrir Marcador",
+    scoreMatch: "Puntuar Partido",
     emptyTitle: "Sin partidos asignados",
     emptySubtitle: "Los partidos en los que otro organizador te invite como árbitro aparecerán aquí.",
   },
@@ -1465,5 +1466,10 @@ export const es: Translations = {
     scanHint: "Escanea con tu cámara para abrir en directo",
     copyLink: "Copiar Enlace",
     share: "Compartir",
+    shareLink: "Compartir Enlace",
+  },
+  authModal: {
+    enter6DigitCode: "Introduce el código de 6 dígitos.",
+    twoFactorVerify: "Verificación 2FA",
   },
 };

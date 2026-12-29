@@ -20,8 +20,7 @@ const MATCHES_PER_PAGE = 12;
 function UmpireMatchesContent() {
   const router = useRouter();
   const { user, supabase } = useAuth();
-  const { t, locale } = useTranslation();
-  const isPt = locale === "pt";
+  const { t } = useTranslation();
 
   const [matches, setMatches] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -99,11 +98,7 @@ function UmpireMatchesContent() {
             setSearchQuery(val);
             setCurrentPage(1);
           }}
-          searchPlaceholder={
-            isPt
-              ? "Pesquisar jogos, torneios ou @utilizadores..."
-              : "Search matches, tournaments, or @users..."
-          }
+          searchPlaceholder={t("feedHeader.searchLong")}
           sportFilter={sportFilter}
           onSportChange={(val) => {
             setSportFilter(val);
@@ -132,12 +127,10 @@ function UmpireMatchesContent() {
               sports
             </span>
             <p className="font-semibold text-sm text-text-primary mb-1">
-              {isPt ? "Sem jogos atribuídos" : "No assigned matches"}
+              {t("umpiringPage.emptyTitle")}
             </p>
             <p className="text-xs text-text-muted max-w-sm">
-              {isPt
-                ? "Os jogos em que fores convidado como árbitro vão aparecer aqui."
-                : "Matches where another organizer assigns you as umpire will appear here."}
+              {t("umpiringPage.emptySubtitle")}
             </p>
           </div>
         ) : (
@@ -166,7 +159,7 @@ function UmpireMatchesContent() {
                         <button
                           onClick={() => router.push(`/match/${m.id}/scoreboard`)}
                           className="p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-surface-container-highest transition-colors cursor-pointer"
-                          title={isPt ? "Pontuar Jogo" : "Score Match"}
+                          title={t("umpiringPage.scoreMatch")}
                         >
                           <span className="material-symbols-outlined text-[16px]">scoreboard</span>
                         </button>
