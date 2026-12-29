@@ -82,16 +82,16 @@ export default function VolleyballScoreboard({
   const isVolleySport = !isBadminton && !isTableTennis && !isPickleball;
   const statTagOptions = isVolleySport
     ? [
-        { key: "Spike", label: locale === "pt" ? "Ataque" : "Spike" },
-        { key: "Block", label: locale === "pt" ? "Bloco" : "Block" },
-        { key: "Ace", label: locale === "pt" ? "Ás" : "Ace" },
-        { key: "Opp. Error", label: locale === "pt" ? "Erro Adv." : "Opp. Error" },
+        { key: "Spike", label: t("volleyballBoard.statSpike") },
+        { key: "Block", label: t("volleyballBoard.statBlock") },
+        { key: "Ace", label: t("volleyballBoard.statAce") },
+        { key: "Opp. Error", label: t("volleyballBoard.statOppError") },
       ]
     : [
         { key: "Winner", label: "Winner" },
-        { key: "Ace", label: locale === "pt" ? "Ás" : "Ace" },
-        { key: "Forced Error", label: locale === "pt" ? "Erro Forçado" : "Forced Error" },
-        { key: "Unforced Error", label: locale === "pt" ? "Erro Não Forçado" : "Unforced Error" },
+        { key: "Ace", label: t("volleyballBoard.statAce") },
+        { key: "Forced Error", label: t("volleyballBoard.statForcedError") },
+        { key: "Unforced Error", label: t("volleyballBoard.statUnforcedError") },
       ];
 
   const teamHome = matchData?.participants?.[0]?.name || "Equipa A";
@@ -451,7 +451,7 @@ export default function VolleyballScoreboard({
     });
 
     if (!error) {
-      toast.success(locale === "pt" ? "Encontro terminado!" : "Match finished!");
+      toast.success(t("volleyballBoard.matchFinished"));
     }
   };
 
@@ -511,7 +511,7 @@ export default function VolleyballScoreboard({
             </span>
           ) : (
             <span className="inline-flex items-center text-text-muted text-xs compact:text-[11px] font-medium px-2 py-0.5">
-              {locale === "pt" ? "Receção" : "Receiving"}
+              {t("volleyballBoard.receiving")}
             </span>
           )
         }
@@ -569,7 +569,7 @@ export default function VolleyballScoreboard({
             title={translations.scoreboard.timeout}
           >
             <span className="landscape-compact:hidden">{translations.scoreboard.timeout}</span>
-            <span className="hidden landscape-compact:inline" aria-hidden="true">{locale === "pt" ? "Desc" : "TO"}</span>
+            <span className="hidden landscape-compact:inline" aria-hidden="true">{t("volleyballBoard.toShort")}</span>
           </ScoreboardActionButton>
           <ScoreboardActionButton
             variant="secondary"
@@ -578,7 +578,7 @@ export default function VolleyballScoreboard({
             title={translations.scoreboard.volleyball.toggleServe}
           >
             <span className="landscape-compact:hidden">{translations.scoreboard.volleyball.toggleServe}</span>
-            <span className="hidden landscape-compact:inline" aria-hidden="true">{locale === "pt" ? "Srv" : "Srv"}</span>
+            <span className="hidden landscape-compact:inline" aria-hidden="true">{t("volleyballBoard.srvShort")}</span>
           </ScoreboardActionButton>
         </div>
       </div>
@@ -587,11 +587,7 @@ export default function VolleyballScoreboard({
 
   const handleToggleStats = () => {
     if (!isPro) {
-      toast.info(
-        locale === "pt"
-          ? "O modo de estatísticas detalhadas (Ataque, Bloco, Ás, Erro) é exclusivo do plano PRO."
-          : "Detailed Stat Mode (Spike, Block, Ace, Error) is available on ScoreBoard PRO."
-      );
+      toast.info(t("volleyballBoard.proStatsInfo"));
       return;
     }
     setDetailedStatsEnabled((prev) => {
@@ -610,9 +606,7 @@ export default function VolleyballScoreboard({
           ? detailedStatsEnabled
             ? "Detailed stats enabled"
             : "Enable detailed stats"
-          : locale === "pt"
-          ? "Estatísticas detalhadas (PRO)"
-          : "Detailed stats (PRO)"
+          : t("volleyballBoard.detailedStatsPro")
       }
       className={`${
         compact ? "h-7 px-2 text-[11px]" : "px-2.5 py-1.5 text-xs"
@@ -646,9 +640,7 @@ export default function VolleyballScoreboard({
               {translations.scoreboard.volleyball.firstServePrompt}
             </h3>
             <p className="text-xs text-text-muted mt-1 mb-5">
-              {locale === "pt"
-                ? "Escolhe quem serve primeiro para iniciar o jogo"
-                : "Choose who serves first to start the match"}
+              {t("volleyballBoard.chooseFirstServer")}
             </p>
             <div className="flex flex-col sm:flex-row gap-2.5">
               {[0, 1].map((idx) => (
@@ -659,7 +651,7 @@ export default function VolleyballScoreboard({
                   className="flex-1 bg-text-primary hover:bg-white text-surface-container-lowest py-2.5 px-4 rounded-lg text-xs font-medium transition-colors disabled:opacity-50 cursor-pointer truncate"
                 >
                   {matchData.participants?.[idx]?.name ||
-                    (locale === "pt" ? `Equipa ${idx + 1}` : `Team ${idx + 1}`)}
+                    t("volleyballBoard.teamNumber", { n: idx + 1 })}
                 </button>
               ))}
             </div>
@@ -669,7 +661,7 @@ export default function VolleyballScoreboard({
                 className="inline-flex items-center gap-1.5 mt-4 text-xs text-text-muted hover:text-text-primary transition-colors"
               >
                 <span className="material-symbols-outlined text-sm">arrow_back</span>
-                {locale === "pt" ? "Voltar ao jogo" : "Back to match"}
+                {t("volleyballBoard.backToMatch")}
               </Link>
             )}
           </div>
@@ -680,7 +672,7 @@ export default function VolleyballScoreboard({
       <ScoreboardHeader
         sportType={matchData.sport_type}
         sportLabel={getSportTranslation(matchData.sport_type, t)}
-        eventName={matchData?.tournaments?.name || (locale === "pt" ? "Jogo Isolado" : "Single Match")}
+        eventName={matchData?.tournaments?.name || t("volleyballBoard.singleMatch")}
         teamHome={teamHome}
         teamAway={teamAway}
         rightSlot={
@@ -696,10 +688,10 @@ export default function VolleyballScoreboard({
                       ? "bg-surface-container-highest text-text-primary border-outline"
                       : "bg-surface-container-high hover:bg-surface-container-highest text-text-secondary hover:text-text-primary border-outline-variant"
                   }`}
-                  title={locale === "pt" ? "Trocar lados (apenas visual)" : "Swap sides (console only)"}
+                  title={t("volleyballBoard.swapSidesConsole")}
                 >
                   <span className="material-symbols-outlined text-[15px]">sync_alt</span>
-                  <span className="hidden sm:inline">{locale === "pt" ? "Trocar" : "Swap"}</span>
+                  <span className="hidden sm:inline">{t("volleyballBoard.swap")}</span>
                 </button>
                 {renderStatsButton(false)}
               </>
@@ -709,7 +701,7 @@ export default function VolleyballScoreboard({
                 type="button"
                 onClick={() => setIsSubModalOpen(true)}
                 className="px-2.5 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-text-secondary hover:text-text-primary border border-outline-variant text-xs font-medium flex items-center gap-1 cursor-pointer"
-                title={locale === "pt" ? "Substituição" : "Substitution"}
+                title={t("volleyballBoard.substitution")}
               >
                 <span className="material-symbols-outlined text-[15px]">swap_horiz</span>
                 <span>Sub</span>
@@ -752,9 +744,7 @@ export default function VolleyballScoreboard({
             <div className="bg-sky-500/10 border border-sky-500/30 px-4 py-2.5 rounded-xl flex items-center gap-2.5">
               <span className="material-symbols-outlined text-sky-400 text-base">timer</span>
               <p className="text-sky-200 text-xs font-medium">
-                {locale === "pt"
-                  ? "Tempo Técnico Obrigatório (21 pts)"
-                  : "Technical Timeout (21 pts)"}
+                {t("volleyballBoard.techTimeout21")}
               </p>
             </div>
           )}
@@ -763,19 +753,17 @@ export default function VolleyballScoreboard({
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="material-symbols-outlined text-amber-400 text-base shrink-0">sync_alt</span>
                 <p className="text-amber-200 text-xs font-medium">
-                  {locale === "pt"
-                    ? `Troca de Campo Obrigatória (${
-                        isBeachVolleyball
-                          ? isDecidingSet
-                            ? "múltiplos de 5 pontos"
-                            : "múltiplos de 7 pontos"
-                          : isBadminton
-                          ? "11 pontos na negra"
-                          : isTableTennis
-                          ? "5 pontos na negra"
-                          : "8 pontos na negra"
-                      })`
-                    : "Mandatory Court Switch"}
+                  {t("volleyballBoard.courtSwitchTitle", {
+                    reason: isBeachVolleyball
+                      ? isDecidingSet
+                        ? t("volleyballBoard.courtSwitchBeachDeciding")
+                        : t("volleyballBoard.courtSwitchBeachRegular")
+                      : isBadminton
+                      ? t("volleyballBoard.courtSwitchBadminton")
+                      : isTableTennis
+                      ? t("volleyballBoard.courtSwitchTableTennis")
+                      : t("volleyballBoard.courtSwitchDefault"),
+                  })}
                 </p>
               </div>
               {canEdit && (
@@ -785,7 +773,7 @@ export default function VolleyballScoreboard({
                   className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 border border-amber-400/40 text-xs font-medium flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
                 >
                   <span className="material-symbols-outlined text-[14px]">sync_alt</span>
-                  <span>{locale === "pt" ? "Trocar lados" : "Swap sides"}</span>
+                  <span>{t("volleyballBoard.swapSides")}</span>
                 </button>
               )}
             </div>
@@ -822,7 +810,7 @@ export default function VolleyballScoreboard({
         compactHeader={{
           sportType: matchData.sport_type,
           sportLabel: getSportTranslation(matchData.sport_type, t),
-          eventName: matchData?.tournaments?.name || (locale === "pt" ? "Jogo Isolado" : "Single Match"),
+          eventName: matchData?.tournaments?.name || t("volleyballBoard.singleMatch"),
           statusBadge: `Set ${currentSetNum}`,
           extraActions: canEdit ? renderStatsButton(true) : undefined,
           onFinish: canEdit ? handleFinalizeMatch : undefined,
@@ -849,7 +837,7 @@ export default function VolleyballScoreboard({
 
             {/* Set Match Status Info */}
             <div className="flex items-center gap-2 mt-3 compact:mt-1.5 text-xs compact:text-[11px] text-text-muted">
-              <span>{locale === "pt" ? `Melhor de ${defaultMaxSets} Sets` : `Best of ${defaultMaxSets} Sets`}</span>
+              <span>{t("volleyballBoard.bestOfSets", { n: defaultMaxSets })}</span>
               <span>•</span>
               <span>{translations.scoreboard.volleyball.deuceAdv2}</span>
             </div>
@@ -859,7 +847,7 @@ export default function VolleyballScoreboard({
                 type="button"
                 onClick={() => setIsSubModalOpen(true)}
                 className="hidden compact:inline-flex mt-2 px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-text-secondary hover:text-text-primary border border-outline-variant text-xs font-medium items-center gap-1 cursor-pointer"
-                title={locale === "pt" ? "Substituição" : "Substitution"}
+                title={t("volleyballBoard.substitution")}
               >
                 <span className="material-symbols-outlined text-[14px]">swap_horiz</span>
                 <span>Sub</span>
@@ -898,12 +886,12 @@ export default function VolleyballScoreboard({
       )}
 
       {/* Set by Set Breakdown Table */}
-      <ScoreboardSummaryCard title={locale === "pt" ? "Resumo por Set" : "Set Summary"}>
+      <ScoreboardSummaryCard title={t("volleyballBoard.setSummary")}>
         <div className="overflow-x-auto">
           <table className="w-full text-center text-sm">
             <thead>
               <tr className="border-b border-outline-variant text-text-muted text-xs font-medium">
-                <th className="py-2.5 px-4 text-left">{locale === "pt" ? "Equipa" : "Team"}</th>
+                <th className="py-2.5 px-4 text-left">{t("volleyballBoard.team")}</th>
                 {Array.from({ length: defaultMaxSets }).map((_, idx) => (
                   <th key={idx} className="py-2.5 px-3">Set {idx + 1}</th>
                 ))}
@@ -963,11 +951,7 @@ export default function VolleyballScoreboard({
         onClose={() => setIsFinalizeModalOpen(false)}
         onConfirm={confirmFinalizeMatch}
         title={translations.scoreboard.endMatch}
-        message={
-          locale === "pt"
-            ? "Tens a certeza que queres terminar este encontro de Voleibol?"
-            : "Are you sure you want to end this Volleyball match?"
-        }
+        message={t("volleyballBoard.finishConfirmMessage")}
         confirmText={translations.scoreboard.endMatch}
         cancelText={t("common.cancel")}
         isDanger

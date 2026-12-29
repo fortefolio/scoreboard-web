@@ -31,7 +31,6 @@ function MyTournamentsContent() {
   const searchParams = useSearchParams();
   const { user, supabase } = useAuth();
   const { t: tr, locale } = useTranslation();
-  const isPt = locale === "pt";
   const [tournaments, setTournaments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<"list" | "cards">("list");
@@ -248,9 +247,7 @@ function MyTournamentsContent() {
             setSearchQuery(val);
             setCurrentPage(1);
           }}
-          searchPlaceholder={
-            isPt ? "Pesquisar torneios..." : "Search tournaments..."
-          }
+          searchPlaceholder={tr("tournamentsPage.searchPlaceholder")}
           sportFilter={sportFilter}
           onSportChange={(val) => {
             setSportFilter(val);
@@ -358,7 +355,7 @@ function MyTournamentsContent() {
               <div className="sm:hidden flex flex-col gap-2.5">
                 {paginatedTournaments.map((tItem) => {
                   const isLive = tItem.status === "ongoing";
-                  const dateLocale = locale === "pt" ? "pt-PT" : "en-GB";
+                  const dateLocale = locale === "pt" ? "pt-PT" : locale === "es" ? "es-ES" : "en-GB";
                   const formatShort = (d?: string | null) =>
                     d
                       ? new Date(d).toLocaleDateString(dateLocale, {
@@ -463,11 +460,11 @@ function MyTournamentsContent() {
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-text-muted mb-1.5">
-                  {isPt ? "Nome do Torneio" : "Tournament Name"}
+                  {tr("tournamentsPage.nameLabel")}
                 </label>
                 <input 
                   className="w-full px-3.5 py-2.5 bg-surface-container-high rounded-lg border border-outline-variant text-text-primary text-xs outline-none focus:border-outline-focus transition-colors" 
-                  placeholder={isPt ? "ex: Open de Verão 2026" : "e.g. Summer Open 2026"}
+                  placeholder={tr("tournamentsPage.namePlaceholder")}
                   value={newName}
                   onChange={e => setNewName(e.target.value)}
                 />
@@ -476,7 +473,7 @@ function MyTournamentsContent() {
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-text-muted mb-1.5">
-                    {isPt ? "Modalidade" : "Sport Type"}
+                    {tr("tournamentsPage.sportLabel")}
                   </label>
                   <SelectField
                     value={newSport}
@@ -494,21 +491,21 @@ function MyTournamentsContent() {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-text-muted mb-1.5">
-                    {isPt ? "Formato Inicial" : "Initial Format"}
+                    {tr("tournamentsPage.initialFormat")}
                   </label>
                   <select
                     className="w-full px-3.5 py-2.5 bg-surface-container-high rounded-lg border border-outline-variant text-text-primary text-xs outline-none focus:border-outline-focus transition-colors"
                     value={stage1Type}
                     onChange={(e) => setStage1Type(e.target.value as any)}
                   >
-                    <option value="bracket">{isPt ? "Eliminação Direta (Quadro)" : "Single Elimination (Bracket)"}</option>
-                    <option value="double_elimination">{isPt ? "Dupla Eliminação" : "Double Elimination"}</option>
-                    <option value="groups">{isPt ? "Grupos + Playoffs" : "Groups + Playoffs"}</option>
-                    <option value="league">{isPt ? "Liga (Todos contra Todos)" : "League (Round Robin)"}</option>
+                    <option value="bracket">{tr("tournamentsPage.formatBracket")}</option>
+                    <option value="double_elimination">{tr("tournamentsPage.formatDoubleElim")}</option>
+                    <option value="groups">{tr("tournamentsPage.formatGroups")}</option>
+                    <option value="league">{tr("tournamentsPage.formatLeague")}</option>
                     {newSport === "Padel" && (
                       <>
-                        <option value="americano">{isPt ? "Padel Americano (Individual)" : "Padel Americano (Individual)"}</option>
-                        <option value="mexicano">{isPt ? "Padel Mexicano (Dinâmico)" : "Padel Mexicano (Dynamic)"}</option>
+                        <option value="americano">{tr("tournamentsPage.formatAmericano")}</option>
+                        <option value="mexicano">{tr("tournamentsPage.formatMexicano")}</option>
                       </>
                     )}
                   </select>
@@ -518,17 +515,17 @@ function MyTournamentsContent() {
               {(stage1Type === "americano" || stage1Type === "mexicano") && (
                 <div>
                   <label className="block text-xs font-medium text-text-muted mb-1.5">
-                    {isPt ? "Pontos por Jogo" : "Points per Match"}
+                    {tr("tournamentsPage.pointsPerMatch")}
                   </label>
                   <select
                     className="w-full px-3.5 py-2.5 bg-surface-container-high rounded-lg border border-outline-variant text-text-primary text-xs outline-none focus:border-outline-focus transition-colors"
                     value={pointsPerMatch}
                     onChange={(e) => setPointsPerMatch(Number(e.target.value))}
                   >
-                    <option value={16}>16 {isPt ? "pontos" : "points"}</option>
-                    <option value={21}>21 {isPt ? "pontos" : "points"}</option>
-                    <option value={24}>24 {isPt ? "pontos" : "points"}</option>
-                    <option value={32}>32 {isPt ? "pontos" : "points"}</option>
+                    <option value={16}>{tr("tournamentsPage.pointsOption", { n: 16 })}</option>
+                    <option value={21}>{tr("tournamentsPage.pointsOption", { n: 21 })}</option>
+                    <option value={24}>{tr("tournamentsPage.pointsOption", { n: 24 })}</option>
+                    <option value={32}>{tr("tournamentsPage.pointsOption", { n: 32 })}</option>
                   </select>
                 </div>
               )}
@@ -536,12 +533,8 @@ function MyTournamentsContent() {
               <div>
                 <label className="block text-xs font-medium text-text-muted mb-1.5">
                   {stage1Type === "americano" || stage1Type === "mexicano"
-                    ? isPt
-                      ? "Máximo de Jogadores (4-32)"
-                      : "Max Players (4-32)"
-                    : isPt
-                    ? "Máximo de Equipas"
-                    : "Max Teams"}
+                    ? tr("tournamentsPage.maxPlayers")
+                    : tr("tournamentsPage.maxTeams")}
                 </label>
                 <input 
                   type="number" 
@@ -555,7 +548,7 @@ function MyTournamentsContent() {
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-text-muted mb-1.5">
-                    {isPt ? "Data de Início" : "Start Date"}
+                    {tr("tournamentsPage.startDate")}
                   </label>
                   <input 
                     type="date"
@@ -566,7 +559,7 @@ function MyTournamentsContent() {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-text-muted mb-1.5">
-                    {isPt ? "Data de Fim" : "End Date"}
+                    {tr("tournamentsPage.endDate")}
                   </label>
                   <input 
                     type="date"
@@ -581,27 +574,27 @@ function MyTournamentsContent() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-text-muted mb-1.5">
-                    {isPt ? "Cidade (Opcional)" : "City (Optional)"}
+                    {tr("tournamentsPage.cityOptional")}
                   </label>
                   <input
                     type="text"
                     maxLength={80}
                     value={locationCity}
                     onChange={(e) => setLocationCity(e.target.value)}
-                    placeholder={isPt ? "ex. Lisboa" : "e.g. Lisbon"}
+                    placeholder={tr("tournamentsPage.cityPlaceholder")}
                     className="w-full px-3.5 py-2.5 bg-surface-container-high rounded-xl border border-outline-variant text-text-primary text-xs font-medium outline-none focus:border-outline-focus transition-colors"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-text-muted mb-1.5">
-                    {isPt ? "País (Opcional)" : "Country (Optional)"}
+                    {tr("tournamentsPage.countryOptional")}
                   </label>
                   <input
                     type="text"
                     maxLength={80}
                     value={locationCountry}
                     onChange={(e) => setLocationCountry(e.target.value)}
-                    placeholder={isPt ? "ex. Portugal" : "e.g. Portugal"}
+                    placeholder={tr("tournamentsPage.countryPlaceholder")}
                     className="w-full px-3.5 py-2.5 bg-surface-container-high rounded-xl border border-outline-variant text-text-primary text-xs font-medium outline-none focus:border-outline-focus transition-colors"
                   />
                 </div>
@@ -609,14 +602,14 @@ function MyTournamentsContent() {
 
               <div>
                 <label className="block text-xs font-medium text-text-muted mb-1.5">
-                  {isPt ? "Visibilidade do Torneio" : "Tournament Visibility"}
+                  {tr("tournamentsPage.visibilityLabel")}
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   {(
                     [
-                      { value: "public", label: isPt ? "Público" : "Public" },
-                      { value: "unlisted", label: isPt ? "Não Listado" : "Unlisted" },
-                      { value: "private", label: isPt ? "Privado" : "Private" },
+                      { value: "public", label: tr("tournamentsPage.public") },
+                      { value: "unlisted", label: tr("tournamentsPage.unlisted") },
+                      { value: "private", label: tr("tournamentsPage.private") },
                     ] as const
                   ).map((opt) => (
                     <button
@@ -635,10 +628,10 @@ function MyTournamentsContent() {
                 </div>
                 <p className="mt-1.5 text-[11px] text-text-muted">
                   {visibility === 'public'
-                    ? (isPt ? 'Visível para todos na página inicial' : 'Visible to everyone on the landing page')
+                    ? tr("tournamentsPage.visibilityPublicHint")
                     : visibility === 'unlisted'
-                    ? (isPt ? 'Oculto da página inicial; acessível via link direto' : 'Hidden from landing page; accessible via direct link')
-                    : (isPt ? 'Visível apenas para si (organizador)' : 'Only visible to you (organizer)')}
+                    ? tr("tournamentsPage.visibilityUnlistedHint")
+                    : tr("tournamentsPage.visibilityPrivateHint")}
                 </p>
               </div>
 
@@ -658,7 +651,7 @@ function MyTournamentsContent() {
                   onClick={handleCreate} 
                   className="px-4 py-2 rounded-lg bg-text-primary hover:bg-white text-surface-container-lowest text-xs font-medium transition-colors cursor-pointer shadow-sm"
                 >
-                  {isPt ? "Criar Torneio" : "Create Tournament"}
+                  {tr("tournamentsPage.createTournament")}
                 </button>
               </div>
             </div>
