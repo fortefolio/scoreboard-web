@@ -30,15 +30,19 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
 
-  logging: {
-    fetches: {
-      fullUrl: true,
-    },
-    /* * New in 16.2: Forwards browser console errors directly to your 
-     * Beelink terminal during development.
-     */
-    browserToTerminal: true,
-  },
+  ...(process.env.NODE_ENV !== "production"
+    ? {
+        logging: {
+          fetches: {
+            fullUrl: true,
+          },
+          /* * New in 16.2: Forwards browser console errors directly to your
+           * Beelink terminal during development.
+           */
+          browserToTerminal: true,
+        },
+      }
+    : {}),
 
   experimental: {
     /* * Provides IntelliSense for your .env variables (Supabase URL/Key)

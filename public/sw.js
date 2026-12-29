@@ -94,9 +94,27 @@ self.addEventListener("push", (event) => {
   );
 });
 
+function resolveSafeTargetUrl(rawUrl) {
+  if (typeof rawUrl !== "string" || !rawUrl.trim()) {
+    return `${self.location.origin}/`;
+  }
+  try {
+    const parsed = new URL(rawUrl, self.location.origin);
+    if (
+      parsed.origin === self.location.origin &&
+      (parsed.protocol === "https:" || parsed.protocol === "http:")
+    ) {
+      return parsed.toString();
+    }
+  } catch {
+    // Fall back to root on malformed URL
+  }
+  return `${self.location.origin}/`;
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = event.notification.data?.url || "/";
+  const targetUrl = resolveSafeTargetUrl(event.notification.data?.url);
 
   event.waitUntil(
     self.clients

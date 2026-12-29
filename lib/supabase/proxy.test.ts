@@ -98,7 +98,7 @@ describe("updateSession — protected route guard", () => {
 
   it("passes an authenticated user through to a protected path", async () => {
     stubAuthed();
-    const res = await updateSession(makeRequest("/my-matches"));
+    const res = await updateSession(makeRequest("/my-matches", { authCookie: true }));
 
     expect(res.status).not.toBe(307);
     expect(res.headers.get("location")).toBeNull();

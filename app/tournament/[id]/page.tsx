@@ -568,6 +568,20 @@ function TournamentContent() {
   const handleCsvFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const isCsv =
+      file.name.toLowerCase().endsWith(".csv") ||
+      file.type === "text/csv" ||
+      file.type === "text/plain";
+    if (!isCsv) {
+      toast.error("Please select a .csv file.");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 512 * 1024) {
+      toast.error("CSV file is too large (max 512 KB).");
+      e.target.value = "";
+      return;
+    }
     const text = await file.text();
     setCsvText(text);
     e.target.value = "";

@@ -6,7 +6,9 @@ import { isProtectedPath } from "@/lib/auth/protected-routes";
 import { buildCspHeader } from "@/lib/security/csp";
 
 const SECURITY_HEADERS: Record<string, string> = {
-  "Strict-Transport-Security": "max-age=31536000; includeSubDomains; preload",
+  ...(process.env.NODE_ENV !== "development"
+    ? { "Strict-Transport-Security": "max-age=31536000; includeSubDomains; preload" }
+    : {}),
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
   "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -55,6 +57,17 @@ export async function updateSession(request: NextRequest) {
   const hasSupabaseAuthCookie = request.cookies
     .getAll()
     .some((cookie) => cookie.name.startsWith("sb-"));
+
+  // Immediately redirect unauthenticated visitors on protected routes without an Auth round-trip.
+  if (!hasSupabaseAuthCookie && isProtectedPath(pathname)) {
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = "/";
+    redirectUrl.searchParams.set("auth", "login");
+    redirectUrl.searchParams.set("next", pathname);
+    const redirectResponse = NextResponse.redirect(redirectUrl);
+    redirectResponse.headers.set("Cache-Control", "private, no-cache, no-store, must-revalidate");
+    return applySecurityHeaders(redirectResponse);
+  }
 
   // Skip the server-side auth round-trip for unauthenticated guests on public landing/match/pricing routes.
   if (!hasSupabaseAuthCookie && (pathname === "/" || pathname === "/pricing" || pathname.startsWith("/match/"))) {
