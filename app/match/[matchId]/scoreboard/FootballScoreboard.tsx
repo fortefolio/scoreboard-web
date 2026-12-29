@@ -636,7 +636,7 @@ export default function FootballScoreboard({
     });
 
     if (!error) {
-      toast.success(locale === "pt" ? "Jogo terminado com sucesso!" : "Match finished!");
+      toast.success(translations.scoreboard.football.matchFinishedToast);
     } else {
       toast.error(error.message || "Failed to finish match");
     }
@@ -718,7 +718,7 @@ export default function FootballScoreboard({
             </button>
           ) : (
             <span className="inline-flex items-center text-text-muted text-xs font-medium px-2 py-0.5">
-              {isHome ? (locale === "pt" ? "Casa" : "Home") : (locale === "pt" ? "Visitante" : "Away")}
+              {isHome ? translations.scoreboard.football.home : translations.scoreboard.football.away}
             </span>
           )
         }
@@ -761,7 +761,7 @@ export default function FootballScoreboard({
             </span>
             {isFutsal && teamFouls >= 5 && (
               <span className="px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-400 border border-rose-500/40 font-semibold text-[11px]">
-                {locale === "pt" ? "5+ Faltas (10m)" : "5+ Fouls (10m)"}
+                {translations.scoreboard.football.foulsBonus10m}
               </span>
             )}
             {showPenaltiesPill && (
@@ -786,14 +786,14 @@ export default function FootballScoreboard({
             variant="primary"
             onClick={() => handleGoal(side, 1)}
             className="flex-1"
-            title={isUltimate ? (locale === "pt" ? "+ Ponto" : "+ Score") : translations.scoreboard.football.plusGoal}
+            title={isUltimate ? translations.scoreboard.football.plusScore : translations.scoreboard.football.plusGoal}
           >
             <span className="material-symbols-outlined text-[14px] landscape-compact:text-[13px]" aria-hidden="true">add</span>
             <span className="landscape-compact:hidden">
-              {isUltimate ? (locale === "pt" ? "+ Ponto" : "Score") : translations.scoreboard.football.plusGoal}
+              {isUltimate ? translations.scoreboard.football.plusScore : translations.scoreboard.football.plusGoal}
             </span>
             <span className="hidden landscape-compact:inline" aria-hidden="true">
-              {isUltimate ? (locale === "pt" ? "Pt" : "Score") : locale === "pt" ? "Golo" : "Goal"}
+              {isUltimate ? translations.scoreboard.football.pointShort : translations.scoreboard.football.goalShort}
             </span>
           </ScoreboardActionButton>
           <ScoreboardActionButton
@@ -814,7 +814,7 @@ export default function FootballScoreboard({
               onClick={() => handlePenaltyShootout(side, 1)}
               className="flex-1"
             >
-              +1 {locale === "pt" ? "Penálti" : "Penalty"}
+              +1 {translations.scoreboard.football.penaltyLabel}
             </ScoreboardActionButton>
             <ScoreboardActionButton
               variant="secondary"
@@ -839,7 +839,7 @@ export default function FootballScoreboard({
               </span>
               <span className="hidden landscape-compact:inline-flex landscape-compact:flex-col landscape-compact:items-center landscape-compact:leading-none gap-0.5" aria-hidden="true">
                 <span className="material-symbols-outlined text-[14px]">repeat</span>
-                <span className="text-[9px]">{locale === "pt" ? "Perda" : "TOV"}</span>
+                <span className="text-[9px]">{translations.scoreboard.football.turnoverShort}</span>
               </span>
             </ScoreboardActionButton>
             <ScoreboardActionButton
@@ -854,7 +854,7 @@ export default function FootballScoreboard({
               </span>
               <span className="hidden landscape-compact:inline-flex landscape-compact:flex-col landscape-compact:items-center landscape-compact:leading-none gap-0.5" aria-hidden="true">
                 <span className="material-symbols-outlined text-[14px]">timer</span>
-                <span className="text-[9px]">{locale === "pt" ? "Pausa" : "Time"}</span>
+                <span className="text-[9px]">{translations.scoreboard.football.timeoutShortLabel}</span>
               </span>
             </ScoreboardActionButton>
           </div>
@@ -866,7 +866,7 @@ export default function FootballScoreboard({
             title={translations.scoreboard.football.yellowCard}
           >
             <span className="landscape-compact:hidden">{translations.scoreboard.football.yellowCard}</span>
-            <span className="hidden landscape-compact:inline" aria-hidden="true">{locale === "pt" ? "Am" : "YC"}</span>
+            <span className="hidden landscape-compact:inline" aria-hidden="true">{translations.scoreboard.football.ycShort}</span>
           </ScoreboardActionButton>
           <ScoreboardActionButton
             variant="danger"
@@ -874,7 +874,7 @@ export default function FootballScoreboard({
             title={translations.scoreboard.football.redCard}
           >
             <span className="landscape-compact:hidden">{translations.scoreboard.football.redCard}</span>
-            <span className="hidden landscape-compact:inline" aria-hidden="true">{locale === "pt" ? "Vm" : "RC"}</span>
+            <span className="hidden landscape-compact:inline" aria-hidden="true">{translations.scoreboard.football.rcShort}</span>
           </ScoreboardActionButton>
           <ScoreboardActionButton
             variant="secondary"
@@ -970,7 +970,7 @@ export default function FootballScoreboard({
       <ScoreboardHeader
         sportType={sportType}
         sportLabel={getSportTranslation(sportType, t)}
-        eventName={getMatchEventName(matchData) || (locale === "pt" ? "Jogo Isolado" : "Single Match")}
+        eventName={getMatchEventName(matchData) || translations.match.singleMatch}
         teamHome={teamHome}
         teamAway={teamAway}
         rightSlot={
@@ -1030,14 +1030,14 @@ export default function FootballScoreboard({
         compactHeader={{
           sportType,
           sportLabel: getSportTranslation(sportType, t),
-          eventName: getMatchEventName(matchData) || (locale === "pt" ? "Jogo Isolado" : "Single Match"),
+          eventName: getMatchEventName(matchData) || translations.match.singleMatch,
           statusBadge: formatFootballPeriodLabel(period, locale),
           statusSlot: canEdit ? (
             <div className="relative flex items-center shrink-0">
               <select
                 value={period}
                 onChange={(e) => changePeriod(e.target.value)}
-                aria-label={locale === "pt" ? "Alterar período" : "Change period"}
+                aria-label={translations.scoreboard.football.changePeriod}
                 className="h-7 pl-2 pr-6 rounded-lg bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant text-[11px] font-medium text-text-primary appearance-none cursor-pointer outline-none transition-colors"
               >
                 {periodOptions.map(({ value }) => (
@@ -1126,7 +1126,7 @@ export default function FootballScoreboard({
                   <span className="material-symbols-outlined text-sm">
                     {isClockRunning ? "pause" : "play_arrow"}
                   </span>
-                  {isClockRunning ? (locale === "pt" ? "Pausar" : "Pause") : (locale === "pt" ? "Iniciar" : "Start")}
+                  {isClockRunning ? translations.scoreboard.football.pauseClock : translations.scoreboard.football.startClock}
                 </button>
 
                 {!isFutsal && !isUltimate && (
@@ -1165,7 +1165,7 @@ export default function FootballScoreboard({
                   type="button"
                   onClick={() => setIsSubModalOpen(true)}
                   className="h-8 px-2.5 bg-surface-container-high hover:bg-surface-container-highest text-text-secondary hover:text-text-primary rounded-lg border border-outline-variant transition-colors cursor-pointer flex items-center gap-1 text-xs font-medium"
-                  title={locale === "pt" ? "Registar Substituição" : "Log Substitution"}
+                  title={translations.scoreboard.attribution.logSub}
                 >
                   <span className="material-symbols-outlined text-[15px]">swap_horiz</span>
                   <span>Sub</span>
@@ -1179,7 +1179,7 @@ export default function FootballScoreboard({
       />
 
       {/* Match Statistics & Summary Table */}
-      <ScoreboardSummaryCard title={locale === "pt" ? "Estatísticas do Encontro" : "Match Statistics"}>
+      <ScoreboardSummaryCard title={translations.scoreboard.football.matchStats}>
         <div className="overflow-x-auto">
           <table className="w-full text-center text-sm">
             <thead>
@@ -1187,13 +1187,13 @@ export default function FootballScoreboard({
                 <th className="py-2.5 px-4 text-left">{translations.common.team}</th>
                 {isUltimate ? (
                   <>
-                    <th className="py-2.5 px-3">{locale === "pt" ? "Pontos" : "Score"}</th>
-                    <th className="py-2.5 px-3">{locale === "pt" ? "Descontos" : "Timeouts Left"}</th>
-                    <th className="py-2.5 px-3">Turnovers</th>
+                    <th className="py-2.5 px-3">{translations.common.score}</th>
+                    <th className="py-2.5 px-3">{translations.scoreboard.football.timeoutsLeft}</th>
+                    <th className="py-2.5 px-3">{translations.scoreboard.football.turnovers}</th>
                   </>
                 ) : (
                   <>
-                    <th className="py-2.5 px-3">{locale === "pt" ? "Golos" : "Goals"}</th>
+                    <th className="py-2.5 px-3">{translations.scoreboard.football.goalsHeader}</th>
                     <th className="py-2.5 px-3">{translations.scoreboard.football.yellowCard}</th>
                     <th className="py-2.5 px-3">{translations.scoreboard.football.redCard}</th>
                     <th className="py-2.5 px-3">{translations.scoreboard.football.corners}</th>

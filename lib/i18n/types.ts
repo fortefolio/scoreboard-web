@@ -378,6 +378,24 @@ export interface Translations {
       turnovers: string;
       pulling: string;
       offense: string;
+      home: string;
+      away: string;
+      goalShort: string;
+      pointShort: string;
+      plusScore: string;
+      turnoverShort: string;
+      timeoutShortLabel: string;
+      ycShort: string;
+      rcShort: string;
+      matchStats: string;
+      goalsHeader: string;
+      timeoutsLeft: string;
+      changePeriod: string;
+      startClock: string;
+      pauseClock: string;
+      matchFinishedToast: string;
+      penaltyLabel: string;
+      foulsBonus10m: string;
     };
     spirit: {
       title: string;
