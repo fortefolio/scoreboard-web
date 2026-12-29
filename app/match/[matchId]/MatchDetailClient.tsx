@@ -84,7 +84,7 @@ const ScoreProgressionRow = ({
   teamBName?: string;
   locale?: string;
 }) => {
-  const isPt = locale === "pt";
+  const { t } = useTranslation();
   const entries = points.map((pt, idx) => ({
     kind: "rally" as const,
     pt,
@@ -162,7 +162,7 @@ const ScoreProgressionRow = ({
               </div>
               <div className="flex-1 min-w-0 py-1.5 flex flex-col justify-center">
                 <span className="text-xs font-medium text-text-secondary leading-snug">
-                  {isPt ? "Desconto de tempo" : "Timeout"} · {toTeam}
+                  {t("matchDetail.timeout")} · {toTeam}
                 </span>
               </div>
             </div>
@@ -180,20 +180,14 @@ const ScoreProgressionRow = ({
         const isDeuce = isTied && h >= 24;
         const statTag = rally?.stat_tag || rally?.tag;
         const headlinePrefix = isDeuce
-          ? isPt
-            ? "Vantagens · "
-            : "Deuce · "
+          ? t("matchDetail.deucePrefix")
           : isTied
-          ? isPt
-            ? "Empate · "
-            : "Tied · "
+          ? t("matchDetail.tiedPrefix")
           : "";
         const subLabel = rally
           ? rally.is_sideout
             ? "Side-out"
-            : isPt
-            ? "Ponto de serviço"
-            : "Service point"
+            : t("matchDetail.servicePoint")
           : null;
 
         return (
@@ -221,7 +215,7 @@ const ScoreProgressionRow = ({
             <div className="flex-1 min-w-0 py-1.5 flex flex-col justify-center">
               <span className="text-xs font-medium text-text-primary leading-snug">
                 {headlinePrefix}
-                {winnerName || (isPt ? "Ponto" : "Point")}
+                {winnerName || t("matchDetail.point")}
                 {statTag ? ` (${statTag})` : ""}
               </span>
               {subLabel && (
@@ -721,12 +715,13 @@ export default function MatchDetailClient({
     for (const c of conflicts) {
       const msg =
         c.type === "court"
-          ? locale === "pt"
-            ? `Aviso: ${c.court || "Este campo"} também tem "${c.otherMatchLabel}" por volta desta hora.`
-            : `Heads up: ${c.court || "This court"} also has "${c.otherMatchLabel}" around this time.`
-          : locale === "pt"
-          ? `Aviso: Este árbitro já está atribuído a "${c.otherMatchLabel}" por volta desta hora.`
-          : `Heads up: This referee is also assigned to "${c.otherMatchLabel}" around this time.`;
+          ? t("matchDetail.courtOverlapWarning", {
+              court: c.court || "This court",
+              match: c.otherMatchLabel,
+            })
+          : t("matchDetail.refereeOverlapWarning", {
+              match: c.otherMatchLabel,
+            });
       toast.warning(msg);
     }
   };
@@ -753,7 +748,7 @@ export default function MatchDetailClient({
         setSearchResults([]);
         if (selectedUser) {
           const name = selectedUser.username || selectedUser.display_name || "Official";
-          toast.success(`${name} ${locale === "pt" ? "designado como árbitro!" : "appointed as referee!"}`);
+          toast.success(`${name} ${t("matchDetail.refereeAppointed")}`);
           void warnScheduleConflicts({
             id: matchIdStr,
             status: match?.status,
@@ -920,7 +915,7 @@ export default function MatchDetailClient({
         toast.error(msg);
         return;
       }
-      toast.success(locale === "pt" ? "Walkover registado!" : "Walkover awarded!");
+      toast.success(t("matchDetail.walkoverAwarded"));
       setIsWalkoverModalOpen(false);
       window.location.reload();
     } catch (err: any) {
@@ -1040,7 +1035,7 @@ export default function MatchDetailClient({
                     className="w-full px-3.5 py-2 text-left text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface-container flex items-center gap-2 transition-colors cursor-pointer border-t border-outline-variant"
                   >
                     <span className="material-symbols-outlined text-[16px] text-text-muted">flag</span>
-                    {locale === "pt" ? "Denunciar" : "Report"}
+                    {t("matchDetail.report")}
                   </button>
 
                   {canManageOfficial && isTeamRosterSport(match?.sport_type) && (
@@ -1052,7 +1047,7 @@ export default function MatchDetailClient({
                       className="w-full px-3.5 py-2 text-left text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface-container flex items-center gap-2 transition-colors cursor-pointer border-t border-outline-variant"
                     >
                       <span className="material-symbols-outlined text-[16px] text-text-muted">groups</span>
-                      {locale === "pt" ? "Plantéis das Equipas" : "Team Rosters"}
+                      {t("matchDetail.teamRosters")}
                     </button>
                   )}
 
@@ -1065,7 +1060,7 @@ export default function MatchDetailClient({
                       className="w-full px-3.5 py-2 text-left text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface-container flex items-center gap-2 transition-colors cursor-pointer border-t border-outline-variant"
                     >
                       <span className="material-symbols-outlined text-[16px] text-text-muted">gavel</span>
-                      {locale === "pt" ? "Atribuir Walkover (W.O.)" : "Award Walkover (W.O.)"}
+                      {t("matchDetail.walkoverTitle")}
                     </button>
                   )}
 
@@ -1169,7 +1164,7 @@ export default function MatchDetailClient({
                       )}
                       <span className={match.status === "ongoing" ? "text-text-primary" : "text-text-muted"}>
                         {match.scores?.completion_reason === "expired"
-                          ? (locale === "pt" ? "Expirado" : "Expired")
+                          ? t("matchDetail.expired")
                           : getStatusTranslation(match.status, t)}
                       </span>
                     </div>
@@ -1194,7 +1189,7 @@ export default function MatchDetailClient({
                           (match.scores.football.penalties.home > 0 ||
                             match.scores.football.penalties.away > 0) && (
                             <span className="text-[11px] font-medium text-text-secondary tabular-nums">
-                              {locale === "pt" ? "Penáltis:" : "Penalties:"}{" "}
+                              {t("matchDetail.penaltiesLabel")}{" "}
                               {match.scores.football.penalties.home} - {match.scores.football.penalties.away}
                             </span>
                           )}
@@ -1597,7 +1592,7 @@ export default function MatchDetailClient({
                 }`}
               >
                 <span className="material-symbols-outlined text-[14px] sm:text-[15px]">groups</span>
-                <span>{locale === "pt" ? "Plantéis" : "Lineups"}</span>
+                <span>{t("matchDetail.lineupsTab")}</span>
               </button>
             )}
             <button
@@ -2005,12 +2000,8 @@ export default function MatchDetailClient({
               <div className="flex items-center justify-between gap-4 mb-4">
                 <h3 className="font-semibold text-sm text-text-primary">
                   {isVolleyballLike
-                    ? locale === "pt"
-                      ? "Resumo por Set"
-                      : "Set Breakdown"
-                    : locale === "pt"
-                    ? "Resumo por Set e Jogo"
-                    : "Set & Game Breakdown"}
+                    ? t("match.setBreakdown")
+                    : t("match.setGameBreakdown")}
                 </h3>
 
                 <button
@@ -2075,7 +2066,7 @@ export default function MatchDetailClient({
                         <div className="flex items-center gap-2 shrink-0">
                           {isVolleyballLike ? (
                             <span className="text-[11px] font-mono tabular-nums text-text-muted whitespace-nowrap">
-                              {ralliesCount} {locale === "pt" ? "jogadas" : "rallies"} · {servicePointsCount} srv
+                              {ralliesCount} {t("matchDetail.ralliesLabel")} · {servicePointsCount} srv
                             </span>
                           ) : (
                             <span className="text-[11px] font-mono tabular-nums text-text-muted whitespace-nowrap">
@@ -2271,33 +2262,26 @@ export default function MatchDetailClient({
                 </div>
                 <p className="text-xs text-text-muted shrink-0">
                   {(() => {
-                    const isPt = locale === "pt";
                     const cardCount = footballTimeline.filter((e: any) => e.event_data?.type === "card").length;
                     const subCount = footballTimeline.filter((e: any) => e.event_data?.type === "substitution").length;
                     const goalCount = footballGoals.length;
                     if (goalCount === 0 && cardCount === 0 && subCount === 0) {
-                      return isPt ? "Sem eventos registados" : "No events recorded yet";
+                      return t("matchDetail.noEventsYet");
                     }
                     const parts: string[] = [];
                     if (goalCount > 0) {
                       parts.push(
-                        isPt
-                          ? `${goalCount} ${goalCount === 1 ? "golo" : "golos"}`
-                          : `${goalCount} ${goalCount === 1 ? "goal" : "goals"}`
+                        `${goalCount} ${goalCount === 1 ? t("matchDetail.goalOne") : t("matchDetail.goalMany")}`
                       );
                     }
                     if (cardCount > 0) {
                       parts.push(
-                        isPt
-                          ? `${cardCount} ${cardCount === 1 ? "cartão" : "cartões"}`
-                          : `${cardCount} ${cardCount === 1 ? "card" : "cards"}`
+                        `${cardCount} ${cardCount === 1 ? t("matchDetail.cardOne") : t("matchDetail.cardMany")}`
                       );
                     }
                     if (subCount > 0) {
                       parts.push(
-                        isPt
-                          ? `${subCount} ${subCount === 1 ? "substituição" : "substituições"}`
-                          : `${subCount} ${subCount === 1 ? "substitution" : "substitutions"}`
+                        `${subCount} ${subCount === 1 ? t("matchDetail.subOne") : t("matchDetail.subMany")}`
                       );
                     }
                     return parts.join(" · ");
@@ -2324,7 +2308,6 @@ export default function MatchDetailClient({
                         return { ev, scoreAfter };
                       });
                       return [...withScores].reverse().map(({ ev, scoreAfter }, evIdx: number) => {
-                      const isPt = locale === "pt";
                       const side = ev.event_data?.side || "home";
                       const isHome = side === "home";
                       const isCard = ev.event_data?.type === "card";
@@ -2344,11 +2327,11 @@ export default function MatchDetailClient({
 
                       const eventLabel = isCard
                         ? cardColor === "red"
-                          ? isPt ? "Vermelho" : "Red card"
-                          : isPt ? "Amarelo" : "Yellow card"
+                          ? t("matchDetail.redCard")
+                          : t("matchDetail.yellowCard")
                         : isSub
-                        ? isPt ? "Substituição" : "Substitution"
-                        : scoreAfter || (isPt ? "Golo" : "Goal");
+                        ? t("matchDetail.substitution")
+                        : scoreAfter || t("matchDetail.goal");
 
                       const canEditGoal = Boolean(canManageOfficial && !isCard && !isSub && ev.id);
                       const canEditCard = Boolean(canManageOfficial && isCard && ev.id);
@@ -2453,12 +2436,12 @@ export default function MatchDetailClient({
                               )}
                               {canEditCard && !bookedPlayerName && (
                                 <span className="text-text-muted/70 group-hover:text-text-secondary transition-colors">
-                                  · {isPt ? "Atribuir jogador" : "Add player"}
+                                  · {t("matchDetail.addPlayer")}
                                 </span>
                               )}
                               {canEditGoal && !scorerName && (
                                 <span className="text-text-muted/70 group-hover:text-text-secondary transition-colors">
-                                  · {isPt ? "Atribuir marcador" : "Add scorer"}
+                                  · {t("matchDetail.addScorer")}
                                 </span>
                               )}
                               {isSub && (playerIn || playerOut) && (
@@ -2487,9 +2470,7 @@ export default function MatchDetailClient({
                 </div>
               ) : (
                 <div className="p-4 rounded-xl bg-surface-container-high/20 border border-outline-variant text-center text-xs text-text-muted">
-                  {locale === "pt"
-                    ? "Ainda sem eventos registados. O marcador está em direto."
-                    : "No match events recorded yet. Score tracking is live."}
+                  {t("matchDetail.noEventsLiveHint")}
                 </div>
               )}
             </div>
@@ -2507,14 +2488,13 @@ export default function MatchDetailClient({
           const awayRoster: RosterPlayer[] = Array.isArray(match.participants?.[1]?.players)
             ? match.participants[1].players
             : [];
-          const isPt = locale === "pt";
           const teams = [
             {
-              name: formatTeamOrPlayerName(match.participants?.[0]?.name) || (isPt ? "Equipa 1" : "Team 1"),
+              name: formatTeamOrPlayerName(match.participants?.[0]?.name) || t("matchDetail.team1"),
               players: homeRoster,
             },
             {
-              name: formatTeamOrPlayerName(match.participants?.[1]?.name) || (isPt ? "Equipa 2" : "Team 2"),
+              name: formatTeamOrPlayerName(match.participants?.[1]?.name) || t("matchDetail.team2"),
               players: awayRoster,
             },
           ];
@@ -2525,7 +2505,7 @@ export default function MatchDetailClient({
                 <div className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-text-muted text-[18px]">groups</span>
                   <h3 className="font-semibold text-sm text-text-primary">
-                    {isPt ? "Plantéis" : "Team Lineups"}
+                    {t("matchDetail.teamLineups")}
                   </h3>
                 </div>
                 {canManageOfficial && (
@@ -2545,8 +2525,8 @@ export default function MatchDetailClient({
                     )}
                     <span>
                       {homeRoster.length === 0 && awayRoster.length === 0
-                        ? isPt ? "Adicionar plantel" : "Add roster"
-                        : isPt ? "Editar" : "Edit"}
+                        ? t("matchDetail.addRoster")
+                        : t("matchDetail.editRoster")}
                     </span>
                     {subscriptionTier !== "pro" && (
                       <span className="text-[10px] font-mono text-text-muted">· PRO</span>
@@ -2590,14 +2570,14 @@ export default function MatchDetailClient({
 
                       {team.players.length === 0 ? (
                         <p className="text-xs text-text-muted py-2">
-                          {isPt ? "Sem jogadores adicionados" : "No players added"}
+                          {t("matchDetail.noPlayersAdded")}
                         </p>
                       ) : hasRoles ? (
                         <div className="space-y-3">
                           {starters.length > 0 && (
                             <div className="space-y-1.5">
                               <div className="flex items-center justify-between text-[11px] text-text-muted">
-                                <span>{isPt ? "Titulares" : "Starters"}</span>
+                                <span>{t("matchDetail.starters")}</span>
                                 <span className="font-mono tabular-nums">{starters.length}</span>
                               </div>
                               {renderRows(starters)}
@@ -2606,7 +2586,7 @@ export default function MatchDetailClient({
                           {subs.length > 0 && (
                             <div className="space-y-1.5">
                               <div className="flex items-center justify-between text-[11px] text-text-muted">
-                                <span>{isPt ? "Suplentes" : "Substitutes"}</span>
+                                <span>{t("matchDetail.substitutes")}</span>
                                 <span className="font-mono tabular-nums">{subs.length}</span>
                               </div>
                               {renderRows(subs)}
@@ -2688,12 +2668,12 @@ export default function MatchDetailClient({
                 {(match.sport_type === "Volleyball") && (
                   <div className="bg-surface-container-high rounded-xl p-3.5 border border-outline-variant col-span-2">
                     <p className="text-[11px] font-medium text-text-muted mb-1">
-                      {locale === "pt" ? "Substituições por equipa (por set)" : "Substitutions per team (per set)"}
+                      {t("matchDetail.subsPerTeamPerSet")}
                     </p>
                     <p className="font-semibold text-sm text-text-primary">
                       {typeof rules?.max_substitutions === "number" && rules.max_substitutions > 0
                         ? rules.max_substitutions
-                        : locale === "pt" ? "Ilimitadas" : "Unlimited"}
+                        : t("matchDetail.unlimited")}
                     </p>
                   </div>
                 )}
@@ -2718,39 +2698,33 @@ export default function MatchDetailClient({
                 </div>
                 <div className="bg-surface-container-high rounded-xl p-3.5 border border-outline-variant col-span-2">
                   <p className="text-[11px] font-medium text-text-muted mb-1">
-                    {locale === "pt" ? "Desempate" : "Tie-Breaker"}
+                    {t("matchDetail.tieBreaker")}
                   </p>
                   <p className="font-semibold text-sm text-text-primary">
                     {(() => {
                       const tb = rules?.tie_breaker || "none";
                       const etMin = rules?.extra_time_minutes || 15;
                       if (tb === "extra_time") {
-                        return locale === "pt"
-                          ? `Prolongamento (2 × ${etMin} min)`
-                          : `Extra Time (2 × ${etMin} min)`;
+                        return t("matchDetail.extraTimeOnly", { min: etMin });
                       }
                       if (tb === "penalties") {
-                        return locale === "pt" ? "Penáltis" : "Penalties";
+                        return t("matchDetail.penalties");
                       }
                       if (tb === "extra_time_and_penalties") {
-                        return locale === "pt"
-                          ? `Prolongamento (2 × ${etMin} min) + Penáltis`
-                          : `Extra Time (2 × ${etMin} min) + Penalties`;
+                        return t("matchDetail.extraTimeAndPenalties", { min: etMin });
                       }
-                      return locale === "pt"
-                        ? "Termina no fim do tempo regulamentar"
-                        : "Ends after regular time";
+                      return t("matchDetail.endsAfterRegularTime");
                     })()}
                   </p>
                 </div>
                 <div className="bg-surface-container-high rounded-xl p-3.5 border border-outline-variant col-span-2">
                   <p className="text-[11px] font-medium text-text-muted mb-1">
-                    {locale === "pt" ? "Substituições por equipa" : "Substitutions per team"}
+                    {t("matchDetail.subsPerTeam")}
                   </p>
                   <p className="font-semibold text-sm text-text-primary">
                     {typeof rules?.max_substitutions === "number" && rules.max_substitutions > 0
                       ? rules.max_substitutions
-                      : locale === "pt" ? "Ilimitadas" : "Unlimited"}
+                      : t("matchDetail.unlimited")}
                   </p>
                 </div>
                 <div className="bg-surface-container-high rounded-xl p-3.5 border border-outline-variant col-span-2">
@@ -2784,12 +2758,12 @@ export default function MatchDetailClient({
                 {(match.sport_type === "Volleyball") && (
                   <div className="bg-surface-container-high rounded-xl p-3.5 border border-outline-variant col-span-2">
                     <p className="text-[11px] font-medium text-text-muted mb-1">
-                      {locale === "pt" ? "Substituições por equipa (por set)" : "Substitutions per team (per set)"}
+                      {t("matchDetail.subsPerTeamPerSet")}
                     </p>
                     <p className="font-semibold text-sm text-text-primary">
                       {typeof rules?.max_substitutions === "number" && rules.max_substitutions > 0
                         ? rules.max_substitutions
-                        : locale === "pt" ? "Ilimitadas" : "Unlimited"}
+                        : t("matchDetail.unlimited")}
                     </p>
                   </div>
                 )}
@@ -2802,7 +2776,7 @@ export default function MatchDetailClient({
             {getMatchEventName(match) && (
               <div className="mt-3 bg-surface-container-high rounded-xl p-3.5 border border-outline-variant">
                 <p className="text-[11px] font-medium text-text-muted mb-1">
-                  {locale === "pt" ? "Torneio / Evento" : "Tournament / Event"}
+                  {t("matchDetail.tournamentEvent")}
                 </p>
                 <p className="font-semibold text-sm text-text-primary">{getMatchEventName(match)}</p>
               </div>
@@ -2854,7 +2828,7 @@ export default function MatchDetailClient({
                   <p className="text-[11px] font-medium text-text-muted">
                     {match.umpire.username ? `@${match.umpire.username} · ` : ""}
                     {t("match.officialUmpire")}
-                    {currentUser?.id === match.umpire.id && ` (${locale === "pt" ? "Você" : "You"})`}
+                    {currentUser?.id === match.umpire.id && ` (${t("matchDetail.you")})`}
                   </p>
                 </div>
                 <span className="material-symbols-outlined text-text-secondary text-[18px]" aria-hidden>check_circle</span>
@@ -2890,7 +2864,7 @@ export default function MatchDetailClient({
                       onClick={() => setIsChangingUmpire(false)}
                       className="text-xs text-text-muted hover:text-text-primary font-medium cursor-pointer"
                     >
-                      {locale === "pt" ? "Cancelar" : "Cancel"}
+                      {t("matchDetail.cancel")}
                     </button>
                   )}
                 </div>
@@ -3099,12 +3073,10 @@ export default function MatchDetailClient({
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-base font-semibold text-text-primary mb-1">
-              {locale === "pt" ? "Atribuir Walkover (W.O.)" : "Award Walkover (W.O.)"}
+              {t("matchDetail.walkoverTitle")}
             </h3>
             <p className="text-xs text-text-muted mb-4">
-              {locale === "pt"
-                ? "Selecione o vencedor que avança sem realização do jogo:"
-                : "Select the winner advancing by walkover:"}
+              {t("matchDetail.walkoverSelectWinner")}
             </p>
             <div className="space-y-2 mb-5">
               {[0, 1].map((idx) => (
@@ -3135,7 +3107,7 @@ export default function MatchDetailClient({
                 disabled={submittingWalkover}
                 className="flex-1 py-2.5 rounded-xl bg-surface-container-high text-xs font-medium text-text-secondary border border-outline-variant cursor-pointer"
               >
-                {locale === "pt" ? "Cancelar" : "Cancel"}
+                {t("matchDetail.cancel")}
               </button>
               <button
                 type="button"
@@ -3145,9 +3117,7 @@ export default function MatchDetailClient({
               >
                 {submittingWalkover
                   ? "..."
-                  : locale === "pt"
-                  ? "Confirmar W.O."
-                  : "Confirm W.O."}
+                  : t("matchDetail.confirmWalkover")}
               </button>
             </div>
           </div>
