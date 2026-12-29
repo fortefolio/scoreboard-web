@@ -7,10 +7,12 @@
 export interface QueuedAtomicEvent {
   id: string;
   userId?: string | null;
+  rpcName?: "record_match_event_atomic" | "update_match_event_attribution";
   idempotencyKey: string;
   matchId: string;
   newScores?: any;
   eventData: Record<string, any>;
+  attribution?: Record<string, any>;
   newStatus?: string | null;
   createdAt: number;
   retryCount: number;
@@ -74,9 +76,11 @@ export function saveOfflineQueue(queue: QueuedAtomicEvent[]): void {
 
 export function enqueueOfflineEvent(params: {
   userId?: string | null;
+  rpcName?: "record_match_event_atomic" | "update_match_event_attribution";
   matchId: string;
   newScores?: any;
   eventData: Record<string, any>;
+  attribution?: Record<string, any>;
   newStatus?: string | null;
   idempotencyKey: string;
 }): QueuedAtomicEvent {
@@ -84,10 +88,12 @@ export function enqueueOfflineEvent(params: {
   const event: QueuedAtomicEvent = {
     id: `offline-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     userId: params.userId ?? null,
+    rpcName: params.rpcName,
     idempotencyKey: params.idempotencyKey,
     matchId: params.matchId,
     newScores: params.newScores ?? null,
     eventData: params.eventData,
+    attribution: params.attribution,
     newStatus: params.newStatus ?? null,
     createdAt: Date.now(),
     retryCount: 0,
@@ -144,13 +150,21 @@ export async function flushOfflineQueue(
       try {
         let res: any;
         if (typeof supabase?.rpc === "function") {
-          res = await supabase.rpc("record_match_event_atomic", {
-            p_match_id: item.matchId,
-            p_idempotency_key: item.idempotencyKey,
-            p_new_scores: item.newScores,
-            p_event_data: item.eventData,
-            p_new_status: item.newStatus,
-          });
+          if (item.rpcName === "update_match_event_attribution") {
+            res = await supabase.rpc("update_match_event_attribution", {
+              p_match_id: item.matchId,
+              p_idempotency_key: item.idempotencyKey,
+              p_attribution: item.attribution ?? item.eventData,
+            });
+          } else {
+            res = await supabase.rpc("record_match_event_atomic", {
+              p_match_id: item.matchId,
+              p_idempotency_key: item.idempotencyKey,
+              p_new_scores: item.newScores,
+              p_event_data: item.eventData,
+              p_new_status: item.newStatus,
+            });
+          }
         } else {
           if (item.newScores || item.newStatus) {
             const upd: any = { updated_at: new Date().toISOString() };

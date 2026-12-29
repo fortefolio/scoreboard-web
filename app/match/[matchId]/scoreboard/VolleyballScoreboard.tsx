@@ -75,6 +75,7 @@ export default function VolleyballScoreboard({
   const [lastScoresSnapshot, setLastScoresSnapshot] = useState<any>(null);
   const [pendingStatTag, setPendingStatTag] = useState<{
     teamName: string;
+    side: "home" | "away";
     scoreLabel: string;
     setAdvanced: boolean;
   } | null>(null);
@@ -224,6 +225,7 @@ export default function VolleyballScoreboard({
       setLastScoresSnapshot(newScores);
       setPendingStatTag({
         teamName: side === "home" ? teamHome : teamAway,
+        side,
         scoreLabel: `${nextEngineState.current.home}-${nextEngineState.current.away}`,
         setAdvanced,
       });
@@ -321,6 +323,7 @@ export default function VolleyballScoreboard({
       newScores: updatedScores,
       eventData: {
         type: "stat_tag",
+        side: pendingStatTag.side,
         stat_tag: tagKey,
       },
     });

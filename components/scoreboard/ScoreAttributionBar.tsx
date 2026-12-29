@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { useTranslation } from "@/lib/i18n";
+import { enqueueOfflineEvent } from "@/lib/offline/offlineQueue";
 import {
   formatRosterPlayerLabel,
   getVolleyballSetConstraints,
@@ -85,18 +86,43 @@ export function ScoreAttributionBar({
     if (!cleanScorer) return;
 
     setSaving(true);
+    const attribution = isCard
+      ? { player_name: cleanScorer }
+      : {
+          scorer_name: cleanScorer,
+          ...(cleanAssist ? { assist_name: cleanAssist } : {}),
+        };
+    const isLikelyNetworkError = (err: any) => {
+      const msg = String(err?.message || "").toLowerCase();
+      return (
+        (typeof navigator !== "undefined" && !navigator.onLine) ||
+        msg.includes("network") ||
+        msg.includes("fetch") ||
+        msg.includes("offline")
+      );
+    };
+
     try {
       const { error } = await supabase.rpc("update_match_event_attribution", {
         p_match_id: matchId,
         p_idempotency_key: pending.idempotencyKey,
-        p_attribution: isCard
-          ? { player_name: cleanScorer }
-          : {
-              scorer_name: cleanScorer,
-              ...(cleanAssist ? { assist_name: cleanAssist } : {}),
-            },
+        p_attribution: attribution,
       });
       if (error) {
+        if (isLikelyNetworkError(error)) {
+          enqueueOfflineEvent({
+            rpcName: "update_match_event_attribution",
+            matchId,
+            idempotencyKey: pending.idempotencyKey,
+            eventData: attribution,
+            attribution,
+          });
+          toast.success(
+            cleanAssist ? `${cleanScorer} (Ast: ${cleanAssist})` : cleanScorer
+          );
+          onDismiss();
+          return;
+        }
         toast.error(error.message);
         return;
       }
@@ -104,6 +130,22 @@ export function ScoreAttributionBar({
         cleanAssist ? `${cleanScorer} (Ast: ${cleanAssist})` : cleanScorer
       );
       onDismiss();
+    } catch (err: any) {
+      if (isLikelyNetworkError(err)) {
+        enqueueOfflineEvent({
+          rpcName: "update_match_event_attribution",
+          matchId,
+          idempotencyKey: pending.idempotencyKey,
+          eventData: attribution,
+          attribution,
+        });
+        toast.success(
+          cleanAssist ? `${cleanScorer} (Ast: ${cleanAssist})` : cleanScorer
+        );
+        onDismiss();
+        return;
+      }
+      toast.error(err?.message || "Erro ao guardar");
     } finally {
       setSaving(false);
     }
