@@ -1437,4 +1437,28 @@ export interface Translations {
     cancel: string;
     deleteBtn: string;
   };
+  dateTimePicker: {
+    timeLabel: string;
+    clear: string;
+    done: string;
+  };
+  umpiringPage: {
+    signInSubtitle: string;
+    openScoreboard: string;
+    emptyTitle: string;
+    emptySubtitle: string;
+  };
+  myTournamentsPage: {
+    signInSubtitle: string;
+    emptyTitle: string;
+    emptySubtitle: string;
+    createFirstTournament: string;
+  };
+  shareQr: {
+    copied: string;
+    copyFailed: string;
+    scanHint: string;
+    copyLink: string;
+    share: string;
+  };
 }

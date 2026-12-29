@@ -1442,4 +1442,28 @@ export const en: Translations = {
     cancel: "Cancel",
     deleteBtn: "Delete",
   },
+  dateTimePicker: {
+    timeLabel: "Time",
+    clear: "Clear",
+    done: "Done",
+  },
+  umpiringPage: {
+    signInSubtitle: "You need to be signed in to view matches assigned to you for officiating.",
+    openScoreboard: "Open Scoreboard",
+    emptyTitle: "No assigned matches",
+    emptySubtitle: "Matches where another organizer invites you as referee will appear here.",
+  },
+  myTournamentsPage: {
+    signInSubtitle: "You need to be signed in to access your tournaments.",
+    emptyTitle: "No tournaments created",
+    emptySubtitle: "You haven't created any tournaments on ScoreBoard yet.",
+    createFirstTournament: "Create First Tournament",
+  },
+  shareQr: {
+    copied: "Link copied to clipboard!",
+    copyFailed: "Failed to copy link",
+    scanHint: "Scan with your phone camera to open live",
+    copyLink: "Copy Link",
+    share: "Share",
+  },
 };

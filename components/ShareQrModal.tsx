@@ -20,8 +20,7 @@ export default function ShareQrModal({
   title,
   onNativeShare,
 }: ShareQrModalProps) {
-  const { locale } = useTranslation();
-  const isPt = locale === "pt";
+  const { t } = useTranslation();
   const [dataUrl, setDataUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -51,9 +50,9 @@ export default function ShareQrModal({
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(url);
-      toast.success(isPt ? "Ligação copiada!" : "Link copied to clipboard!");
+      toast.success(t("shareQr.copied"));
     } catch {
-      toast.error(isPt ? "Erro ao copiar ligação" : "Failed to copy link");
+      toast.error(t("shareQr.copyFailed"));
     }
   };
 
@@ -79,9 +78,7 @@ export default function ShareQrModal({
           {title}
         </h2>
         <p className="text-xs text-text-muted mt-1 mb-5">
-          {isPt
-            ? "Aponte a câmara para abrir em direto"
-            : "Scan with any phone camera to open live"}
+          {t("shareQr.scanHint")}
         </p>
 
         <div className="mx-auto w-56 h-56 rounded-2xl bg-white p-3 flex items-center justify-center shadow-inner mb-5">
@@ -103,7 +100,7 @@ export default function ShareQrModal({
             className="flex-1 py-2.5 px-4 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-text-primary text-xs font-medium border border-outline-variant transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <span className="material-symbols-outlined text-[16px]">content_copy</span>
-            <span>{isPt ? "Copiar" : "Copy Link"}</span>
+            <span>{t("shareQr.copyLink")}</span>
           </button>
 
           {onNativeShare && (
@@ -113,7 +110,7 @@ export default function ShareQrModal({
               className="flex-1 py-2.5 px-4 rounded-xl bg-text-primary hover:bg-white text-surface-container-lowest text-xs font-medium transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <span className="material-symbols-outlined text-[16px]">share</span>
-              <span>{isPt ? "Partilhar" : "Share"}</span>
+              <span>{t("shareQr.share")}</span>
             </button>
           )}
         </div>

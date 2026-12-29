@@ -1442,4 +1442,28 @@ export const es: Translations = {
     cancel: "Cancelar",
     deleteBtn: "Eliminar",
   },
+  dateTimePicker: {
+    timeLabel: "Hora",
+    clear: "Limpiar",
+    done: "Listo",
+  },
+  umpiringPage: {
+    signInSubtitle: "Debes iniciar sesión para ver los partidos asignados para arbitrar.",
+    openScoreboard: "Abrir Marcador",
+    emptyTitle: "Sin partidos asignados",
+    emptySubtitle: "Los partidos en los que otro organizador te invite como árbitro aparecerán aquí.",
+  },
+  myTournamentsPage: {
+    signInSubtitle: "Debes iniciar sesión para acceder a tus torneos.",
+    emptyTitle: "Ningún torneo creado",
+    emptySubtitle: "Aún no has creado torneos en ScoreBoard.",
+    createFirstTournament: "Crear Primer Torneo",
+  },
+  shareQr: {
+    copied: "¡Enlace copiado!",
+    copyFailed: "Error al copiar el enlace",
+    scanHint: "Escanea con tu cámara para abrir en directo",
+    copyLink: "Copiar Enlace",
+    share: "Compartir",
+  },
 };
