@@ -41,8 +41,7 @@ export default function RuleModal({
   canEditEventName = false,
   canEditLocation = false,
 }: RuleModalProps) {
-  const { t, locale } = useTranslation();
-  const isPt = locale === "pt";
+  const { t } = useTranslation();
   const sportDefaults = getDefaultTournamentRules(sportType || "Volleyball");
   const isBasketball = sportType === "Basketball";
   const isFootball = isGoalBasedSport(sportType);
@@ -171,11 +170,11 @@ export default function RuleModal({
           {canEditEventName && (
             <div className="p-3.5 bg-surface-container-high rounded-xl border border-outline-variant">
               <label className="block text-[11px] font-medium text-text-muted mb-1.5">
-                {isPt ? "Torneio / Evento (opcional)" : "Tournament / Event Name (optional)"}
+                {t("ruleModal.tournamentEventOptional")}
               </label>
               <input
                 type="text"
-                placeholder={isPt ? "ex. Torneio de Verão" : "e.g. Summer Friendly Cup"}
+                placeholder={t("ruleModal.tournamentEventPlaceholder")}
                 className="w-full bg-transparent text-base font-semibold text-text-primary outline-none placeholder:text-text-muted/40"
                 value={eventName}
                 onChange={(e) => setEventName(e.target.value)}
@@ -200,11 +199,11 @@ export default function RuleModal({
             <div className="grid grid-cols-2 gap-3">
               <div className="p-3.5 bg-surface-container-high rounded-xl border border-outline-variant">
                 <label className="block text-[11px] font-medium text-text-muted mb-1.5">
-                  {isPt ? "Cidade (Opcional)" : "City (Optional)"}
+                  {t("ruleModal.cityOptional")}
                 </label>
                 <input
                   type="text"
-                  placeholder={isPt ? "ex. Lisboa" : "e.g. Lisbon"}
+                  placeholder={t("ruleModal.cityPlaceholder")}
                   className="w-full bg-transparent text-sm font-semibold text-text-primary outline-none placeholder:text-text-muted/40"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
@@ -213,11 +212,11 @@ export default function RuleModal({
               </div>
               <div className="p-3.5 bg-surface-container-high rounded-xl border border-outline-variant">
                 <label className="block text-[11px] font-medium text-text-muted mb-1.5">
-                  {isPt ? "País (Opcional)" : "Country (Optional)"}
+                  {t("ruleModal.countryOptional")}
                 </label>
                 <input
                   type="text"
-                  placeholder={isPt ? "ex. Portugal" : "e.g. Portugal"}
+                  placeholder={t("ruleModal.countryPlaceholder")}
                   className="w-full bg-transparent text-sm font-semibold text-text-primary outline-none placeholder:text-text-muted/40"
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
@@ -297,7 +296,7 @@ export default function RuleModal({
               {isUltimate && (
                 <div className="p-3.5 bg-surface-container-high rounded-xl border border-outline-variant">
                   <label className="block text-[11px] font-medium text-text-muted mb-1.5">
-                    {isPt ? "Meta de Pontos (Intervalo automático a metade)" : "Point Target (Halftime at half)"}
+                    {t("ruleModal.pointTargetHalftime")}
                   </label>
                   <input
                     type="number"
@@ -340,17 +339,17 @@ export default function RuleModal({
 
               <div className="p-3.5 bg-surface-container-high rounded-xl border border-outline-variant">
                 <label className="block text-[11px] font-medium text-text-muted mb-2">
-                  {isPt ? "Se empatar no fim do tempo regulamentar" : "After Regular Time (if tied)"}
+                  {t("ruleModal.afterRegularTime")}
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   {(
                     [
-                      { value: "none", label: isPt ? "Termina o jogo" : "End match" },
-                      { value: "extra_time", label: isPt ? "Prolongamento" : "Extra Time" },
-                      { value: "penalties", label: isPt ? "Penáltis" : "Penalties" },
+                      { value: "none", label: t("ruleModal.endMatch") },
+                      { value: "extra_time", label: t("ruleModal.extraTime") },
+                      { value: "penalties", label: t("ruleModal.penalties") },
                       {
                         value: "extra_time_and_penalties",
-                        label: isPt ? "Prol. + Penáltis" : "Extra Time + Pen.",
+                        label: t("ruleModal.extraTimeAndPen"),
                       },
                     ] as const
                   ).map((opt) => (
@@ -373,9 +372,7 @@ export default function RuleModal({
               {(tieBreaker === "extra_time" || tieBreaker === "extra_time_and_penalties") && (
                 <div className="p-3.5 bg-surface-container-high rounded-xl border border-outline-variant">
                   <label className="block text-[11px] font-medium text-text-muted mb-1.5">
-                    {isPt
-                      ? "Duração de cada parte do prolongamento (Min)"
-                      : "Extra Time Half Duration (Minutes)"}
+                    {t("ruleModal.extraTimeHalfMinutes")}
                   </label>
                   <div className="flex items-center justify-between gap-3">
                     <input
@@ -396,12 +393,12 @@ export default function RuleModal({
           {isStrictFootball && (
             <div className="p-3.5 bg-surface-container-high rounded-xl border border-outline-variant">
               <label className="block text-[11px] font-medium text-text-muted mb-2">
-                {isPt ? "Substituições por equipa" : "Substitutions per team"}
+                {t("ruleModal.subsPerTeam")}
               </label>
               <div className="grid grid-cols-4 gap-2">
                 {(
                   [
-                    { value: null, label: isPt ? "Ilimitadas" : "Unlimited" },
+                    { value: null, label: t("ruleModal.unlimited") },
                     { value: 3, label: "3" },
                     { value: 5, label: "5" },
                     { value: 6, label: "6" },
@@ -493,12 +490,12 @@ export default function RuleModal({
                   {isVolleyball && (
                     <div className="p-3.5 bg-surface-container-high rounded-xl border border-outline-variant">
                       <label className="block text-[11px] font-medium text-text-muted mb-2">
-                        {isPt ? "Substituições por equipa (por set)" : "Substitutions per team (per set)"}
+                        {t("ruleModal.subsPerTeamPerSet")}
                       </label>
                       <div className="grid grid-cols-3 gap-2">
                         {(
                           [
-                            { value: null, label: isPt ? "Ilimitadas" : "Unlimited" },
+                            { value: null, label: t("ruleModal.unlimited") },
                             { value: 6, label: "6" },
                             { value: 12, label: "12" },
                           ] as const

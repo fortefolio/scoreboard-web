@@ -29,8 +29,7 @@ export default function RosterModal({
   onSaved,
 }: RosterModalProps) {
   const { supabase } = useAuth();
-  const { locale } = useTranslation();
-  const isPt = locale === "pt";
+  const { t } = useTranslation();
 
   const [activeTeam, setActiveTeam] = useState<0 | 1>(0);
   const [drafts, setDrafts] = useState<[string, string]>(["", ""]);
@@ -69,11 +68,7 @@ export default function RosterModal({
     }
     if (file.size > 100 * 1024) {
       input.value = "";
-      toast.error(
-        isPt
-          ? "Ficheiro demasiado grande (máx. 100 KB)."
-          : "File too large (max 100 KB)."
-      );
+      toast.error(t("rosterModal.fileTooLarge"));
       return;
     }
     try {
@@ -82,7 +77,7 @@ export default function RosterModal({
         targetTeam === 0 ? [content, prev[1]] : [prev[0], content]
       );
     } catch {
-      toast.error(isPt ? "Não foi possível ler o ficheiro." : "Could not read file.");
+      toast.error(t("rosterModal.readFailed"));
     } finally {
       input.value = "";
     }
@@ -103,14 +98,15 @@ export default function RosterModal({
       }
 
       toast.success(
-        isPt
-          ? `Plantel de ${teamNames[activeTeam]} guardado (${previewPlayers.length})`
-          : `Saved ${teamNames[activeTeam]} roster (${previewPlayers.length} players)`
+        t("rosterModal.savedToast", {
+          team: teamNames[activeTeam],
+          count: previewPlayers.length,
+        })
       );
       if (onSaved) onSaved(activeTeam, previewPlayers);
       onClose();
     } catch (err: any) {
-      toast.error(err?.message || (isPt ? "Erro ao guardar plantel." : "Failed to save roster."));
+      toast.error(err?.message || t("rosterModal.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -135,12 +131,10 @@ export default function RosterModal({
         </button>
 
         <h2 className="text-base font-semibold text-text-primary tracking-tight pr-6">
-          {isPt ? "Plantéis & Jogadores" : "Team Rosters"}
+          {t("rosterModal.title")}
         </h2>
         <p className="text-xs text-text-muted mt-1 mb-4">
-          {isPt
-            ? "Cole uma lista, tabela Excel/Sheets ou importe .csv/.txt (ex: 10 João Silva). Não inclua emails ou telefones."
-            : "Paste a list, Excel/Sheets columns, or import .csv/.txt (e.g. 10 João Silva). Do not include emails or phone numbers."}
+          {t("rosterModal.instructions")}
         </p>
 
         {/* Team Switcher */}
@@ -171,9 +165,7 @@ export default function RosterModal({
 
         <div className="flex items-center justify-between text-[11px] text-text-muted mb-3">
           <span>
-            {isPt
-              ? `${previewPlayers.length} / 30 jogadores detetados`
-              : `${previewPlayers.length} / 30 players parsed`}
+            {t("rosterModal.parsedCount", { count: previewPlayers.length })}
           </span>
           <input
             ref={fileInputRef}
@@ -181,7 +173,7 @@ export default function RosterModal({
             accept=".csv,.txt,text/csv,text/plain"
             onChange={handleFileImport}
             className="hidden"
-            aria-label={isPt ? "Importar CSV ou TXT" : "Import CSV or TXT"}
+            aria-label={t("rosterModal.importAria")}
           />
           <button
             type="button"
@@ -189,7 +181,7 @@ export default function RosterModal({
             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-text-secondary hover:text-text-primary border border-outline-variant text-[11px] font-medium transition-colors cursor-pointer"
           >
             <span className="material-symbols-outlined text-[14px]">upload_file</span>
-            {isPt ? "Importar .csv / .txt" : "Import .csv / .txt"}
+            {t("rosterModal.importBtn")}
           </button>
         </div>
 
@@ -224,7 +216,7 @@ export default function RosterModal({
                         : "bg-surface-container border-outline text-text-primary"
                     }`}
                   >
-                    {isSub ? (isPt ? "Suplente" : "Sub") : (isPt ? "Titular" : "Starter")}
+                    {isSub ? t("rosterModal.sub") : t("rosterModal.starter")}
                   </button>
                 </div>
               );
@@ -238,7 +230,7 @@ export default function RosterModal({
             onClick={onClose}
             className="flex-1 py-2.5 px-4 rounded-xl bg-surface-container-high text-text-secondary text-xs font-medium border border-outline-variant cursor-pointer"
           >
-            {isPt ? "Cancelar" : "Cancel"}
+            {t("rosterModal.cancel")}
           </button>
           <button
             type="button"
@@ -247,8 +239,8 @@ export default function RosterModal({
             className="flex-1 py-2.5 px-4 rounded-xl bg-text-primary hover:bg-white text-surface-container-lowest text-xs font-semibold cursor-pointer disabled:opacity-50"
           >
             {saving
-              ? isPt ? "A guardar..." : "Saving..."
-              : isPt ? "Guardar Plantel" : "Save Roster"}
+              ? t("rosterModal.saving")
+              : t("rosterModal.saveBtn")}
           </button>
         </div>
       </div>

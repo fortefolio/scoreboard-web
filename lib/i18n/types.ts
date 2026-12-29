@@ -1272,4 +1272,50 @@ export interface Translations {
     firstToHt: string;
     finishConfirmMessage: string;
   };
+  ruleModal: {
+    tournamentEventOptional: string;
+    tournamentEventPlaceholder: string;
+    cityOptional: string;
+    cityPlaceholder: string;
+    countryOptional: string;
+    countryPlaceholder: string;
+    pointTargetHalftime: string;
+    afterRegularTime: string;
+    endMatch: string;
+    extraTime: string;
+    penalties: string;
+    extraTimeAndPen: string;
+    extraTimeHalfMinutes: string;
+    subsPerTeam: string;
+    subsPerTeamPerSet: string;
+    unlimited: string;
+  };
+  feedHeader: {
+    sportFallback: string;
+    allFallback: string;
+    statusFallback: string;
+    dateFallback: string;
+    descending: string;
+    ascending: string;
+    searchShort: string;
+    searchLong: string;
+    pickDate: string;
+    jumpToToday: string;
+  };
+  rosterModal: {
+    fileTooLarge: string;
+    readFailed: string;
+    savedToast: string;
+    saveFailed: string;
+    title: string;
+    instructions: string;
+    parsedCount: string;
+    importAria: string;
+    importBtn: string;
+    sub: string;
+    starter: string;
+    cancel: string;
+    saving: string;
+    saveBtn: string;
+  };
 }
