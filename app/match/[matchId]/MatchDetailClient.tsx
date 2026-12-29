@@ -25,6 +25,7 @@ import StreamOverlayModal from "@/components/match/StreamOverlayModal";
 import UpgradeModal from "@/components/subscription/UpgradeModal";
 import ShareQrModal from "@/components/ShareQrModal";
 import ReportModal from "@/components/ReportModal";
+import { useBlockedUsers } from "@/lib/hooks/useBlockedUsers";
 import RosterModal from "@/components/RosterModal";
 import SpiritScoreCard from "@/components/scoreboard/SpiritScoreCard";
 import { EventAttributionModal, type EditableGoalEvent } from "@/components/scoreboard/ScoreAttributionBar";
@@ -455,6 +456,7 @@ export default function MatchDetailClient({
   const [isStreamModalOpen, setIsStreamModalOpen] = useState(false);
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+  const { isBlocked, blockUser, unblockUser } = useBlockedUsers();
   const [isRosterModalOpen, setIsRosterModalOpen] = useState(false);
   const [editingGoalEvent, setEditingGoalEvent] = useState<EditableGoalEvent | null>(null);
   const [isWalkoverModalOpen, setIsWalkoverModalOpen] = useState(false);
@@ -1042,6 +1044,36 @@ export default function MatchDetailClient({
                     <span className="material-symbols-outlined text-[16px] text-text-muted">flag</span>
                     {t("matchDetail.report")}
                   </button>
+
+                  {currentUser?.id && match?.organizer_id && match.organizer_id !== currentUser.id && (
+                    <button
+                      onClick={async () => {
+                        const targetId = match.organizer_id as string;
+                        const alreadyBlocked = isBlocked(targetId);
+                        setIsMenuOpen(false);
+                        if (alreadyBlocked) {
+                          if (!window.confirm("Unblock this user? You will see their matches and tournaments again.")) return;
+                          const { error } = await unblockUser(targetId);
+                          if (error) toast.error("Could not unblock user.");
+                          else toast.success("User unblocked.");
+                        } else {
+                          if (!window.confirm("Block this user? You won't see matches or tournaments created by them.")) return;
+                          const { error } = await blockUser(targetId);
+                          if (error) toast.error("Could not block user.");
+                          else {
+                            toast.success("User blocked.");
+                            router.push("/");
+                          }
+                        }
+                      }}
+                      className={`w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-surface-container flex items-center gap-2 transition-colors cursor-pointer border-t border-outline-variant ${
+                        isBlocked(match.organizer_id) ? "text-text-secondary" : "text-rose-400"
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[16px]">block</span>
+                      {isBlocked(match.organizer_id) ? "Unblock user" : "Block user"}
+                    </button>
+                  )}
 
                   {canManageOfficial && isTeamRosterSport(match?.sport_type) && (
                     <button

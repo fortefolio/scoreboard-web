@@ -24,11 +24,13 @@ import { useTranslation, getSportTranslation } from "@/lib/i18n";
 import SelectField from "@/components/SelectField";
 import ShareQrModal from "@/components/ShareQrModal";
 import ReportModal from "@/components/ReportModal";
+import { useBlockedUsers } from "@/lib/hooks/useBlockedUsers";
 import { buildCsvTemplate, buildParticipantsCsv, parseTeamCsv } from "@/lib/csvTeams";
 
 function TournamentContent() {
   const { id } = useParams();
   const { user } = useAuth();
+  const { isBlocked, blockUser, unblockUser } = useBlockedUsers();
   const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -851,6 +853,36 @@ function TournamentContent() {
               >
                 <span className="material-symbols-outlined text-[18px]">flag</span>
               </button>
+              {user?.id && tournament?.organizer_id && tournament.organizer_id !== user.id && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const targetId = tournament.organizer_id as string;
+                    const alreadyBlocked = isBlocked(targetId);
+                    if (alreadyBlocked) {
+                      if (!window.confirm("Unblock this user? You will see their matches and tournaments again.")) return;
+                      const { error } = await unblockUser(targetId);
+                      if (error) toast.error("Could not unblock user.");
+                      else toast.success("User unblocked.");
+                    } else {
+                      if (!window.confirm("Block this user? You won't see matches or tournaments created by them.")) return;
+                      const { error } = await blockUser(targetId);
+                      if (error) toast.error("Could not block user.");
+                      else {
+                        toast.success("User blocked.");
+                        router.push("/tournaments");
+                      }
+                    }
+                  }}
+                  aria-label={isBlocked(tournament.organizer_id) ? "Unblock user" : "Block user"}
+                  title={isBlocked(tournament.organizer_id) ? "Unblock user" : "Block user"}
+                  className={`w-8 h-8 rounded-lg bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant inline-flex items-center justify-center transition-colors cursor-pointer ${
+                    isBlocked(tournament.organizer_id) ? "text-text-secondary" : "text-rose-400"
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[18px]">block</span>
+                </button>
+              )}
             </div>
 
             <h1 className="col-span-2 md:col-span-1 md:col-start-2 md:row-start-1 font-sans text-xl sm:text-2xl font-semibold tracking-tight text-text-primary leading-tight text-center">
