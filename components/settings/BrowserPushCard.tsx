@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { toast } from "sonner";
+import { useTranslation } from "@/lib/i18n/LanguageContext";
 import {
   getActiveWebPushSubscription,
   isWebPushSupported,
@@ -16,8 +17,8 @@ interface BrowserPushCardProps {
   locale: string;
 }
 
-export default function BrowserPushCard({ supabase, userId, locale }: BrowserPushCardProps) {
-  const isPt = locale === "pt";
+export default function BrowserPushCard({ supabase, userId }: BrowserPushCardProps) {
+  const { t } = useTranslation();
   const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || "";
 
   const [supported, setSupported] = useState(false);
@@ -54,11 +55,7 @@ export default function BrowserPushCard({ supabase, userId, locale }: BrowserPus
 
   const handleToggle = async () => {
     if (!vapidPublicKey) {
-      toast.error(
-        isPt
-          ? "Chave VAPID Web Push não configurada."
-          : "Web Push VAPID key is not configured yet."
-      );
+      toast.error(t("browserPush.vapidMissing"));
       return;
     }
 
@@ -67,22 +64,14 @@ export default function BrowserPushCard({ supabase, userId, locale }: BrowserPus
       if (subscribed) {
         await unsubscribeBrowserPush(supabase, userId);
         setSubscribed(false);
-        toast.success(
-          isPt
-            ? "Notificações do navegador desativadas."
-            : "Browser push notifications disabled."
-        );
+        toast.success(t("browserPush.disabledToast"));
       } else {
         await subscribeBrowserPush(supabase, userId, vapidPublicKey);
         setSubscribed(true);
-        toast.success(
-          isPt
-            ? "Notificações do navegador ativadas."
-            : "Browser push notifications enabled."
-        );
+        toast.success(t("browserPush.enabledToast"));
       }
     } catch (err: any) {
-      toast.error(err?.message || (isPt ? "Erro ao atualizar notificações." : "Failed to update browser push."));
+      toast.error(err?.message || t("browserPush.updateFailed"));
     } finally {
       setToggling(false);
     }
@@ -95,22 +84,18 @@ export default function BrowserPushCard({ supabase, userId, locale }: BrowserPus
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <p className="text-xs font-semibold text-text-primary">
-            {isPt ? "Notificações Push no Navegador" : "Browser Push Notifications"}
+            {t("browserPush.title")}
           </p>
           {subscribed && (
             <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-              {isPt ? "Ativo" : "Active"}
+              {t("browserPush.activeBadge")}
             </span>
           )}
         </div>
         <p className="text-[11px] text-text-muted mt-0.5">
           {!vapidPublicKey
-            ? isPt
-              ? "Requer configuração da chave pública VAPID para ativar alertas em segundo plano."
-              : "Requires VAPID public key configuration to enable background browser alerts."
-            : isPt
-            ? "Recebe alertas de início de jogo e resultados diretamente neste navegador."
-            : "Receive match start and score alerts directly in this browser."}
+            ? t("browserPush.vapidHint")
+            : t("browserPush.desc")}
         </p>
       </div>
 
@@ -121,10 +106,10 @@ export default function BrowserPushCard({ supabase, userId, locale }: BrowserPus
         className="px-3.5 py-2 rounded-lg text-xs font-medium bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant text-text-primary transition-colors cursor-pointer disabled:opacity-40 shrink-0"
       >
         {toggling
-          ? isPt ? "A guardar..." : "Updating..."
+          ? t("browserPush.updating")
           : subscribed
-          ? isPt ? "Desativar" : "Disable"
-          : isPt ? "Ativar no navegador" : "Enable in browser"}
+          ? t("browserPush.disableBtn")
+          : t("browserPush.enableBtn")}
       </button>
     </div>
   );

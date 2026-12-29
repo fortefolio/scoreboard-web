@@ -1112,6 +1112,7 @@ export interface Translations {
     bestOfSetsToWin: string;
     teamOrPlayer: string;
     games: string;
+    gameLabel: string;
     points: string;
     doubleFaults: string;
     finishConfirmMessage: string;
@@ -1317,5 +1318,33 @@ export interface Translations {
     cancel: string;
     saving: string;
     saveBtn: string;
+  };
+  userProfile: {
+    back: string;
+    notFoundTitle: string;
+    notFoundPrefix: string;
+    backToHome: string;
+    organizerBadge: string;
+    memberSince: string;
+    matchesLabel: string;
+    tournamentsLabel: string;
+    searchPlaceholder: string;
+    noTournamentsTitle: string;
+    noTournamentsDesc: string;
+    noMatchesTitle: string;
+    noMatchesDesc: string;
+  };
+  browserPush: {
+    vapidMissing: string;
+    disabledToast: string;
+    enabledToast: string;
+    updateFailed: string;
+    title: string;
+    activeBadge: string;
+    vapidHint: string;
+    desc: string;
+    updating: string;
+    disableBtn: string;
+    enableBtn: string;
   };
 }

@@ -257,8 +257,8 @@ function UserProfileContent({
       <button
         type="button"
         onClick={() => router.back()}
-        aria-label={locale === "pt" ? "Voltar" : "Back"}
-        title={locale === "pt" ? "Voltar" : "Back"}
+        aria-label={t("userProfile.back")}
+        title={t("userProfile.back")}
         className="w-8 h-8 rounded-lg bg-surface-container hover:bg-surface-container-high border border-outline-variant text-text-secondary hover:text-text-primary inline-flex items-center justify-center transition-colors mb-2 sm:mb-3 cursor-pointer"
       >
         <span className="material-symbols-outlined text-[20px]">arrow_back</span>
@@ -272,17 +272,17 @@ function UserProfileContent({
             <span className="material-symbols-outlined text-2xl">person_off</span>
           </div>
           <h2 className="font-semibold text-lg mb-1.5 text-text-primary">
-            {locale === "pt" ? "Utilizador não encontrado" : "User not found"}
+            {t("userProfile.notFoundTitle")}
           </h2>
           <p className="text-text-muted text-xs mb-5">
-            {locale === "pt" ? "Não foi possível encontrar nenhum utilizador para " : "Could not find a user matching "}
+            {t("userProfile.notFoundPrefix")}
             <span className="font-mono text-text-primary font-medium">@{rawParam}</span>.
           </p>
           <Link
             href="/"
             className="inline-flex items-center gap-2 bg-text-primary hover:bg-white text-surface-container-lowest px-4 py-2 rounded-lg text-xs font-medium transition-colors"
           >
-            {locale === "pt" ? "Ir para a Página Inicial" : "Back to Home"}
+            {t("userProfile.backToHome")}
           </Link>
         </div>
       ) : (
@@ -304,7 +304,7 @@ function UserProfileContent({
                   </span>
                 ) : (
                   <span className="px-2 py-0.5 rounded bg-surface-container-high border border-outline-variant text-text-secondary text-[11px] font-medium">
-                    {locale === "pt" ? "Organizador" : "Organizer"}
+                    {t("userProfile.organizerBadge")}
                   </span>
                 )}
               </div>
@@ -312,14 +312,14 @@ function UserProfileContent({
               <p className="text-text-muted text-xs mt-1 tabular-nums">
                 {targetUser.created_at && (
                   <>
-                    {locale === "pt" ? "Membro desde" : "Member since"}{" "}
+                    {t("userProfile.memberSince")}{" "}
                     {new Date(targetUser.created_at).toLocaleDateString(undefined, { month: "short", year: "numeric" })}
                     {" · "}
                   </>
                 )}
-                {matches.length} {locale === "pt" ? "jogos" : "matches"}
+                {matches.length} {t("userProfile.matchesLabel")}
                 {" · "}
-                {tournaments.length} {locale === "pt" ? "torneios" : "tournaments"}
+                {tournaments.length} {t("userProfile.tournamentsLabel")}
               </p>
             </div>
 
@@ -371,11 +371,7 @@ function UserProfileContent({
               </span>
               <input
                 type="text"
-                placeholder={
-                  locale === "pt"
-                    ? "Pesquisar jogos ou torneios..."
-                    : "Search matches or tournaments..."
-                }
+                placeholder={t("userProfile.searchPlaceholder")}
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
@@ -483,12 +479,10 @@ function UserProfileContent({
                     emoji_events
                   </span>
                   <h3 className="font-semibold text-sm text-text-primary mb-1">
-                    {locale === "pt" ? "Nenhum torneio encontrado" : "No tournaments found"}
+                    {t("userProfile.noTournamentsTitle")}
                   </h3>
                   <p className="text-text-muted text-xs mb-4">
-                    {locale === "pt"
-                      ? "Não existem torneios correspondentes aos filtros selecionados."
-                      : "No tournaments match the selected filters."}
+                    {t("userProfile.noTournamentsDesc")}
                   </p>
                   {(sportFilter !== "all" || statusFilter !== "all") && (
                     <button
@@ -586,12 +580,10 @@ function UserProfileContent({
                     sports
                   </span>
                   <h3 className="font-semibold text-sm text-text-primary mb-1">
-                    {locale === "pt" ? "Nenhum jogo encontrado" : "No matches found"}
+                    {t("userProfile.noMatchesTitle")}
                   </h3>
                   <p className="text-text-muted text-xs mb-4">
-                    {locale === "pt"
-                      ? "Não existem jogos correspondentes aos filtros selecionados."
-                      : "No matches match the selected filters."}
+                    {t("userProfile.noMatchesDesc")}
                   </p>
                   {(sportFilter !== "all" || statusFilter !== "all") && (
                     <button
