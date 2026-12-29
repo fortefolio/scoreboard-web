@@ -391,18 +391,19 @@ export default function FootballScoreboard({
           setIsClockRunning(false);
           setClockStartedAt(null);
           toast.success(
-            locale === "pt"
-              ? `Jogo ganho! ${scorerLabel} atingiu ${ultimateTarget} pontos.`
-              : `Target reached! ${scorerLabel} hits ${ultimateTarget}.`
+            t("footballBoard.targetReachedToast", {
+              team: scorerLabel,
+              target: ultimateTarget,
+            })
           );
         } else if (
           newGoals[side] === ultimateHalftime &&
           newGoals[side === "home" ? "away" : "home"] < ultimateHalftime
         ) {
           toast.info(
-            locale === "pt"
-              ? `Intervalo atingido (${ultimateHalftime})!`
-              : `Half-time reached (${ultimateHalftime})!`
+            t("footballBoard.halftimeReachedToast", {
+              halftime: ultimateHalftime,
+            })
           );
         } else {
           toast.success(`Score! ${scorerLabel}`);
@@ -575,8 +576,8 @@ export default function FootballScoreboard({
         kind: "card",
         label:
           cardType === "yellow"
-            ? `${locale === "pt" ? "Amarelo" : "Yellow card"} (${teamLabel})`
-            : `${locale === "pt" ? "Vermelho" : "Red card"} (${teamLabel})`,
+            ? t("footballBoard.yellowCardTeam", { team: teamLabel })
+            : t("footballBoard.redCardTeam", { team: teamLabel }),
       });
     }
   };
@@ -658,9 +659,10 @@ export default function FootballScoreboard({
     setTimeouts(updated);
     await persistFootballState({ timeouts: updated });
     toast.info(
-      locale === "pt"
-        ? `Desconto de tempo: ${side === "home" ? teamHome : teamAway} (${updated[side]} restantes)`
-        : `Timeout: ${side === "home" ? teamHome : teamAway} (${updated[side]} left)`
+      t("footballBoard.timeoutRemaining", {
+        team: side === "home" ? teamHome : teamAway,
+        left: updated[side],
+      })
     );
   };
 
@@ -709,8 +711,8 @@ export default function FootballScoreboard({
               }`}
               title={
                 isPulling
-                  ? locale === "pt" ? "A equipa que faz o pull" : "Team pulling"
-                  : locale === "pt" ? "Clique para marcar como pull" : "Click to set pulling team"
+                  ? t("footballBoard.teamPulling")
+                  : t("footballBoard.clickSetPulling")
               }
             >
               {isPulling && <span className="w-1.5 h-1.5 rounded-full bg-text-primary" />}
@@ -766,7 +768,7 @@ export default function FootballScoreboard({
             )}
             {showPenaltiesPill && (
               <span className="px-2 py-0.5 rounded-md bg-surface-container-high text-text-secondary border border-outline-variant font-medium">
-                {locale === "pt" ? "Pen:" : "Pen:"}{" "}
+                Pen:{" "}
                 <span className="font-digital text-sm compact:text-xs text-text-primary">{teamPenalties}</span>
               </span>
             )}
@@ -831,7 +833,7 @@ export default function FootballScoreboard({
             <ScoreboardActionButton
               variant="secondary"
               onClick={() => handleUltimateTurnover(side)}
-              title={locale === "pt" ? "+ Turnover" : "+ Turnover"}
+              title="+ Turnover"
             >
               <span className="landscape-compact:hidden inline-flex items-center gap-1">
                 <span className="material-symbols-outlined text-[14px]" aria-hidden="true">repeat</span>
@@ -846,7 +848,7 @@ export default function FootballScoreboard({
               variant="secondary"
               onClick={() => handleUltimateTimeout(side)}
               disabled={timeouts[side] <= 0}
-              title={locale === "pt" ? "Desconto de tempo" : "Timeout"}
+              title={t("footballBoard.timeoutLabel")}
             >
               <span className="landscape-compact:hidden inline-flex items-center gap-1">
                 <span className="material-symbols-outlined text-[14px]" aria-hidden="true">timer</span>
@@ -900,18 +902,10 @@ export default function FootballScoreboard({
 
   const handleStatsInfo = () => {
     if (!isPro) {
-      toast.info(
-        locale === "pt"
-          ? "A atribuição de marcadores e assistências é exclusiva do plano PRO."
-          : "Goal scorer & assist attribution is available on ScoreBoard PRO."
-      );
+      toast.info(t("footballBoard.proStatsUnavailable"));
       return;
     }
-    toast.info(
-      locale === "pt"
-        ? "Estatísticas PRO ativas: após cada golo pode registar marcador e assistência."
-        : "PRO Stats active: you can tag scorer & assist automatically after each goal."
-    );
+    toast.info(t("footballBoard.proStatsActive"));
   };
 
   const renderStatsButton = (compact = false) => (
@@ -920,12 +914,8 @@ export default function FootballScoreboard({
       onClick={handleStatsInfo}
       title={
         isPro
-          ? locale === "pt"
-            ? "Estatísticas PRO ativas (marcador e assistência)"
-            : "PRO Stats active (scorer & assist)"
-          : locale === "pt"
-          ? "Estatísticas PRO (marcador e assistência)"
-          : "PRO Stats (scorer & assist)"
+          ? t("footballBoard.proStatsActiveTitle")
+          : t("footballBoard.proStatsTitle")
       }
       className={`${
         compact ? "h-7 px-2 text-[11px]" : "h-8 px-2.5 text-xs"
@@ -961,7 +951,7 @@ export default function FootballScoreboard({
     penalties.away > 0
       ? [{ short: locale === "pt" ? "Penáltis" : locale === "es" ? "Pen." : "Pens", value: "Penáltis" }]
       : []),
-    { short: locale === "pt" ? "Fim" : "Final", value: "Fim do Jogo" },
+    { short: t("footballBoard.periodFinalShort"), value: "Fim do Jogo" },
   ];
 
   return (
@@ -1097,12 +1087,11 @@ export default function FootballScoreboard({
                 }`}
               >
                 {Math.max(goals.home, goals.away) >= ultimateTarget
-                  ? locale === "pt"
-                    ? `Meta atingida (${ultimateTarget}) · Final`
-                    : `Target reached (${ultimateTarget}) · Final`
-                  : locale === "pt"
-                  ? `Até ${ultimateTarget} · Int ${ultimateHalftime}`
-                  : `First to ${ultimateTarget} · HT ${ultimateHalftime}`}
+                  ? t("footballBoard.targetReachedFinal", { target: ultimateTarget })
+                  : t("footballBoard.firstToHt", {
+                      target: ultimateTarget,
+                      halftime: ultimateHalftime,
+                    })}
               </span>
             ) : (
               stoppageMinutes > 0 && (
@@ -1260,11 +1249,9 @@ export default function FootballScoreboard({
         onClose={() => setIsFinalizeModalOpen(false)}
         onConfirm={confirmFinalizeMatch}
         title={translations.scoreboard.endMatch}
-        message={
-          locale === "pt"
-            ? `Tens a certeza que queres terminar este jogo de ${getSportTranslation(sportType, t)}?`
-            : `Are you sure you want to end this ${getSportTranslation(sportType, t)} match?`
-        }
+        message={t("footballBoard.finishConfirmMessage", {
+          sport: getSportTranslation(sportType, t),
+        })}
         confirmText={translations.scoreboard.endMatch}
         cancelText={t("common.cancel")}
         isDanger

@@ -1254,4 +1254,22 @@ export interface Translations {
     invalidLinkFallback: string;
     goToScoreboard: string;
   };
+  footballBoard: {
+    targetReachedToast: string;
+    halftimeReachedToast: string;
+    yellowCardTeam: string;
+    redCardTeam: string;
+    timeoutRemaining: string;
+    teamPulling: string;
+    clickSetPulling: string;
+    timeoutLabel: string;
+    proStatsUnavailable: string;
+    proStatsActive: string;
+    proStatsActiveTitle: string;
+    proStatsTitle: string;
+    periodFinalShort: string;
+    targetReachedFinal: string;
+    firstToHt: string;
+    finishConfirmMessage: string;
+  };
 }
