@@ -16,13 +16,52 @@ export default function SportIcon({
     ? { width: size, height: size }
     : { width: "1em", height: "1em" };
 
-  // 1. Padel, Pickleball, Table Tennis: racket/paddle icon
-  if (
-    normalized.includes("padel") ||
-    normalized.includes("pickleball") ||
-    normalized.includes("table tennis") ||
-    normalized.includes("table_tennis")
-  ) {
+  // 1a. Badminton: shuttlecock SVG (matches mobile MaterialCommunityIcons "badminton")
+  if (normalized.includes("badminton")) {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={`inline-block shrink-0 ${className}`}
+        {...dimensionProps}
+        aria-label="Badminton"
+      >
+        <path d="M5 19l4-4" />
+        <circle cx="5" cy="19" r="2.2" fill="currentColor" stroke="none" />
+        <path d="M7.2 14.8l7.3-11.3 6 6-11.3 7.3z" />
+        <path d="M10.5 11.5l2 2" />
+        <path d="M13 8.5l2.5 2.5" />
+      </svg>
+    );
+  }
+
+  // 1b. Table Tennis: paddle + ball SVG (matches mobile MaterialCommunityIcons "table-tennis")
+  if (normalized.includes("table tennis") || normalized.includes("table_tennis")) {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={`inline-block shrink-0 ${className}`}
+        {...dimensionProps}
+        aria-label="Table Tennis"
+      >
+        <circle cx="11" cy="10" r="6" />
+        <path d="M15.2 14.2L20 19" />
+        <circle cx="18.5" cy="6.5" r="2.2" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+
+  // 1c. Padel & Pickleball: racket/paddle icon
+  if (normalized.includes("padel") || normalized.includes("pickleball")) {
     return (
       <svg
         viewBox="0 0 24 24"
@@ -36,19 +75,21 @@ export default function SportIcon({
     );
   }
 
-  // 2. Tennis & Badminton
-  if (normalized.includes("tennis") || normalized.includes("badminton")) {
+  // 2. Tennis: outline tennisball (matches mobile Ionicons "tennisball-outline")
+  if (normalized.includes("tennis")) {
     return (
       <svg
         viewBox="0 0 512 512"
-        fill="currentColor"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="36"
         className={`inline-block shrink-0 ${className}`}
         {...dimensionProps}
         aria-label="Tennis"
       >
-        <path d="M448,256a192.55,192.55,0,0,0,32-2.68A224,224,0,0,0,258.68,32,192.55,192.55,0,0,0,256,64C256,169.87,342.13,256,448,256Z" />
-        <path d="M253.35,480c.94-5.67,1.65-11.4,2.09-17.18.37-4.88.56-9.86.56-14.79,0-105.87-86.13-192-192-192a192.55,192.55,0,0,0-32,2.68A224,224,0,0,0,253.35,480Z" />
-        <path d="M289.61,222.39A222.53,222.53,0,0,1,224,64a226.07,226.07,0,0,1,2-30A224.1,224.1,0,0,0,34,226a226.07,226.07,0,0,1,30-2,222.53,222.53,0,0,1,158.39,65.61A222.53,222.53,0,0,1,288,448c0,5.74-.22,11.53-.65,17.22q-.5,6.42-1.36,12.79A224.12,224.12,0,0,0,478,286a226.07,226.07,0,0,1-30,2A222.53,222.53,0,0,1,289.61,222.39Z" />
+        <circle cx="256" cy="256" r="200" />
+        <path d="M456 256c-110 0-200-90-200-200" />
+        <path d="M56 256c110 0 200 90 200 200" />
       </svg>
     );
   }
@@ -109,24 +150,23 @@ export default function SportIcon({
     );
   }
 
-  // 6. Basketball: Ionicons "basketball" (matches mobile)
+  // 6. Basketball: outline basketball (matches mobile Ionicons "basketball-outline")
   if (normalized.includes("basketball")) {
     return (
       <svg
         viewBox="0 0 512 512"
-        fill="currentColor"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="36"
         className={`inline-block shrink-0 ${className}`}
         {...dimensionProps}
         aria-label="Basketball"
       >
-        <path d="M256,233.37l34.45-34.45A207.08,207.08,0,0,1,240.33,63.67c0-5,.19-10.05.54-15A207.09,207.09,0,0,0,120.67,98Z" />
-        <path d="M313.14,176.23,391.33,98A207.07,207.07,0,0,0,273,48.8c-.41,4.9-.64,9.86-.64,14.87A175.25,175.25,0,0,0,313.14,176.23Z" />
-        <path d="M335.77,198.86a175.25,175.25,0,0,0,112.56,40.81c5,0,10-.23,14.87-.64A207.07,207.07,0,0,0,414,120.67Z" />
-        <path d="M176.23,313.14A175.23,175.23,0,0,0,63.67,272.33q-7.52,0-14.87.64A207.07,207.07,0,0,0,98,391.33Z" />
-        <path d="M256,278.63l-34.45,34.45a207.08,207.08,0,0,1,50.12,135.25c0,5-.19,10.05-.54,15A207.06,207.06,0,0,0,391.33,414Z" />
-        <path d="M448.33,271.67a207.08,207.08,0,0,1-135.25-50.12L278.63,256,414,391.33a207.09,207.09,0,0,0,49.39-120.2C458.38,271.48,453.37,271.67,448.33,271.67Z" />
-        <path d="M233.37,256,98,120.67a207.06,207.06,0,0,0-49.39,120.2c5-.35,10-.54,15-.54a207.08,207.08,0,0,1,135.25,50.12Z" />
-        <path d="M120.67,414A207.07,207.07,0,0,0,239,463.2q.63-7.35.64-14.87a175.23,175.23,0,0,0-40.81-112.56Z" />
+        <circle cx="256" cy="256" r="200" />
+        <path d="M56 256h400" />
+        <path d="M256 56v400" />
+        <path d="M120 110c60 55 92 100 92 146s-32 91-92 146" />
+        <path d="M392 110c-60 55-92 100-92 146s32 91 92 146" />
       </svg>
     );
   }

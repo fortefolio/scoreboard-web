@@ -50,6 +50,22 @@ describe("SportIcon Component", () => {
     expect(svg).toHaveAttribute("aria-label", "Volleyball");
   });
 
+  it("renders Badminton SVG icon separately from Tennis", () => {
+    const { container } = render(<SportIcon sport="Badminton" className="text-text-primary" />);
+    const svg = container.querySelector("svg");
+    expect(svg).toBeInTheDocument();
+    expect(svg).toHaveAttribute("aria-label", "Badminton");
+    expect(svg).toHaveAttribute("viewBox", "0 0 24 24");
+  });
+
+  it("renders Table Tennis SVG icon separately from Padel", () => {
+    const { container } = render(<SportIcon sport="Table Tennis" className="text-text-primary" />);
+    const svg = container.querySelector("svg");
+    expect(svg).toBeInTheDocument();
+    expect(svg).toHaveAttribute("aria-label", "Table Tennis");
+    expect(svg).toHaveAttribute("viewBox", "0 0 24 24");
+  });
+
   it("renders fallback trophy SVG for unknown sport", () => {
     const { container } = render(<SportIcon sport="UnknownSport" className="text-text-primary" />);
     const svg = container.querySelector("svg");
