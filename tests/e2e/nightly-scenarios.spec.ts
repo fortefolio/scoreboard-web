@@ -308,6 +308,40 @@ test.describe("Nightly Real-Match Scenario Replay (all 11 sports)", () => {
         expect(joinedErrors).not.toContain("Objects are not valid as a React child");
         expect(joinedErrors).not.toContain("Rendered more hooks than during the previous render");
 
+        // Verify persisted match score & stats match scenario expectations
+        const matchRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/matches?id=eq.${matchId}&select=scores,status`,
+          {
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${accessToken}`,
+            },
+          }
+        );
+        if (matchRes.ok) {
+          const rows = (await matchRes.json()) as Array<{ scores?: any; status?: string }>;
+          const scores = rows[0]?.scores;
+          if (scores?.current) {
+            expect(Number(scores.current.home ?? 0)).toBe(scenario.expected.final_score.home);
+            expect(Number(scores.current.away ?? 0)).toBe(scenario.expected.final_score.away);
+          }
+          const fb = scores?.football;
+          if (fb && scenario.expected.stats) {
+            if (scenario.expected.stats.yellow_cards && fb.yellow_cards) {
+              expect(fb.yellow_cards).toEqual(scenario.expected.stats.yellow_cards);
+            }
+            if (scenario.expected.stats.red_cards && fb.red_cards) {
+              expect(fb.red_cards).toEqual(scenario.expected.stats.red_cards);
+            }
+            if (scenario.expected.stats.corners && fb.corners) {
+              expect(fb.corners).toEqual(scenario.expected.stats.corners);
+            }
+            if (scenario.expected.stats.fouls && fb.fouls) {
+              expect(fb.fouls).toEqual(scenario.expected.stats.fouls);
+            }
+          }
+        }
+
         // Verify persisted notifications have no duplicate goals and no stale "Score: X - Y" lines
         const notifRes = await fetch(
           `${SUPABASE_URL}/rest/v1/notifications?user_id=eq.${userId}&data->>match_id=eq.${matchId}&select=data`,
