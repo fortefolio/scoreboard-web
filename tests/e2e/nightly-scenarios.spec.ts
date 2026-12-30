@@ -19,16 +19,42 @@ const ALL_SCENARIOS: MatchScenario[] = [
 const SUPABASE_URL = process.env.PLAYWRIGHT_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 const SUPABASE_ANON_KEY =
   process.env.PLAYWRIGHT_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
-const TEST_EMAIL = process.env.PLAYWRIGHT_TEST_USER_EMAIL || "";
-const TEST_PASSWORD = process.env.PLAYWRIGHT_TEST_USER_PASSWORD || "";
+const SERVICE_ROLE_KEY = process.env.PLAYWRIGHT_SUPABASE_SERVICE_ROLE_KEY || "";
+const TEST_EMAIL = process.env.PLAYWRIGHT_TEST_USER_EMAIL || "nightly-e2e@test.local";
+const TEST_PASSWORD = process.env.PLAYWRIGHT_TEST_USER_PASSWORD || "NightlyE2E!Local1";
 const ALLOW_PROD = process.env.ALLOW_PROD_E2E === "true";
 
 const isProdUrl = SUPABASE_URL.includes("olidavpunnwkhbxihvue.supabase.co");
-const canRunLive = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && TEST_EMAIL && TEST_PASSWORD && (!isProdUrl || ALLOW_PROD));
+const isLocalUrl = SUPABASE_URL.includes("127.0.0.1") || SUPABASE_URL.includes("localhost");
+const canRunLive = Boolean(
+  SUPABASE_URL &&
+    SUPABASE_ANON_KEY &&
+    (!isProdUrl || ALLOW_PROD) &&
+    ((isLocalUrl && SERVICE_ROLE_KEY) || (process.env.PLAYWRIGHT_TEST_USER_EMAIL && process.env.PLAYWRIGHT_TEST_USER_PASSWORD))
+);
+
+async function ensureLocalTestUser() {
+  if (!isLocalUrl || !SERVICE_ROLE_KEY) return;
+  await fetch(`${SUPABASE_URL}/auth/v1/admin/users`, {
+    method: "POST",
+    headers: {
+      apikey: SERVICE_ROLE_KEY,
+      Authorization: `Bearer ${SERVICE_ROLE_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      email: TEST_EMAIL,
+      password: TEST_PASSWORD,
+      email_confirm: true,
+    }),
+  }).catch(() => {});
+}
 
 async function signInAndCreateMatch(
   scenario: MatchScenario
 ): Promise<{ accessToken: string; userId: string; matchId: string }> {
+  await ensureLocalTestUser();
+
   const authRes = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
     method: "POST",
     headers: {
