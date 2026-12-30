@@ -149,3 +149,25 @@ export function extractNotificationScorePill(
 
   return null;
 }
+
+export function getNotificationHistoryLines(
+  body: string | null | undefined,
+  data: Record<string, any> | undefined
+): string[] {
+  const rawLines = Array.isArray(data?.history)
+    ? data.history.filter(
+        (line): line is string => typeof line === "string" && line.trim().length > 0
+      )
+    : typeof body === "string" && body.includes("\n")
+    ? body
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+    : [];
+
+  if (rawLines.length === 0) return [];
+
+  // The card headline already shows the latest event (e.g. "Match Ended"),
+  // so skip the first entry when multiple stacked events are present.
+  return rawLines.length > 1 ? rawLines.slice(1) : [];
+}

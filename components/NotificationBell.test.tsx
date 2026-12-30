@@ -250,4 +250,48 @@ describe("NotificationBell — authenticated", () => {
       expect(screen.queryByText("2")).not.toBeInTheDocument();
     });
   });
+
+  it("renders stacked match notification history cleanly line-by-line without repeating the latest event", async () => {
+    const user = userEvent.setup();
+    const stackedNote = note({
+      id: "stacked-1",
+      title: "Benfica - Sporting",
+      body: "Final\n🟨 Yellow Card · Benfica\nScore: 1 - 1\n🟨 Yellow Card · Sporting",
+      data: {
+        type: "match_completed",
+        sport_type: "football",
+        team1_name: "Benfica",
+        team2_name: "Sporting",
+        history: [
+          "Final",
+          "🟨 Yellow Card · Benfica",
+          "Score: 1 - 1",
+          "🟨 Yellow Card · Sporting",
+        ],
+      },
+    });
+    supabaseMock.__queueResponse("notifications", { data: [stackedNote], error: null });
+    supabaseMock.__queueResponse("notifications", { data: [stackedNote], error: null });
+
+    renderBell(testUser);
+    await screen.findByText("1");
+    await user.click(screen.getByRole("button"));
+
+    expect(await screen.findByText("Match Ended")).toBeInTheDocument();
+    expect(screen.getByText("Benfica - Sporting")).toBeInTheDocument();
+    expect(screen.queryByText("Final")).not.toBeInTheDocument();
+    // Collapsed by default
+    expect(screen.queryByText("🟨 Yellow Card · Benfica")).not.toBeInTheDocument();
+
+    // Expand to view earlier stacked events
+    const toggleBtn = screen.getByRole("button", { name: /^3 earlier updates$/i });
+    await user.click(toggleBtn);
+    expect(screen.getByText("🟨 Yellow Card · Benfica")).toBeInTheDocument();
+    expect(screen.getByText("Score: 1 - 1")).toBeInTheDocument();
+    expect(screen.getByText("🟨 Yellow Card · Sporting")).toBeInTheDocument();
+
+    // Collapse back
+    await user.click(screen.getByRole("button", { name: /^hide updates$/i }));
+    expect(screen.queryByText("🟨 Yellow Card · Benfica")).not.toBeInTheDocument();
+  });
 });

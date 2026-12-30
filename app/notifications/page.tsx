@@ -13,6 +13,7 @@ import {
   extractNotificationScorePill,
   formatNotificationRelativeTime,
   formatNotificationTitle,
+  getNotificationHistoryLines,
 } from "@/lib/notifications/formatNotification";
 import { NotificationScorePill } from "@/components/NotificationScorePill";
 import { NotificationIcon } from "@/components/NotificationIcon";
@@ -33,7 +34,17 @@ export default function NotificationsPage() {
   } = useNotifications();
 
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const menuContainerRef = useRef<HTMLDivElement>(null);
+
+  const toggleExpanded = (id: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   // Close 3-dot menu when clicking outside
   useEffect(() => {
@@ -201,11 +212,64 @@ export default function NotificationsPage() {
                       const scorePill = !isInvitation
                         ? extractNotificationScorePill(n.title, n.body, data)
                         : null;
-                      if (scorePill) return <NotificationScorePill pill={scorePill} />;
+                      const historyLines = !isInvitation
+                        ? getNotificationHistoryLines(n.body, data)
+                        : [];
+                      const teamsSubtitle =
+                        !isInvitation && !scorePill && data.team1_name && data.team2_name
+                          ? `${data.team1_name} - ${data.team2_name}`
+                          : null;
+
                       return (
-                        <p className="text-text-muted text-xs leading-relaxed line-clamp-2">
-                          {n.body}
-                        </p>
+                        <>
+                          {scorePill ? (
+                            <NotificationScorePill pill={scorePill} />
+                          ) : teamsSubtitle ? (
+                            <p className="text-xs font-medium text-text-secondary mt-0.5 truncate">
+                              {teamsSubtitle}
+                            </p>
+                          ) : n.body && historyLines.length === 0 ? (
+                            <p className="text-text-muted text-xs leading-relaxed whitespace-pre-line line-clamp-2">
+                              {n.body}
+                            </p>
+                          ) : null}
+                          {historyLines.length > 0 && (() => {
+                            const isExpanded = expandedIds.has(n.id);
+                            const isPt = locale === "pt";
+                            const label = isExpanded
+                              ? (isPt ? "Ocultar atualizações" : "Hide updates")
+                              : (isPt
+                                  ? `${historyLines.length} ${historyLines.length === 1 ? "atualização anterior" : "atualizações anteriores"}`
+                                  : `${historyLines.length} earlier ${historyLines.length === 1 ? "update" : "updates"}`);
+                            return (
+                              <div className="mt-2 pt-1.5 border-t border-outline-variant/60">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    toggleExpanded(n.id);
+                                  }}
+                                  aria-expanded={isExpanded}
+                                  className="inline-flex items-center gap-1 text-[11px] font-medium text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+                                >
+                                  <span>{label}</span>
+                                  <span aria-hidden="true" className="material-symbols-outlined text-[14px] leading-none">
+                                    {isExpanded ? "expand_less" : "expand_more"}
+                                  </span>
+                                </button>
+                                {isExpanded && (
+                                  <div className="mt-1.5 space-y-1">
+                                    {historyLines.map((line, idx) => (
+                                      <p key={idx} className="text-xs text-text-muted leading-snug">
+                                        {line}
+                                      </p>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })()}
+                        </>
                       );
                     })()}
                   </div>
