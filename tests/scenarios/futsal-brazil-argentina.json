@@ -1,0 +1,67 @@
+{
+  "id": "futsal-brazil-argentina-2024",
+  "sport_type": "Futsal",
+  "title": "Brazil vs Argentina (2-1)",
+  "competition": "FIFA Futsal World Cup 2024",
+  "venue": "Humo Arena",
+  "city": "Tashkent",
+  "country": "Uzbekistan",
+  "rules": {
+    "half_minutes": 20,
+    "extra_time_minutes": 5,
+    "tie_breaker": "extra_time_and_penalties",
+    "max_substitutions": 0
+  },
+  "participants": [
+    {
+      "name": "Brazil",
+      "players": [
+        { "id": "bra-1", "name": "Willian", "number": 1, "role": "starter" },
+        { "id": "bra-11", "name": "Ferrão", "number": 11, "role": "starter" },
+        { "id": "bra-14", "name": "Rafa", "number": 14, "role": "starter" },
+        { "id": "bra-10", "name": "Pito", "number": 10, "role": "sub" }
+      ]
+    },
+    {
+      "name": "Argentina",
+      "players": [
+        { "id": "arg-1", "name": "Nicolás Sarmiento", "number": 1, "role": "starter" },
+        { "id": "arg-9", "name": "Matías Rosa", "number": 9, "role": "starter" },
+        { "id": "arg-10", "name": "Cristian Borruto", "number": 10, "role": "starter" },
+        { "id": "arg-11", "name": "Alan Brandi", "number": 11, "role": "sub" }
+      ]
+    }
+  ],
+  "events": [
+    { "type": "clock_start", "elapsed_seconds": 0, "period": "1ª Parte" },
+    { "type": "goal", "side": "home", "minute": 6, "scorer": "Ferrão" },
+    { "type": "foul", "side": "away", "minute": 9, "player": "Cristian Borruto" },
+    { "type": "goal", "side": "home", "minute": 13, "scorer": "Rafa" },
+    { "type": "undo", "side": "home", "target": "goal", "reason": "Verify futsal -1 goal correction" },
+    { "type": "goal", "side": "home", "minute": 13, "scorer": "Rafa" },
+    { "type": "yellow_card", "side": "away", "minute": 16, "player": "Cristian Borruto" },
+    { "type": "clock_stop", "elapsed_seconds": 1200, "period": "1ª Parte" },
+    { "type": "period_change", "period": "Intervalo", "elapsed_seconds": 1200 },
+    { "type": "period_change", "period": "2ª Parte", "elapsed_seconds": 1200 },
+    { "type": "clock_start", "elapsed_seconds": 1200, "period": "2ª Parte" },
+    { "type": "timeout", "side": "away", "minute": 35, "period": "2ª Parte" },
+    { "type": "goal", "side": "away", "minute": 39, "scorer": "Matías Rosa" },
+    { "type": "foul", "side": "home", "minute": 40, "player": "Ferrão" },
+    { "type": "clock_stop", "elapsed_seconds": 2400, "period": "2ª Parte" },
+    { "type": "match_end" }
+  ],
+  "expected": {
+    "final_score": { "home": 2, "away": 1 },
+    "stats": {
+      "yellow_cards": { "home": 0, "away": 1 },
+      "fouls": { "home": 1, "away": 1 },
+      "timeouts": { "home": 0, "away": 1 }
+    },
+    "notifications": {
+      "no_duplicate_goals": true,
+      "no_stale_score_lines": true,
+      "no_object_react_child_crash": true,
+      "period_changes_included": ["Intervalo", "2ª Parte"]
+    }
+  }
+}

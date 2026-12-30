@@ -1,0 +1,48 @@
+{
+  "id": "badminton-axelsen-vitidsarn-2024",
+  "sport_type": "Badminton",
+  "title": "Viktor Axelsen vs Kunlavut Vitidsarn (timeout regression slice)",
+  "competition": "Paris 2024 Olympic Games — Badminton",
+  "venue": "Porte de La Chapelle Arena",
+  "city": "Paris",
+  "country": "France",
+  "rules": {
+    "max_sets": 3,
+    "points_per_set": 21
+  },
+  "participants": [
+    {
+      "name": "Viktor Axelsen",
+      "players": [
+        { "id": "bd-h1", "name": "Viktor Axelsen", "role": "starter" }
+      ]
+    },
+    {
+      "name": "Kunlavut Vitidsarn",
+      "players": [
+        { "id": "bd-a1", "name": "Kunlavut Vitidsarn", "role": "starter" }
+      ]
+    }
+  ],
+  "events": [
+    { "type": "toss", "winner_side": "home" },
+    { "type": "point", "side": "home" },
+    { "type": "timeout", "side": "home" },
+    { "type": "point", "side": "away" },
+    { "type": "undo", "side": "away", "target": "point", "reason": "Line call overturned" },
+    { "type": "point", "side": "home" },
+    { "type": "timeout", "side": "away" },
+    { "type": "match_end" }
+  ],
+  "expected": {
+    "final_score": { "home": 2, "away": 0 },
+    "stats": {
+      "timeouts": { "home": 1, "away": 1 }
+    },
+    "notifications": {
+      "no_duplicate_goals": true,
+      "no_stale_score_lines": true,
+      "no_object_react_child_crash": true
+    }
+  }
+}

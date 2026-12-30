@@ -1,0 +1,169 @@
+[
+  {
+    "id": "beach-volleyball-olympics-2024",
+    "sport_type": "Beach Volleyball",
+    "title": "Åhman / Hellvig vs Ehlers / Wickler",
+    "competition": "Paris 2024 Olympic Games",
+    "venue": "Eiffel Tower Stadium",
+    "city": "Paris",
+    "country": "France",
+    "rules": { "max_sets": 3, "points_per_set": 21 },
+    "participants": [
+      { "name": "Åhman / Hellvig", "players": [{ "id": "bvb-h1", "name": "David Åhman", "role": "starter" }, { "id": "bvb-h2", "name": "Jonatan Hellvig", "role": "starter" }] },
+      { "name": "Ehlers / Wickler", "players": [{ "id": "bvb-a1", "name": "Nils Ehlers", "role": "starter" }, { "id": "bvb-a2", "name": "Clemens Wickler", "role": "starter" }] }
+    ],
+    "events": [
+      { "type": "toss", "winner_side": "home" },
+      { "type": "point", "side": "home" },
+      { "type": "point", "side": "away" },
+      { "type": "timeout", "side": "home" },
+      { "type": "undo", "side": "away", "target": "point" },
+      { "type": "point", "side": "home" },
+      { "type": "match_end" }
+    ],
+    "expected": {
+      "final_score": { "home": 2, "away": 0 },
+      "stats": { "timeouts": { "home": 1, "away": 0 } },
+      "notifications": { "no_duplicate_goals": true, "no_stale_score_lines": true, "no_object_react_child_crash": true }
+    }
+  },
+  {
+    "id": "table-tennis-olympics-2024",
+    "sport_type": "Table Tennis",
+    "title": "Fan Zhendong vs Truls Möregårdh",
+    "competition": "Paris 2024 Olympic Games",
+    "venue": "South Paris Arena 4",
+    "city": "Paris",
+    "country": "France",
+    "rules": { "max_sets": 7, "points_per_set": 11 },
+    "participants": [
+      { "name": "Fan Zhendong", "players": [{ "id": "tt-h1", "name": "Fan Zhendong", "role": "starter" }] },
+      { "name": "Truls Möregårdh", "players": [{ "id": "tt-a1", "name": "Truls Möregårdh", "role": "starter" }] }
+    ],
+    "events": [
+      { "type": "toss", "winner_side": "home" },
+      { "type": "point", "side": "home" },
+      { "type": "point", "side": "away" },
+      { "type": "timeout", "side": "away" },
+      { "type": "point", "side": "home" },
+      { "type": "undo", "side": "home", "target": "point" },
+      { "type": "point", "side": "home" },
+      { "type": "match_end" }
+    ],
+    "expected": {
+      "final_score": { "home": 2, "away": 1 },
+      "stats": { "timeouts": { "home": 0, "away": 1 } },
+      "notifications": { "no_duplicate_goals": true, "no_stale_score_lines": true, "no_object_react_child_crash": true }
+    }
+  },
+  {
+    "id": "pickleball-ppa-finals-2024",
+    "sport_type": "Pickleball",
+    "title": "Hunter Johnson vs Connor Garnett",
+    "competition": "CIBC PPA Tour Finals 2024",
+    "venue": "Championship Court",
+    "city": "San Clemente",
+    "country": "USA",
+    "rules": { "max_sets": 3, "points_per_set": 11 },
+    "participants": [
+      { "name": "Hunter Johnson", "players": [{ "id": "pk-h1", "name": "Hunter Johnson", "role": "starter" }] },
+      { "name": "Connor Garnett", "players": [{ "id": "pk-a1", "name": "Connor Garnett", "role": "starter" }] }
+    ],
+    "events": [
+      { "type": "toss", "winner_side": "home" },
+      { "type": "point", "side": "home" },
+      { "type": "timeout", "side": "home" },
+      { "type": "point", "side": "home" },
+      { "type": "undo", "side": "home", "target": "point" },
+      { "type": "point", "side": "away" },
+      { "type": "match_end" }
+    ],
+    "expected": {
+      "final_score": { "home": 1, "away": 1 },
+      "stats": { "timeouts": { "home": 1, "away": 0 } },
+      "notifications": { "no_duplicate_goals": true, "no_stale_score_lines": true, "no_object_react_child_crash": true }
+    }
+  },
+  {
+    "id": "tennis-atp-wimbledon-2024",
+    "sport_type": "Tennis",
+    "title": "Carlos Alcaraz vs Novak Djokovic",
+    "competition": "Wimbledon 2024",
+    "venue": "Centre Court",
+    "city": "London",
+    "country": "UK",
+    "rules": { "max_sets": 5, "no_ad": false },
+    "participants": [
+      { "name": "Carlos Alcaraz", "players": [{ "id": "tn-h1", "name": "Carlos Alcaraz", "role": "starter" }] },
+      { "name": "Novak Djokovic", "players": [{ "id": "tn-a1", "name": "Novak Djokovic", "role": "starter" }] }
+    ],
+    "events": [
+      { "type": "toss", "winner_side": "home" },
+      { "type": "point", "side": "home" },
+      { "type": "point", "side": "home" },
+      { "type": "undo", "side": "home", "target": "point" },
+      { "type": "point", "side": "away" },
+      { "type": "match_end" }
+    ],
+    "expected": {
+      "final_score": { "home": 1, "away": 1 },
+      "notifications": { "no_duplicate_goals": true, "no_stale_score_lines": true, "no_object_react_child_crash": true }
+    }
+  },
+  {
+    "id": "padel-madrid-p1-2024",
+    "sport_type": "Padel",
+    "title": "Coello / Tapia vs Galán / Chingotto",
+    "competition": "Madrid Premier Padel P1",
+    "venue": "WiZink Center",
+    "city": "Madrid",
+    "country": "Spain",
+    "rules": { "max_sets": 3, "no_ad": true },
+    "participants": [
+      { "name": "Coello / Tapia", "players": [{ "id": "pd-h1", "name": "Arturo Coello", "role": "starter" }, { "id": "pd-h2", "name": "Agustín Tapia", "role": "starter" }] },
+      { "name": "Galán / Chingotto", "players": [{ "id": "pd-a1", "name": "Alejandro Galán", "role": "starter" }, { "id": "pd-a2", "name": "Federico Chingotto", "role": "starter" }] }
+    ],
+    "events": [
+      { "type": "toss", "winner_side": "home" },
+      { "type": "point", "side": "home" },
+      { "type": "point", "side": "away" },
+      { "type": "undo", "side": "away", "target": "point" },
+      { "type": "point", "side": "home" },
+      { "type": "match_end" }
+    ],
+    "expected": {
+      "final_score": { "home": 2, "away": 0 },
+      "notifications": { "no_duplicate_goals": true, "no_stale_score_lines": true, "no_object_react_child_crash": true }
+    }
+  },
+  {
+    "id": "ultimate-frisbee-audl-2022",
+    "sport_type": "Ultimate Frisbee",
+    "title": "New York Empire vs Chicago Union",
+    "competition": "AUDL Championship",
+    "venue": "Breese Stevens Field",
+    "city": "Madison",
+    "country": "USA",
+    "rules": { "points_per_set": 15, "half_minutes": 50 },
+    "participants": [
+      { "name": "New York Empire", "players": [{ "id": "uf-h1", "name": "Jack Williams", "role": "starter" }, { "id": "uf-h2", "name": "Ben Jagt", "role": "starter" }] },
+      { "name": "Chicago Union", "players": [{ "id": "uf-a1", "name": "Pawel Janas", "role": "starter" }, { "id": "uf-a2", "name": "Ross Barker", "role": "starter" }] }
+    ],
+    "events": [
+      { "type": "clock_start", "elapsed_seconds": 0, "period": "1ª Parte" },
+      { "type": "goal", "side": "home", "scorer": "Jack Williams" },
+      { "type": "turnover", "side": "away" },
+      { "type": "timeout", "side": "home" },
+      { "type": "goal", "side": "away", "scorer": "Pawel Janas" },
+      { "type": "undo", "side": "away", "target": "goal" },
+      { "type": "goal", "side": "away", "scorer": "Ross Barker" },
+      { "type": "clock_stop", "elapsed_seconds": 3000, "period": "1ª Parte" },
+      { "type": "match_end" }
+    ],
+    "expected": {
+      "final_score": { "home": 1, "away": 1 },
+      "stats": { "turnovers": { "home": 0, "away": 1 }, "timeouts": { "home": 1, "away": 0 } },
+      "notifications": { "no_duplicate_goals": true, "no_stale_score_lines": true, "no_object_react_child_crash": true }
+    }
+  }
+]

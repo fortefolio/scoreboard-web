@@ -1,0 +1,58 @@
+{
+  "id": "volleyball-kairos-viana-liga-una",
+  "sport_type": "Volleyball",
+  "title": "Clube Kairós vs VC Viana (Set 1 slice)",
+  "competition": "Liga UNA Seguros 2026/27",
+  "venue": "Pavilhão CD Laranjeiras",
+  "city": "Ponta Delgada",
+  "country": "Portugal",
+  "rules": {
+    "max_sets": 5,
+    "points_per_set": 25,
+    "max_substitutions": 6
+  },
+  "participants": [
+    {
+      "name": "Clube Kairós",
+      "players": [
+        { "id": "vb-h1", "name": "Kátia Oliveira", "number": 4, "role": "starter" },
+        { "id": "vb-h2", "name": "Inês Pereira", "number": 7, "role": "starter" },
+        { "id": "vb-h3", "name": "Sofia Martins", "number": 12, "role": "sub" }
+      ]
+    },
+    {
+      "name": "VC Viana",
+      "players": [
+        { "id": "vb-a1", "name": "Marta Silva", "number": 3, "role": "starter" },
+        { "id": "vb-a2", "name": "Beatriz Costa", "number": 9, "role": "starter" },
+        { "id": "vb-a3", "name": "Clara Alves", "number": 14, "role": "sub" }
+      ]
+    }
+  ],
+  "events": [
+    { "type": "toss", "winner_side": "home" },
+    { "type": "point", "side": "home", "scorer": "Kátia Oliveira" },
+    { "type": "point", "side": "away", "scorer": "Marta Silva" },
+    { "type": "timeout", "side": "home" },
+    { "type": "substitution", "side": "home", "player_out": "Kátia Oliveira", "player_in": "Sofia Martins" },
+    { "type": "point", "side": "home", "scorer": "Sofia Martins" },
+    { "type": "undo", "side": "home", "target": "point", "reason": "Verify volley -1 correction" },
+    { "type": "point", "side": "home", "scorer": "Sofia Martins" },
+    { "type": "substitution", "side": "home", "player_out": "Sofia Martins", "player_in": "Kátia Oliveira" },
+    { "type": "point", "side": "away", "scorer": "Beatriz Costa" },
+    { "type": "point", "side": "home", "scorer": "Kátia Oliveira" },
+    { "type": "match_end" }
+  ],
+  "expected": {
+    "final_score": { "home": 3, "away": 2 },
+    "stats": {
+      "timeouts": { "home": 1, "away": 0 },
+      "substitutions": { "home": 2, "away": 0 }
+    },
+    "notifications": {
+      "no_duplicate_goals": true,
+      "no_stale_score_lines": true,
+      "no_object_react_child_crash": true
+    }
+  }
+}

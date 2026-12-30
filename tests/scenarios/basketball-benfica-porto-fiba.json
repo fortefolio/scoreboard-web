@@ -1,0 +1,70 @@
+{
+  "id": "basketball-benfica-porto-fiba",
+  "sport_type": "Basketball",
+  "title": "SL Benfica vs FC Porto (12-9 Q1-Q4 sample)",
+  "competition": "Liga Betclic Basquetebol",
+  "venue": "Pavilhão Fidelidade",
+  "city": "Lisboa",
+  "country": "Portugal",
+  "rules": {
+    "quarters_count": 4,
+    "quarter_minutes": 10,
+    "shot_clock_seconds": 24,
+    "overtime_minutes": 5,
+    "fouls_bonus": 5
+  },
+  "participants": [
+    {
+      "name": "SL Benfica",
+      "players": [
+        { "id": "bb-h1", "name": "Aaron Broussard", "number": 1, "role": "starter" },
+        { "id": "bb-h2", "name": "Toney Douglas", "number": 23, "role": "starter" },
+        { "id": "bb-h3", "name": "José Barbosa", "number": 5, "role": "sub" }
+      ]
+    },
+    {
+      "name": "FC Porto",
+      "players": [
+        { "id": "bb-a1", "name": "Tanner Omlid", "number": 11, "role": "starter" },
+        { "id": "bb-a2", "name": "Miguel Queiroz", "number": 10, "role": "starter" },
+        { "id": "bb-a3", "name": "Max Landis", "number": 2, "role": "sub" }
+      ]
+    }
+  ],
+  "events": [
+    { "type": "clock_start", "elapsed_seconds": 0, "period": "Q1" },
+    { "type": "point", "side": "home", "points": 3, "scorer": "Aaron Broussard", "period": "Q1" },
+    { "type": "point", "side": "away", "points": 2, "scorer": "Tanner Omlid", "period": "Q1" },
+    { "type": "foul", "side": "away", "player": "Miguel Queiroz" },
+    { "type": "point", "side": "home", "points": 1, "scorer": "Toney Douglas", "period": "Q1" },
+    { "type": "undo", "side": "home", "target": "point", "points": 1, "reason": "Missed free-throw undo" },
+    { "type": "point", "side": "home", "points": 1, "scorer": "Toney Douglas", "period": "Q1" },
+    { "type": "substitution", "side": "home", "player_out": "Toney Douglas", "player_in": "José Barbosa", "period": "Q1" },
+    { "type": "timeout", "side": "away", "period": "Q1" },
+    { "type": "period_change", "period": "Q2", "elapsed_seconds": 600 },
+    { "type": "point", "side": "away", "points": 3, "scorer": "Max Landis", "period": "Q2" },
+    { "type": "point", "side": "home", "points": 2, "scorer": "José Barbosa", "period": "Q2" },
+    { "type": "period_change", "period": "Q3", "elapsed_seconds": 1200 },
+    { "type": "point", "side": "home", "points": 3, "scorer": "Aaron Broussard", "period": "Q3" },
+    { "type": "point", "side": "away", "points": 2, "scorer": "Miguel Queiroz", "period": "Q3" },
+    { "type": "period_change", "period": "Q4", "elapsed_seconds": 1800 },
+    { "type": "point", "side": "home", "points": 3, "scorer": "Aaron Broussard", "period": "Q4" },
+    { "type": "point", "side": "away", "points": 2, "scorer": "Tanner Omlid", "period": "Q4" },
+    { "type": "clock_stop", "elapsed_seconds": 2400, "period": "Q4" },
+    { "type": "match_end" }
+  ],
+  "expected": {
+    "final_score": { "home": 12, "away": 9 },
+    "stats": {
+      "fouls": { "home": 0, "away": 1 },
+      "substitutions": { "home": 1, "away": 0 },
+      "timeouts": { "home": 0, "away": 1 }
+    },
+    "notifications": {
+      "no_duplicate_goals": true,
+      "no_stale_score_lines": true,
+      "no_object_react_child_crash": true,
+      "period_changes_included": ["Q2", "Q3", "Q4"]
+    }
+  }
+}

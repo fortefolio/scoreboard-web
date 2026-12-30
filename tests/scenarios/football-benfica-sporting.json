@@ -1,0 +1,85 @@
+{
+  "id": "football-benfica-sporting-2026",
+  "sport_type": "Football",
+  "title": "SL Benfica vs Sporting CP (3-1)",
+  "competition": "Liga Portugal",
+  "venue": "Estádio da Luz",
+  "city": "Lisboa",
+  "country": "Portugal",
+  "rules": {
+    "half_minutes": 45,
+    "extra_time_minutes": 0,
+    "tie_breaker": "none",
+    "max_substitutions": 5
+  },
+  "participants": [
+    {
+      "name": "SL Benfica",
+      "players": [
+        { "id": "slb-1", "name": "Anatoliy Trubin", "number": 1, "role": "starter" },
+        { "id": "slb-8", "name": "Fredrik Aursnes", "number": 8, "role": "starter" },
+        { "id": "slb-14", "name": "Vangelis Pavlidis", "number": 14, "role": "starter" },
+        { "id": "slb-25", "name": "Gianluca Prestianni", "number": 25, "role": "starter" },
+        { "id": "slb-10", "name": "Claudio Echeverri", "number": 10, "role": "starter" },
+        { "id": "slb-11", "name": "Dodi Lukébakio", "number": 11, "role": "sub" },
+        { "id": "slb-9", "name": "Jhon Durán", "number": 9, "role": "sub" },
+        { "id": "slb-17", "name": "Rafa Silva", "number": 17, "role": "sub" },
+        { "id": "slb-20", "name": "Georgiy Sudakov", "number": 20, "role": "sub" }
+      ]
+    },
+    {
+      "name": "Sporting CP",
+      "players": [
+        { "id": "scp-30", "name": "Kaique Pereira", "number": 30, "role": "starter" },
+        { "id": "scp-22", "name": "Iván Fresneda", "number": 22, "role": "starter" },
+        { "id": "scp-8", "name": "Pedro Gonçalves", "number": 8, "role": "starter" },
+        { "id": "scp-16", "name": "Rodrigo Zalazar Martínez", "number": 16, "role": "starter" },
+        { "id": "scp-9", "name": "Viktor Gyökeres", "number": 9, "role": "starter" },
+        { "id": "scp-17", "name": "Francisco Trincão", "number": 17, "role": "sub" },
+        { "id": "scp-20", "name": "Maxi Araújo", "number": 20, "role": "sub" }
+      ]
+    }
+  ],
+  "events": [
+    { "type": "clock_start", "elapsed_seconds": 0, "period": "1ª Parte" },
+    { "type": "yellow_card", "side": "home", "minute": 14, "player": "Fredrik Aursnes" },
+    { "type": "goal", "side": "home", "minute": 22, "scorer": "Vangelis Pavlidis", "assist": "Gianluca Prestianni" },
+    { "type": "yellow_card", "side": "away", "minute": 29, "player": "Iván Fresneda" },
+    { "type": "goal", "side": "away", "minute": 35, "scorer": "Rodrigo Zalazar Martínez" },
+    { "type": "goal", "side": "home", "minute": 43, "scorer": "Gianluca Prestianni", "assist": "Claudio Echeverri" },
+    { "type": "corner", "side": "home", "minute": 45 },
+    { "type": "clock_stop", "elapsed_seconds": 2790, "period": "1ª Parte" },
+    { "type": "period_change", "period": "Intervalo", "elapsed_seconds": 2700 },
+    { "type": "period_change", "period": "2ª Parte", "elapsed_seconds": 2700 },
+    { "type": "clock_start", "elapsed_seconds": 2700, "period": "2ª Parte" },
+    { "type": "yellow_card", "side": "away", "minute": 52, "player": "Pedro Gonçalves" },
+    { "type": "substitution", "side": "home", "minute": 61, "player_out": "Vangelis Pavlidis", "player_in": "Jhon Durán" },
+    { "type": "substitution", "side": "home", "minute": 61, "player_out": "Fredrik Aursnes", "player_in": "Dodi Lukébakio" },
+    { "type": "substitution", "side": "away", "minute": 68, "player_out": "Pedro Gonçalves", "player_in": "Francisco Trincão" },
+    { "type": "yellow_card", "side": "home", "minute": 72, "player": "Claudio Echeverri" },
+    { "type": "foul", "side": "away", "minute": 75, "player": "Rodrigo Zalazar Martínez" },
+    { "type": "goal", "side": "home", "minute": 78, "scorer": "Dodi Lukébakio" },
+    { "type": "undo", "side": "home", "target": "goal", "reason": "Simulate VAR check / accidental tap to verify notification dedupe" },
+    { "type": "goal", "side": "home", "minute": 79, "scorer": "Dodi Lukébakio" },
+    { "type": "yellow_card", "side": "away", "minute": 84, "player": "Viktor Gyökeres" },
+    { "type": "substitution", "side": "away", "minute": 86, "player_out": "Iván Fresneda", "player_in": "Maxi Araújo" },
+    { "type": "clock_stop", "elapsed_seconds": 5490, "period": "2ª Parte" },
+    { "type": "match_end" }
+  ],
+  "expected": {
+    "final_score": { "home": 3, "away": 1 },
+    "stats": {
+      "yellow_cards": { "home": 2, "away": 3 },
+      "red_cards": { "home": 0, "away": 0 },
+      "corners": { "home": 1, "away": 0 },
+      "fouls": { "home": 0, "away": 1 },
+      "substitutions": { "home": 2, "away": 2 }
+    },
+    "notifications": {
+      "no_duplicate_goals": true,
+      "no_stale_score_lines": true,
+      "no_object_react_child_crash": true,
+      "period_changes_included": ["Intervalo", "2ª Parte"]
+    }
+  }
+}
