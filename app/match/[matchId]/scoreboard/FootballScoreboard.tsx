@@ -258,12 +258,14 @@ export default function FootballScoreboard({
           : wentToExtraTime || resolvedPeriod === "Prolongamento";
       if (typeof fb.went_to_extra_time === "boolean") setWentToExtraTime(fb.went_to_extra_time);
       if (fb.penalties) setPenalties(fb.penalties);
-      const cap = getFootballHalfCapSeconds(
-        resolvedPeriod,
-        halfMinutes,
-        resolvedStoppage,
-        resolvedWentToExtra || resolvedPeriod === "Prolongamento" ? extraTimeMinutes : 0
-      );
+      const cap = isFutsal
+        ? getFootballHalfCapSeconds(
+            resolvedPeriod,
+            halfMinutes,
+            resolvedStoppage,
+            resolvedWentToExtra || resolvedPeriod === "Prolongamento" ? extraTimeMinutes : 0
+          )
+        : null;
       if (typeof fb.elapsed_seconds === "number" || (running && startedAt)) {
         clockBaseElapsedRef.current = typeof fb.elapsed_seconds === "number" ? fb.elapsed_seconds : 0;
         const computed = computeFootballElapsedSeconds(fb, Date.now(), cap);
@@ -293,12 +295,14 @@ export default function FootballScoreboard({
 
   const effectiveExtraMinutes =
     wentToExtraTime || period === "Prolongamento" ? extraTimeMinutes : 0;
-  const halfCapSeconds = getFootballHalfCapSeconds(
-    period,
-    halfMinutes,
-    stoppageMinutes,
-    effectiveExtraMinutes
-  );
+  const halfCapSeconds = isFutsal
+    ? getFootballHalfCapSeconds(
+        period,
+        halfMinutes,
+        stoppageMinutes,
+        effectiveExtraMinutes
+      )
+    : null;
 
   // Local Clock Logic: compute from wall-clock clockStartedAt so background-tab throttling never drifts
   useEffect(() => {

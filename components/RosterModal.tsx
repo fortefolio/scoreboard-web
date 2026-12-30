@@ -83,27 +83,51 @@ export default function RosterModal({
     }
   };
 
+  const previewCounts: [number, number] = [
+    parseBulkRosterText(drafts[0]).length,
+    parseBulkRosterText(drafts[1]).length,
+  ];
+
   const handleSave = async () => {
     setSaving(true);
     try {
-      const { error } = await supabase.rpc("update_match_rosters", {
-        p_match_id: matchId,
-        p_team_index: activeTeam,
-        p_players: previewPlayers,
-      });
+      const [initHome, initAway] = initialRostersRef.current;
+      const initialSerialized: [string, string] = [
+        serializeRosterPlayers(initHome || []),
+        serializeRosterPlayers(initAway || []),
+      ];
+      const teamsToSave: (0 | 1)[] = [];
+      if (drafts[0] !== initialSerialized[0] || activeTeam === 0) teamsToSave.push(0);
+      if (drafts[1] !== initialSerialized[1] || activeTeam === 1) teamsToSave.push(1);
 
-      if (error) {
-        toast.error(error.message);
-        return;
+      for (const teamIdx of teamsToSave) {
+        const players = parseBulkRosterText(drafts[teamIdx]);
+        const { error } = await supabase.rpc("update_match_rosters", {
+          p_match_id: matchId,
+          p_team_index: teamIdx,
+          p_players: players,
+        });
+
+        if (error) {
+          toast.error(error.message);
+          return;
+        }
+
+        if (onSaved) onSaved(teamIdx, players);
       }
 
       toast.success(
         t("rosterModal.savedToast", {
-          team: teamNames[activeTeam],
-          count: previewPlayers.length,
+          team:
+            teamsToSave.length > 1
+              ? `${teamNames[0]} & ${teamNames[1]}`
+              : teamNames[activeTeam],
+          count:
+            teamsToSave.length > 1
+              ? previewCounts[0] + previewCounts[1]
+              : previewCounts[activeTeam],
         })
       );
-      if (onSaved) onSaved(activeTeam, previewPlayers);
       onClose();
     } catch (err: any) {
       toast.error(err?.message || t("rosterModal.saveFailed"));
@@ -151,6 +175,11 @@ export default function RosterModal({
               }`}
             >
               {teamNames[idx]}
+              {previewCounts[idx] > 0 && (
+                <span className="ml-1.5 font-mono text-[11px] text-text-muted tabular-nums">
+                  ({previewCounts[idx]})
+                </span>
+              )}
             </button>
           ))}
         </div>

@@ -2730,6 +2730,22 @@ export default function MatchDetailClient({
                   <p className="text-[11px] font-medium text-text-muted mb-1">{t("match.venueCourt")}</p>
                   <p className="font-semibold text-sm text-text-primary">{match.court || "TBD"}</p>
                 </div>
+                <div className="bg-surface-container-high rounded-xl p-3.5 border border-outline-variant">
+                  <p className="text-[11px] font-medium text-text-muted mb-1">
+                    {locale === "pt" ? "Cidade" : locale === "es" ? "Ciudad" : "City"}
+                  </p>
+                  <p className="font-semibold text-sm text-text-primary">
+                    {match.location_city || "—"}
+                  </p>
+                </div>
+                <div className="bg-surface-container-high rounded-xl p-3.5 border border-outline-variant">
+                  <p className="text-[11px] font-medium text-text-muted mb-1">
+                    {locale === "pt" ? "País" : locale === "es" ? "País" : "Country"}
+                  </p>
+                  <p className="font-semibold text-sm text-text-primary">
+                    {match.location_country || "—"}
+                  </p>
+                </div>
               </div>
             ) : isGoalBasedSport(match.sport_type) ? (
               <div className="grid grid-cols-2 gap-3">
@@ -2780,6 +2796,22 @@ export default function MatchDetailClient({
                   <p className="text-[11px] font-medium text-text-muted mb-1">{t("match.venueStadium")}</p>
                   <p className="font-semibold text-sm text-text-primary">{match.court || "TBD"}</p>
                 </div>
+                <div className="bg-surface-container-high rounded-xl p-3.5 border border-outline-variant">
+                  <p className="text-[11px] font-medium text-text-muted mb-1">
+                    {locale === "pt" ? "Cidade" : locale === "es" ? "Ciudad" : "City"}
+                  </p>
+                  <p className="font-semibold text-sm text-text-primary">
+                    {match.location_city || "—"}
+                  </p>
+                </div>
+                <div className="bg-surface-container-high rounded-xl p-3.5 border border-outline-variant">
+                  <p className="text-[11px] font-medium text-text-muted mb-1">
+                    {locale === "pt" ? "País" : locale === "es" ? "País" : "Country"}
+                  </p>
+                  <p className="font-semibold text-sm text-text-primary">
+                    {match.location_country || "—"}
+                  </p>
+                </div>
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-3">
@@ -2819,6 +2851,22 @@ export default function MatchDetailClient({
                 <div className="bg-surface-container-high rounded-xl p-3.5 border border-outline-variant col-span-2">
                   <p className="text-[11px] font-medium text-text-muted mb-1">{t("match.venueCourt")}</p>
                   <p className="font-semibold text-sm text-text-primary">{match.court || "TBD"}</p>
+                </div>
+                <div className="bg-surface-container-high rounded-xl p-3.5 border border-outline-variant">
+                  <p className="text-[11px] font-medium text-text-muted mb-1">
+                    {locale === "pt" ? "Cidade" : locale === "es" ? "Ciudad" : "City"}
+                  </p>
+                  <p className="font-semibold text-sm text-text-primary">
+                    {match.location_city || "—"}
+                  </p>
+                </div>
+                <div className="bg-surface-container-high rounded-xl p-3.5 border border-outline-variant">
+                  <p className="text-[11px] font-medium text-text-muted mb-1">
+                    {locale === "pt" ? "País" : locale === "es" ? "País" : "Country"}
+                  </p>
+                  <p className="font-semibold text-sm text-text-primary">
+                    {match.location_country || "—"}
+                  </p>
                 </div>
               </div>
             )}
@@ -2879,6 +2927,12 @@ export default function MatchDetailClient({
           const playerStats = computePlayerStats(match, matchEvents);
           const showAssists = playerStats.some((p) => p.assists > 0);
           const showCards = playerStats.some((p) => p.yellowCards > 0 || p.redCards > 0);
+          const isGoalSport = isGoalBasedSport(match.sport_type);
+          const scoreColLabel = isGoalSport
+            ? t("matchStats.goals")
+            : t("matchStats.playerPts");
+          const playerColLabel =
+            locale === "pt" ? "Jogador" : locale === "es" ? "Jugador" : "Player";
           if (!stats.hasData && playerStats.length === 0) {
             return (
               <div className="w-full bg-surface-container rounded-2xl p-6 border border-outline-variant text-center text-xs text-text-muted">
@@ -2891,32 +2945,54 @@ export default function MatchDetailClient({
             <div className="w-full space-y-4">
               {stats.hasData && (
                 <div className="w-full bg-surface-container rounded-2xl p-5 border border-outline-variant">
-                  <div className="flex items-center justify-between text-xs font-semibold text-text-secondary mb-4 pb-3 border-b border-outline-variant">
+                  <div className="flex items-center justify-between text-[13px] font-semibold text-text-primary mb-4 pb-3 border-b border-outline-variant">
                     <span className="truncate max-w-[40%]">{formatTeamOrPlayerName(match.participants?.[0]?.name) || "Home"}</span>
-                    <span className="text-[11px] text-text-muted uppercase tracking-wide">{t("matchDetail.statsTab")}</span>
+                    <span className="text-[11px] font-medium text-text-muted">{t("matchDetail.statsTab")}</span>
                     <span className="truncate max-w-[40%] text-right">{formatTeamOrPlayerName(match.participants?.[1]?.name) || "Away"}</span>
                   </div>
-                  <div className="space-y-3.5">
+                  <div className="space-y-4">
                     {stats.rows.map((row) => {
                       const total = row.homeNum + row.awayNum;
-                      const homePct = total > 0 ? Math.round((row.homeNum / total) * 100) : 50;
-                      const awayPct = total > 0 ? 100 - homePct : 50;
+                      const homePct = total > 0 ? Math.round((row.homeNum / total) * 100) : 0;
+                      const awayPct = total > 0 ? 100 - homePct : 0;
+                      const homeLeads = row.homeNum > row.awayNum;
+                      const awayLeads = row.awayNum > row.homeNum;
                       return (
                         <div key={row.key} className="space-y-1.5">
                           <div className="flex items-center justify-between text-xs">
-                            <span className="font-semibold tabular-nums text-text-primary w-12">{row.home}</span>
-                            <span className="text-text-secondary text-[11px] text-center flex-1">
+                            <span
+                              className={`tabular-nums w-12 ${
+                                homeLeads
+                                  ? "font-semibold text-text-primary"
+                                  : "font-medium text-text-secondary"
+                              }`}
+                            >
+                              {row.home}
+                            </span>
+                            <span className="text-text-muted text-[11px] text-center flex-1">
                               {t(`matchStats.${row.labelKey}` as any)}
                             </span>
-                            <span className="font-semibold tabular-nums text-text-primary w-12 text-right">{row.away}</span>
+                            <span
+                              className={`tabular-nums w-12 text-right ${
+                                awayLeads
+                                  ? "font-semibold text-text-primary"
+                                  : "font-medium text-text-secondary"
+                              }`}
+                            >
+                              {row.away}
+                            </span>
                           </div>
-                          <div className="h-1.5 w-full rounded-full bg-surface-container-highest overflow-hidden flex">
+                          <div className="h-1.5 w-full rounded-full bg-surface-container-highest overflow-hidden flex gap-0.5">
                             <div
-                              className="h-full bg-emerald-500/80 transition-all"
+                              className={`h-full transition-[width] duration-200 ${
+                                homeLeads ? "bg-text-primary" : "bg-text-muted/40"
+                              }`}
                               style={{ width: `${homePct}%` }}
                             />
                             <div
-                              className="h-full bg-sky-500/70 transition-all"
+                              className={`h-full transition-[width] duration-200 ${
+                                awayLeads ? "bg-text-primary" : "bg-text-muted/40"
+                              }`}
                               style={{ width: `${awayPct}%` }}
                             />
                           </div>
@@ -2929,15 +3005,15 @@ export default function MatchDetailClient({
 
               {playerStats.length > 0 && (
                 <div className="w-full bg-surface-container rounded-2xl p-5 border border-outline-variant">
-                  <h3 className="text-xs font-semibold text-text-primary mb-3">
+                  <h3 className="text-[13px] font-semibold text-text-primary mb-3">
                     {t("matchStats.playerStatsTitle")}
                   </h3>
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs">
                       <thead>
                         <tr className="text-text-muted text-[11px] border-b border-outline-variant">
-                          <th className="text-left pb-2 font-medium">#</th>
-                          <th className="text-right pb-2 font-medium">{t("matchStats.playerPts")}</th>
+                          <th className="text-left pb-2 font-medium">{playerColLabel}</th>
+                          <th className="text-right pb-2 font-medium">{scoreColLabel}</th>
                           {showAssists && (
                             <th className="text-right pb-2 font-medium">{t("matchStats.playerAst")}</th>
                           )}
@@ -2949,22 +3025,22 @@ export default function MatchDetailClient({
                       <tbody className="divide-y divide-outline-variant/60">
                         {playerStats.map((p) => (
                           <tr key={`${p.side}-${p.name}`}>
-                            <td className="py-2 pr-3">
+                            <td className="py-2.5 pr-3">
                               <span className="text-text-primary font-medium">{p.name}</span>
-                              <span className="ml-2 text-[10px] text-text-muted">
+                              <span className="ml-2 text-[11px] text-text-muted">
                                 {formatTeamOrPlayerName(match.participants?.[p.side === "home" ? 0 : 1]?.name) || p.side}
                               </span>
                             </td>
-                            <td className="py-2 text-right font-semibold tabular-nums text-text-primary">
+                            <td className="py-2.5 text-right font-semibold tabular-nums text-text-primary">
                               {p.points}
                             </td>
                             {showAssists && (
-                              <td className="py-2 text-right tabular-nums text-text-secondary">
+                              <td className="py-2.5 text-right tabular-nums text-text-secondary">
                                 {p.assists}
                               </td>
                             )}
                             {showCards && (
-                              <td className="py-2 text-right tabular-nums text-text-secondary">
+                              <td className="py-2.5 text-right tabular-nums text-text-secondary">
                                 {p.yellowCards}/{p.redCards}
                               </td>
                             )}

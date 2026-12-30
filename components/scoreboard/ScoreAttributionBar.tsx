@@ -523,7 +523,7 @@ export function SubstitutionModal({
                     setShowAllInStep(false);
                     setShowCustomInput(false);
                   }}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/30 text-[11px] text-rose-300 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-container-high border border-outline-variant text-[11px] text-text-secondary hover:text-text-primary cursor-pointer"
                 >
                   <span>↓ {playerOut}</span>
                   <span aria-hidden="true">×</span>
@@ -571,10 +571,8 @@ export function SubstitutionModal({
                         isLocked
                           ? "opacity-40 cursor-not-allowed bg-surface-container-low border-outline-variant text-text-muted"
                           : selected
-                          ? step === "out"
-                            ? "cursor-pointer bg-rose-500/20 border-rose-500 text-text-primary font-medium"
-                            : "cursor-pointer bg-emerald-500/20 border-emerald-500 text-text-primary font-medium"
-                          : "cursor-pointer bg-surface-container-high border-outline-variant text-text-secondary hover:text-text-primary"
+                          ? "cursor-pointer bg-surface-container-high border-text-primary text-text-primary font-medium"
+                          : "cursor-pointer bg-surface-container-low border-outline-variant text-text-secondary hover:text-text-primary"
                       }`}
                     >
                       <span className="truncate">{formatRosterPlayerLabel(p)}</span>
@@ -648,9 +646,9 @@ export function SubstitutionModal({
                 type="button"
                 disabled={submitting}
                 onClick={() => void commitSub(true)}
-                className="h-10 px-3 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-xs font-medium text-text-primary border border-outline-variant cursor-pointer disabled:opacity-40"
+                className="h-10 px-3 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-xs font-medium text-text-primary border border-outline-variant cursor-pointer disabled:opacity-40 whitespace-nowrap"
               >
-                +1
+                +1 Sub
               </button>
             )}
             <button
@@ -879,9 +877,12 @@ export function EventAttributionModal({
             <button
               type="submit"
               disabled={saving || !scorer.trim()}
-              className="flex-1 h-10 rounded-lg bg-text-primary hover:bg-white text-surface-container-lowest text-xs font-semibold cursor-pointer disabled:opacity-40"
+              className="flex-1 h-10 rounded-lg bg-text-primary hover:bg-white text-surface-container-lowest text-xs font-semibold cursor-pointer disabled:opacity-40 inline-flex items-center justify-center gap-2"
             >
-              {saving ? "..." : t("common.save")}
+              {saving && (
+                <span className="w-3.5 h-3.5 border-2 border-surface-container-lowest border-t-transparent rounded-full animate-spin" />
+              )}
+              <span>{t("common.save")}</span>
             </button>
           </div>
         </form>

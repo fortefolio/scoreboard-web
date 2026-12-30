@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import FootballScoreboard from "./FootballScoreboard";
@@ -49,6 +49,10 @@ const mockFootballMatch = {
 describe("FootballScoreboard UI Interaction & Real Stats Tests", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("renders teams, official badges, initial 0-0 digital score and clock", () => {
@@ -236,10 +240,11 @@ describe("FootballScoreboard UI Interaction & Real Stats Tests", () => {
     });
   });
 
-  it("auto-stops the clock when reaching configured halfMinutes (40m)", async () => {
+  it("auto-stops the clock when reaching configured halfMinutes (40m) for Futsal", async () => {
     vi.useFakeTimers();
     const nearEndMatch = {
       ...mockFootballMatch,
+      sport_type: "Futsal",
       scores: {
         current: { home: 0, away: 0 },
         football: {
@@ -252,13 +257,13 @@ describe("FootballScoreboard UI Interaction & Real Stats Tests", () => {
     };
 
     render(<FootballScoreboard matchData={nearEndMatch} canEdit={true} halfMinutes={40} />);
-    expect(screen.getByText("39:59")).toBeInTheDocument();
+    expect(screen.getByText("00:01")).toBeInTheDocument();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1500);
     });
 
-    expect(screen.getByText("40:00")).toBeInTheDocument();
+    expect(screen.getByText("00:00")).toBeInTheDocument();
     expect(updateMock).toHaveBeenCalledWith(
       expect.objectContaining({
         scores: expect.objectContaining({
@@ -385,7 +390,7 @@ describe("FootballScoreboard UI Interaction & Real Stats Tests", () => {
     });
   });
 
-  it("recovers true wall-clock elapsed time and auto-stops after background-tab throttling", async () => {
+  it("recovers true wall-clock elapsed time and continues into stoppage time after background-tab throttling", async () => {
     const startMs = 1_700_000_000_000;
     const dateNowSpy = vi.spyOn(Date, "now").mockReturnValue(startMs);
     const secondHalfMatch = {
@@ -413,17 +418,8 @@ describe("FootballScoreboard UI Interaction & Real Stats Tests", () => {
       });
 
       expect(screen.getByText("90:00")).toBeInTheDocument();
-      expect(updateMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          scores: expect.objectContaining({
-            football: expect.objectContaining({
-              elapsed_seconds: 5400,
-              is_clock_running: false,
-              clock_started_at: null,
-            }),
-          }),
-        })
-      );
+      expect(screen.getByText("+5:00")).toBeInTheDocument();
+      expect(updateMock).not.toHaveBeenCalled();
     } finally {
       dateNowSpy.mockRestore();
     }
