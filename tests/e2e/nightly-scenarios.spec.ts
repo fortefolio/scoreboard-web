@@ -120,9 +120,28 @@ async function replayEvent(page: Page, sportType: string, ev: ScenarioEvent) {
     return;
   }
 
+  if (ev.type === "clock_start") {
+    const startBtn = page.getByRole("button", { name: /play_arrow\s*Start|Start|Iniciar/i }).first();
+    if (await startBtn.isVisible().catch(() => false)) {
+      await startBtn.click();
+    }
+    return;
+  }
+
+  if (ev.type === "clock_stop") {
+    const pauseBtn = page.getByRole("button", { name: /pause\s*Pause|Pause|Pausar/i }).first();
+    if (await pauseBtn.isVisible().catch(() => false)) {
+      await pauseBtn.click();
+    }
+    return;
+  }
+
   if (ev.type === "goal") {
     const btn = page.getByRole("button", { name: /\+1 GOAL|Score|Ponto/i }).nth(sideIdx);
     await btn.click();
+    if (ev.scorer) {
+      await tryAttributePlayer(page, ev.scorer, ev.assist);
+    }
     return;
   }
 
@@ -133,6 +152,9 @@ async function replayEvent(page: Page, sportType: string, ev: ScenarioEvent) {
         : /^(POINT|PONTO|Score|Ponto)$/i;
     const btn = page.getByRole("button", { name: ptName }).nth(sideIdx);
     await btn.click();
+    if (ev.scorer) {
+      await tryAttributePlayer(page, ev.scorer, ev.assist);
+    }
     return;
   }
 
@@ -144,11 +166,17 @@ async function replayEvent(page: Page, sportType: string, ev: ScenarioEvent) {
 
   if (ev.type === "yellow_card") {
     await page.getByRole("button", { name: /^Yellow|Amarelo$/i }).nth(sideIdx).click();
+    if (ev.player) {
+      await tryAttributePlayer(page, ev.player);
+    }
     return;
   }
 
   if (ev.type === "red_card") {
     await page.getByRole("button", { name: /^Red|Vermelho$/i }).nth(sideIdx).click();
+    if (ev.player) {
+      await tryAttributePlayer(page, ev.player);
+    }
     return;
   }
 
@@ -162,10 +190,32 @@ async function replayEvent(page: Page, sportType: string, ev: ScenarioEvent) {
     return;
   }
 
+  if (ev.type === "turnover") {
+    const btn = page.getByRole("button", { name: /\+ Turnover|\+TO/i }).nth(sideIdx);
+    if (await btn.isVisible().catch(() => false)) {
+      await btn.click();
+    }
+    return;
+  }
+
   if (ev.type === "timeout") {
     const btn = page.getByRole("button", { name: /^TO\b|Timeout/i }).nth(sideIdx);
     if (await btn.isVisible().catch(() => false)) {
       await btn.click();
+    }
+    return;
+  }
+
+  if (ev.type === "substitution") {
+    const subBtn = page.getByRole("button", { name: /\bSub\b/i }).first();
+    if (await subBtn.isVisible().catch(() => false)) {
+      await subBtn.click();
+      const outBtn = page.getByRole("button", { name: new RegExp(ev.player_out.split(" ").pop() || ev.player_out, "i") }).first();
+      if (await outBtn.isVisible().catch(() => false)) await outBtn.click();
+      const inBtn = page.getByRole("button", { name: new RegExp(ev.player_in.split(" ").pop() || ev.player_in, "i") }).first();
+      if (await inBtn.isVisible().catch(() => false)) await inBtn.click();
+      const confirmBtn = page.getByRole("button", { name: /Confirm|Confirmar|Log Sub/i }).last();
+      if (await confirmBtn.isVisible().catch(() => false)) await confirmBtn.click();
     }
     return;
   }
@@ -190,6 +240,26 @@ async function replayEvent(page: Page, sportType: string, ev: ScenarioEvent) {
   }
 }
 
+async function tryAttributePlayer(page: Page, primaryName: string, assistName?: string) {
+  const shortPrimary = primaryName.split(" ").pop() || primaryName;
+  const primaryChip = page.getByRole("button", { name: new RegExp(shortPrimary, "i") }).first();
+  if (await primaryChip.isVisible({ timeout: 500 }).catch(() => false)) {
+    await primaryChip.click();
+    if (assistName) {
+      const shortAssist = assistName.split(" ").pop() || assistName;
+      const assistChip = page.getByRole("button", { name: new RegExp(shortAssist, "i") }).first();
+      if (await assistChip.isVisible({ timeout: 500 }).catch(() => false)) {
+        await assistChip.click();
+        return;
+      }
+    }
+    const saveBtn = page.getByRole("button", { name: /^Save|Guardar$/i }).first();
+    if (await saveBtn.isVisible({ timeout: 300 }).catch(() => false)) {
+      await saveBtn.click();
+    }
+  }
+}
+
 test.describe("Nightly Real-Match Scenario Replay (all 11 sports)", () => {
   test.skip(!canRunLive, "Requires staging PLAYWRIGHT_SUPABASE_URL/ANON_KEY/TEST_USER_* env vars (non-production).");
 
@@ -201,8 +271,24 @@ test.describe("Nightly Real-Match Scenario Replay (all 11 sports)", () => {
         if (msg.type() === "error") consoleErrors.push(msg.text());
       });
 
-      const { accessToken, matchId } = await signInAndCreateMatch(scenario);
+      const { accessToken, userId, matchId } = await signInAndCreateMatch(scenario);
       try {
+        // Subscribe the test user to the match so notification history triggers fire
+        await fetch(`${SUPABASE_URL}/rest/v1/follows`, {
+          method: "POST",
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+            Prefer: "resolution=ignore-duplicates",
+          },
+          body: JSON.stringify({
+            user_id: userId,
+            entity_type: "match",
+            entity_id: matchId,
+          }),
+        }).catch(() => {});
+
         await page.goto(`/match/${matchId}/scoreboard`, { waitUntil: "networkidle" });
 
         for (const ev of scenario.events) {
@@ -217,11 +303,45 @@ test.describe("Nightly Real-Match Scenario Replay (all 11 sports)", () => {
           await statsTab.click();
         }
 
-        // Guard against the Sentry React child crash
+        // Guard against the Sentry React child & hooks crashes
         const joinedErrors = consoleErrors.join("\n");
         expect(joinedErrors).not.toContain("Objects are not valid as a React child");
         expect(joinedErrors).not.toContain("Rendered more hooks than during the previous render");
+
+        // Verify persisted notifications have no duplicate goals and no stale "Score: X - Y" lines
+        const notifRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/notifications?user_id=eq.${userId}&data->>match_id=eq.${matchId}&select=data`,
+          {
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${accessToken}`,
+            },
+          }
+        );
+        if (notifRes.ok) {
+          const notifRows = (await notifRes.json()) as Array<{ data?: { history?: string[] } }>;
+          for (const row of notifRows) {
+            const history = Array.isArray(row.data?.history) ? row.data.history : [];
+            if (scenario.expected.notifications.no_stale_score_lines) {
+              expect(history.some((line) => /\bScore:\s*\d+\s*[-–]\s*\d+/i.test(line))).toBe(false);
+            }
+            if (scenario.expected.notifications.no_duplicate_goals) {
+              const goalLines = history.filter((line) => /goal|golo|gol\b/i.test(line));
+              expect(new Set(goalLines).size).toBe(goalLines.length);
+            }
+          }
+        }
       } finally {
+        await fetch(
+          `${SUPABASE_URL}/rest/v1/follows?user_id=eq.${userId}&entity_type=eq.match&entity_id=eq.${matchId}`,
+          {
+            method: "DELETE",
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${accessToken}`,
+            },
+          }
+        ).catch(() => {});
         await deleteMatch(matchId, accessToken);
       }
     });
