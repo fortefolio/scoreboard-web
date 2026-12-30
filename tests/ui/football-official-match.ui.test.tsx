@@ -233,4 +233,59 @@ describe("Football UI Interaction Tests — Official Match (Sporting CP vs AC. V
       })
     );
   });
+
+  it("preserves goals, period, stoppage_minutes, red_cards, corners, and fouls when recording a yellow card", async () => {
+    const user = userEvent.setup();
+    const richMatch = {
+      ...mockFootballMatch,
+      scores: {
+        goals: [2, 1],
+        football: {
+          goals: [2, 1],
+          period: "1ª Parte",
+          elapsed_seconds: 1200,
+          is_clock_running: true,
+          stoppage_minutes: 3,
+          yellow_cards: { home: 0, away: 1 },
+          red_cards: { home: 1, away: 0 },
+          corners: { home: 4, away: 2 },
+          fouls: { home: 6, away: 5 },
+        },
+      },
+    };
+
+    render(<FootballScoreboard matchData={richMatch} canEdit={true} />);
+    const yellowBtns = screen.getAllByRole("button", { name: /^Yellow$/i });
+    await user.click(yellowBtns[0]);
+
+    expect(updateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scores: expect.objectContaining({
+          goals: [2, 1],
+          football: expect.objectContaining({
+            period: "1ª Parte",
+            stoppage_minutes: 3,
+            yellow_cards: { home: 1, away: 1 },
+            red_cards: { home: 1, away: 0 },
+            corners: { home: 4, away: 2 },
+            fouls: { home: 6, away: 5 },
+          }),
+        }),
+      })
+    );
+  });
+
+  it("surfaces a toast error when saving a football event fails", async () => {
+    const { toast } = await import("sonner");
+    insertMock.mockResolvedValueOnce({ error: { message: "Insert failed" } });
+
+    const user = userEvent.setup();
+    render(<FootballScoreboard matchData={mockFootballMatch} canEdit={true} />);
+    const goalBtns = screen.getAllByRole("button", { name: /\+1 GOAL/i });
+    await user.click(goalBtns[0]);
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalled();
+    });
+  });
 });

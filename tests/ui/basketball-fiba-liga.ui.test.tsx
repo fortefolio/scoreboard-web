@@ -186,4 +186,50 @@ describe("Basketball UI Interaction Tests — FIBA Liga Betclic (SL Benfica vs F
       })
     );
   });
+
+  it("accumulates rapid consecutive taps while preserving quarter, fouls, and timeouts", async () => {
+    const user = userEvent.setup();
+    const richMatch = {
+      ...mockFibaBasketballMatch,
+      scores: {
+        current: { home: 0, away: 0 },
+        basketball: {
+          ...mockFibaBasketballMatch.scores.basketball,
+          fouls: { home: 2, away: 1 },
+          timeouts: { home: 4, away: 3 },
+        },
+      },
+    };
+    render(<BasketballScoreboard matchData={richMatch} canEdit={true} />);
+
+    await user.click(screen.getAllByRole("button", { name: /\+1/i })[0]);
+    await user.click(screen.getAllByRole("button", { name: /\+2/i })[0]);
+    await user.click(screen.getAllByRole("button", { name: /\+3/i })[0]);
+
+    expect(updateMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        scores: expect.objectContaining({
+          current: { home: 6, away: 0 },
+          basketball: expect.objectContaining({
+            period: "Q1",
+            fouls: { home: 2, away: 1 },
+            timeouts: { home: 4, away: 3 },
+          }),
+        }),
+      })
+    );
+  });
+
+  it("surfaces a toast error when saving a basketball score fails", async () => {
+    const { toast } = await import("sonner");
+    insertMock.mockResolvedValueOnce({ error: { message: "Insert failed" } });
+
+    const user = userEvent.setup();
+    render(<BasketballScoreboard matchData={mockFibaBasketballMatch} canEdit={true} />);
+    await user.click(screen.getAllByRole("button", { name: /\+2/i })[0]);
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalled();
+    });
+  });
 });

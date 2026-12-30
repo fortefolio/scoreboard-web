@@ -183,4 +183,55 @@ describe("Volleyball UI Interaction Tests — FPV Liga UNA Seguros (Clube Kairó
     expect(screen.getByText(/SET 5 \(DECIDER\)/i)).toBeInTheDocument();
     expect(screen.getByText("15")).toBeInTheDocument();
   });
+
+  it("preserves timeouts and serving_index when scoring a point", async () => {
+    const user = userEvent.setup();
+    const matchWithServer = {
+      ...mockVolleyball136Match,
+      scores: {
+        ...mockVolleyball136Match.scores,
+        serving_index: 0,
+        volleyball: {
+          ...mockVolleyball136Match.scores.volleyball,
+          timeouts: { home: 1, away: 2 },
+        },
+      },
+    };
+
+    render(<VolleyballScoreboard matchData={matchWithServer} canEdit={true} />);
+    const pointButtons = screen.getAllByRole("button", { name: /^POINT$/i });
+    await user.click(pointButtons[0]);
+
+    expect(updateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scores: expect.objectContaining({
+          current: { home: 1, away: 0 },
+          serving_index: 0,
+          volleyball: expect.objectContaining({
+            timeouts: { home: 1, away: 2 },
+          }),
+        }),
+      })
+    );
+  });
+
+  it("surfaces a toast error when saving a volleyball point fails", async () => {
+    const { toast } = await import("sonner");
+    insertMock.mockResolvedValueOnce({ error: { message: "Insert failed" } });
+
+    const user = userEvent.setup();
+    const matchWithServer = {
+      ...mockVolleyball136Match,
+      scores: {
+        ...mockVolleyball136Match.scores,
+        serving_index: 0,
+      },
+    };
+    render(<VolleyballScoreboard matchData={matchWithServer} canEdit={true} />);
+    await user.click(screen.getAllByRole("button", { name: /^POINT$/i })[0]);
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalled();
+    });
+  });
 });
