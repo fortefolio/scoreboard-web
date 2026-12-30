@@ -1056,26 +1056,58 @@ export default function FootballScoreboard({
             </span>
 
             {/* Match Clock */}
-            <div className="flex items-center gap-3 my-2">
-              <div
-                onClick={toggleClock}
-                className="text-3xl md:text-4xl font-digital text-text-primary py-2 px-6 rounded-xl bg-surface-container-high border border-outline-variant tracking-wide cursor-pointer select-none"
-                title="Clique para Iniciar/Pausar o Cronómetro"
-              >
-                {isFutsal
-                  ? formatTime(
-                      Math.max(
-                        0,
-                        (period === "2ª Parte"
-                          ? halfMinutes * 2 * 60
-                          : period === "Prolongamento"
-                          ? (halfMinutes * 2 + extraTimeMinutes) * 60
-                          : halfMinutes * 60) - elapsedSeconds
-                      )
-                    )
-                  : formatTime(elapsedSeconds)}
-              </div>
-            </div>
+            {(() => {
+              const regulationEndSeconds =
+                !isFutsal && !isUltimate
+                  ? period === "1ª Parte" || period === "1st Half"
+                    ? 45 * 60
+                    : period === "2ª Parte" || period === "2nd Half"
+                    ? 90 * 60
+                    : null
+                  : null;
+              const isInStoppageTime =
+                regulationEndSeconds !== null && elapsedSeconds > regulationEndSeconds;
+              const extraSecs = isInStoppageTime ? elapsedSeconds - regulationEndSeconds : 0;
+              const extraLabel = `+${Math.floor(extraSecs / 60)}:${(extraSecs % 60)
+                .toString()
+                .padStart(2, "0")}`;
+
+              return (
+                <div className="flex items-center gap-3 my-2">
+                  <div
+                    onClick={toggleClock}
+                    className={`text-3xl md:text-4xl font-digital py-2 px-6 rounded-xl bg-surface-container-high border tracking-wide cursor-pointer select-none flex flex-col items-center ${
+                      isInStoppageTime
+                        ? "text-amber-400 border-amber-400/40"
+                        : "text-text-primary border-outline-variant"
+                    }`}
+                    title="Clique para Iniciar/Pausar o Cronómetro"
+                  >
+                    <span>
+                      {isFutsal
+                        ? formatTime(
+                            Math.max(
+                              0,
+                              (period === "2ª Parte"
+                                ? halfMinutes * 2 * 60
+                                : period === "Prolongamento"
+                                ? (halfMinutes * 2 + extraTimeMinutes) * 60
+                                : halfMinutes * 60) - elapsedSeconds
+                            )
+                          )
+                        : isInStoppageTime && regulationEndSeconds !== null
+                        ? formatTime(regulationEndSeconds)
+                        : formatTime(elapsedSeconds)}
+                    </span>
+                    {isInStoppageTime && (
+                      <span className="text-xs font-mono text-amber-400 mt-0.5 tabular-nums">
+                        {extraLabel}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Stoppage Time / Ultimate Target Badge */}
             {isUltimate ? (
