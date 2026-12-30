@@ -132,7 +132,7 @@ describe("Web RosterModal, ScoreAttributionBar & SubstitutionModal", () => {
     expect(screen.getByText("Bob")).toBeTruthy();
     expect(screen.queryByText("Alice")).toBeNull();
 
-    await user.click(screen.getByRole("button", { name: "Home FC" }));
+    await user.click(screen.getByRole("button", { name: /Home FC/i }));
     expect(screen.getByText("Alice")).toBeTruthy();
     expect(screen.queryByText("Bob")).toBeNull();
   });
