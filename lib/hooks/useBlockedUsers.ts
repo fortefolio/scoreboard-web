@@ -6,11 +6,12 @@ import { useAuth } from "@/components/AuthProvider";
 
 export function useBlockedUsers() {
   const { user } = useAuth();
+  const userId = user?.id;
   const [blockedIds, setBlockedIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
 
   const refresh = useCallback(async () => {
-    if (!user?.id) {
+    if (!userId) {
       setBlockedIds([]);
       return;
     }
@@ -19,7 +20,7 @@ export function useBlockedUsers() {
       const query = supabase
         .from("blocked_users")
         ?.select?.("blocked_id")
-        ?.eq?.("blocker_id", user.id);
+        ?.eq?.("blocker_id", userId);
       if (!query) return;
       const { data, error } = await query;
       if (!error && Array.isArray(data)) {
@@ -30,7 +31,7 @@ export function useBlockedUsers() {
     } finally {
       setLoading(false);
     }
-  }, [user?.id]);
+  }, [userId]);
 
   useEffect(() => {
     refresh();
@@ -44,13 +45,13 @@ export function useBlockedUsers() {
 
   const blockUser = useCallback(
     async (targetUserId: string): Promise<{ error: Error | null }> => {
-      if (!user?.id || !targetUserId || targetUserId === user.id) {
+      if (!userId || !targetUserId || targetUserId === userId) {
         return { error: null };
       }
       const { error } = await supabase
         .from("blocked_users")
         .upsert(
-          { blocker_id: user.id, blocked_id: targetUserId },
+          { blocker_id: userId, blocked_id: targetUserId },
           { onConflict: "blocker_id,blocked_id" }
         );
       if (!error) {
@@ -60,25 +61,25 @@ export function useBlockedUsers() {
       }
       return { error: error as Error | null };
     },
-    [user?.id]
+    [userId]
   );
 
   const unblockUser = useCallback(
     async (targetUserId: string): Promise<{ error: Error | null }> => {
-      if (!user?.id || !targetUserId) {
+      if (!userId || !targetUserId) {
         return { error: null };
       }
       const { error } = await supabase
         .from("blocked_users")
         .delete()
-        .eq("blocker_id", user.id)
+        .eq("blocker_id", userId)
         .eq("blocked_id", targetUserId);
       if (!error) {
         setBlockedIds((prev) => prev.filter((id) => id !== targetUserId));
       }
       return { error: error as Error | null };
     },
-    [user?.id]
+    [userId]
   );
 
   return {

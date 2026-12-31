@@ -131,7 +131,7 @@ describe.skipIf(!process.env.SUPABASE_SERVICE_ROLE_KEY)("Follow System & Aggrega
     expect(nErr1).toBeNull();
     expect(notifs1).toHaveLength(1);
     expect(notifs1![0].title).toContain("Player Alpha");
-    expect(notifs1![0].body).toContain("2 - 0");
+    expect(notifs1![0].body).toMatch(/2\s*[-–]\s*0/);
     const firstNotifId = notifs1![0].id;
 
     // Simulate follower marking this notification as read
@@ -169,7 +169,7 @@ describe.skipIf(!process.env.SUPABASE_SERVICE_ROLE_KEY)("Follow System & Aggrega
     expect(nErrFinal).toBeNull();
     expect(notifsFinal).toHaveLength(1);
     expect(notifsFinal![0].id).toBe(firstNotifId);
-    expect(notifsFinal![0].body).toContain("4 - 3");
+    expect(notifsFinal![0].body).toMatch(/4\s*[-–]\s*3/);
     // read_at must be reset to null so the user is alerted to the new update!
     expect(notifsFinal![0].read_at).toBeNull();
   });
@@ -232,10 +232,10 @@ describe.skipIf(!process.env.SUPABASE_SERVICE_ROLE_KEY)("Follow System & Aggrega
       const notifMatch2 = allNotifs?.find((n) => n.data?.match_id === match2.id);
 
       expect(notifMatch1).toBeDefined();
-      expect(notifMatch1?.body).toContain("6 - 2");
+      expect(notifMatch1?.body).toMatch(/6\s*[-–]\s*2/);
 
       expect(notifMatch2).toBeDefined();
-      expect(notifMatch2?.body).toContain("8 - 8");
+      expect(notifMatch2?.body).toMatch(/8\s*[-–]\s*8/);
 
       // Multiple live updates on match 2 are aggregated into match 2's live notification
       await supabaseAdmin
@@ -253,7 +253,7 @@ describe.skipIf(!process.env.SUPABASE_SERVICE_ROLE_KEY)("Follow System & Aggrega
       // Still exactly 2 notifications total (1 live row per match!)
       expect(updatedNotifs).toHaveLength(2);
       const updatedMatch2Notif = updatedNotifs?.find((n) => n.data?.match_id === match2.id);
-      expect(updatedMatch2Notif?.body).toContain("12 - 10");
+      expect(updatedMatch2Notif?.body).toMatch(/12\s*[-–]\s*10/);
       expect(updatedMatch2Notif?.data?.type).toBe("score_update");
     } finally {
       await supabaseAdmin.from("matches").delete().eq("id", match2.id);

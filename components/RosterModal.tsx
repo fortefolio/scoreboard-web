@@ -36,7 +36,9 @@ export default function RosterModal({
   const [saving, setSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const initialRostersRef = useRef(initialRosters);
-  initialRostersRef.current = initialRosters;
+  useEffect(() => {
+    initialRostersRef.current = initialRosters;
+  });
 
   useEffect(() => {
     if (!isOpen) return;

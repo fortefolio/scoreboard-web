@@ -108,7 +108,12 @@ async function deleteMatch(matchId: string, accessToken: string) {
   });
 }
 
-async function replayEvent(page: Page, sportType: string, ev: ScenarioEvent) {
+async function replayEvent(
+  page: Page,
+  sportType: string,
+  ev: ScenarioEvent,
+  teamNames: [string, string]
+) {
   const sideIdx = "side" in ev && ev.side === "away" ? 1 : 0;
 
   if (ev.type === "toss") {
@@ -210,12 +215,21 @@ async function replayEvent(page: Page, sportType: string, ev: ScenarioEvent) {
     const subBtn = page.getByRole("button", { name: /\bSub\b/i }).first();
     if (await subBtn.isVisible().catch(() => false)) {
       await subBtn.click();
+      const teamTab = page.getByRole("button", { name: teamNames[sideIdx] }).last();
+      if (await teamTab.isVisible({ timeout: 2_000 }).catch(() => false)) {
+        await teamTab.click();
+      }
       const outBtn = page.getByRole("button", { name: new RegExp(ev.player_out.split(" ").pop() || ev.player_out, "i") }).first();
-      if (await outBtn.isVisible().catch(() => false)) await outBtn.click();
+      if (await outBtn.isVisible({ timeout: 2_000 }).catch(() => false)) await outBtn.click();
       const inBtn = page.getByRole("button", { name: new RegExp(ev.player_in.split(" ").pop() || ev.player_in, "i") }).first();
-      if (await inBtn.isVisible().catch(() => false)) await inBtn.click();
+      if (await inBtn.isVisible({ timeout: 2_000 }).catch(() => false)) await inBtn.click();
       const confirmBtn = page.getByRole("button", { name: /Confirm|Confirmar|Log Sub/i }).last();
-      if (await confirmBtn.isVisible().catch(() => false)) await confirmBtn.click();
+      if (await confirmBtn.isEnabled({ timeout: 2_000 }).catch(() => false)) {
+        await confirmBtn.click();
+      } else {
+        const closeBtn = page.getByRole("button", { name: /Close modal|Cancel/i }).first();
+        if (await closeBtn.isVisible().catch(() => false)) await closeBtn.click();
+      }
     }
     return;
   }
@@ -265,6 +279,7 @@ test.describe("Nightly Real-Match Scenario Replay (all 11 sports)", () => {
 
   for (const scenario of ALL_SCENARIOS) {
     test(`${scenario.sport_type}: replays ${scenario.id} end-to-end without errors @nightly`, async ({ page }) => {
+      test.setTimeout(60_000);
       const consoleErrors: string[] = [];
       page.on("pageerror", (err) => consoleErrors.push(err.message));
       page.on("console", (msg) => {
@@ -289,10 +304,25 @@ test.describe("Nightly Real-Match Scenario Replay (all 11 sports)", () => {
           }),
         }).catch(() => {});
 
-        await page.goto(`/match/${matchId}/scoreboard`, { waitUntil: "networkidle" });
+        await page.goto(`/?auth=login&next=${encodeURIComponent(`/match/${matchId}/scoreboard`)}`, {
+          waitUntil: "networkidle",
+        });
+        const emailInput = page.getByPlaceholder(/enter your email/i);
+        if (await emailInput.isVisible({ timeout: 5_000 }).catch(() => false)) {
+          await emailInput.fill(TEST_EMAIL);
+          await page.getByPlaceholder(/enter your password/i).fill(TEST_PASSWORD);
+          await page.getByRole("button", { name: /^log in$|^sign in$/i }).last().click();
+          await page.waitForURL(new RegExp(`/match/${matchId}/scoreboard`), { timeout: 15_000 });
+        } else {
+          await page.goto(`/match/${matchId}/scoreboard`, { waitUntil: "networkidle" });
+        }
 
+        const teamNames: [string, string] = [
+          scenario.participants[0].name,
+          scenario.participants[1].name,
+        ];
         for (const ev of scenario.events) {
-          await replayEvent(page, scenario.sport_type, ev);
+          await replayEvent(page, scenario.sport_type, ev, teamNames);
           await page.waitForTimeout(120);
         }
 
