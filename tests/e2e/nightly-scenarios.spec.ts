@@ -117,9 +117,12 @@ async function replayEvent(
   const sideIdx = "side" in ev && ev.side === "away" ? 1 : 0;
 
   if (ev.type === "toss") {
-    const tossButtons = page.getByRole("button").filter({ hasText: /.+/ });
-    const target = ev.winner_side === "away" ? tossButtons.nth(1) : tossButtons.nth(0);
-    if (await target.isVisible().catch(() => false)) {
+    const dialog = page.getByRole("dialog");
+    const visible = await dialog.waitFor({ state: "visible", timeout: 5_000 }).then(() => true).catch(() => false);
+    if (visible) {
+      const winnerName = teamNames[ev.winner_side === "away" ? 1 : 0];
+      const target = dialog.getByRole("button", { name: winnerName }).first();
+      await target.waitFor({ state: "visible", timeout: 3_000 });
       await target.click();
     }
     return;
@@ -191,7 +194,7 @@ async function replayEvent(
   }
 
   if (ev.type === "foul") {
-    await page.getByRole("button", { name: /\+Foul|\+Falta|\+F/i }).nth(sideIdx).click();
+    await page.getByRole("button", { name: /^\+?\s*Foul\b|^\+?\s*Falta\b|^\+F$/i }).nth(sideIdx).click();
     return;
   }
 
@@ -351,7 +354,14 @@ test.describe("Nightly Real-Match Scenario Replay (all 11 sports)", () => {
         if (matchRes.ok) {
           const rows = (await matchRes.json()) as Array<{ scores?: any; status?: string }>;
           const scores = rows[0]?.scores;
-          if (scores?.current) {
+          expect(scores).toBeTruthy();
+          // Tennis/Padel track 0/15/30/40 points (not games in scores.current);
+          // Pickleball uses side-out scoring (only the serving side scores a point).
+          const isNumericCurrentScore =
+            scenario.sport_type !== "Tennis" &&
+            scenario.sport_type !== "Padel" &&
+            scenario.sport_type !== "Pickleball";
+          if (isNumericCurrentScore && scores?.current) {
             expect(Number(scores.current.home ?? 0)).toBe(scenario.expected.final_score.home);
             expect(Number(scores.current.away ?? 0)).toBe(scenario.expected.final_score.away);
           }
