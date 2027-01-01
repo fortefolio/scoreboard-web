@@ -240,10 +240,15 @@ export default function SettingsPage() {
     if (!user) return;
 
     const trimmedUsername = username.trim().toLowerCase();
-    const trimmedDisplayName = displayName.trim();
+    const trimmedDisplayName = displayName.trim().slice(0, 50);
 
     if (!trimmedUsername) {
       toast.error(t("settings.profile.errorEmptyUsername"));
+      return;
+    }
+
+    if (!/^[a-z0-9_]{3,30}$/.test(trimmedUsername)) {
+      toast.error(t("settingsPage.errorInvalidUsername"));
       return;
     }
 
@@ -610,11 +615,13 @@ export default function SettingsPage() {
                 <input
                   type="text"
                   required
+                  maxLength={30}
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder={t("settings.profile.usernamePlaceholder")}
                   className="w-full px-3.5 py-2.5 bg-surface-container-high rounded-lg border border-outline-variant text-text-primary font-medium text-xs outline-none focus:border-outline transition-colors"
                 />
+                <p className="text-[11px] text-text-muted mt-1">{t("settingsPage.usernameHint")}</p>
               </div>
 
               {/* Display Name */}
@@ -624,11 +631,13 @@ export default function SettingsPage() {
                 </label>
                 <input
                   type="text"
+                  maxLength={50}
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   placeholder={t("settings.profile.displayNamePlaceholder")}
                   className="w-full px-3.5 py-2.5 bg-surface-container-high rounded-lg border border-outline-variant text-text-primary font-medium text-xs outline-none focus:border-outline transition-colors"
                 />
+                <p className="text-[11px] text-text-muted mt-1">{t("settingsPage.displayNameHint")}</p>
               </div>
 
               {/* Subscription Tier */}
@@ -645,26 +654,50 @@ export default function SettingsPage() {
                     />
                     <div className="min-w-0">
                       <span className="block text-xs font-medium text-text-primary">
-                        {subscriptionTier === "pro"
-                          ? t("settingsPage.proPlan")
-                          : t("settingsPage.freePlan")}
+                        {subscriptionTier !== "pro"
+                          ? t("settingsPage.freePlan")
+                          : subDetails?.provider === "voucher"
+                          ? `${t("settingsPage.proPlan")} · ${t("settingsPage.planVoucher")}`
+                          : subDetails?.plan_type === "annual"
+                          ? `${t("settingsPage.proPlan")} · ${t("settingsPage.planAnnual")}`
+                          : subDetails?.plan_type === "monthly"
+                          ? `${t("settingsPage.proPlan")} · ${t("settingsPage.planMonthly")}`
+                          : !subDetails?.provider && !subDetails?.has_subscription
+                          ? `${t("settingsPage.proPlan")} · ${t("settingsPage.planManual")}`
+                          : t("settingsPage.proPlan")}
                       </span>
                       <span className="block text-[11px] text-text-muted truncate">
-                        {subscriptionTier === "free"
-                          ? t("settingsPage.freePlanSub")
-                          : subDetails?.cancel_at_period_end && subDetails?.current_period_end
-                          ? `${t("settingsPage.cancelsOn")}${new Date(
-                              subDetails.current_period_end
-                            ).toLocaleDateString()}`
-                          : subDetails?.provider === "voucher" && subDetails.current_period_end
-                          ? `${t("settingsPage.activeViaVoucherUntil")}${new Date(
-                              subDetails.current_period_end
-                            ).toLocaleDateString()}`
-                          : subDetails?.provider === "apple" ||
-                            subDetails?.provider === "google" ||
-                            subDetails?.provider === "revenuecat"
-                          ? t("settingsPage.subscribedViaStore")
-                          : t("settingsPage.allProToolsUnlocked")}
+                        {(() => {
+                          if (subscriptionTier === "free") {
+                            return t("settingsPage.freePlanSub");
+                          }
+                          const sourceLabel =
+                            subDetails?.provider === "apple"
+                              ? t("settingsPage.sourceApple")
+                              : subDetails?.provider === "google"
+                              ? t("settingsPage.sourceGoogle")
+                              : subDetails?.provider === "stripe"
+                              ? t("settingsPage.sourceStripe")
+                              : subDetails?.provider === "voucher"
+                              ? t("settingsPage.sourceVoucher")
+                              : null;
+                          const dateStr = subDetails?.current_period_end
+                            ? new Date(subDetails.current_period_end).toLocaleDateString()
+                            : null;
+                          if (subDetails?.cancel_at_period_end && dateStr) {
+                            return `${sourceLabel ? `${sourceLabel} · ` : ""}${t("settingsPage.cancelsOn")}${dateStr}`;
+                          }
+                          if (subDetails?.provider === "voucher" && dateStr) {
+                            return `${t("settingsPage.activeViaVoucherUntil")}${dateStr}`;
+                          }
+                          if (sourceLabel && dateStr) {
+                            return `${sourceLabel} · ${t("settingsPage.renewsOn")}${dateStr}`;
+                          }
+                          if (sourceLabel) {
+                            return sourceLabel;
+                          }
+                          return t("settingsPage.allProToolsUnlocked");
+                        })()}
                       </span>
                     </div>
                   </div>

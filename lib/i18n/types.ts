@@ -950,6 +950,18 @@ export interface Translations {
     upgradeToProFull: string;
     opening: string;
     manageBilling: string;
+    usernameHint: string;
+    displayNameHint: string;
+    errorInvalidUsername: string;
+    planMonthly: string;
+    planAnnual: string;
+    planVoucher: string;
+    planManual: string;
+    renewsOn: string;
+    sourceApple: string;
+    sourceGoogle: string;
+    sourceStripe: string;
+    sourceVoucher: string;
     manageSubscription: string;
     redeemVoucher: string;
     manageInStore: string;

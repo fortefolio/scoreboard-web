@@ -285,7 +285,7 @@ describe("SettingsPage Component", () => {
 
     render(<SettingsPage />);
 
-    expect(await screen.findByText("Subscribed via App Store / Google Play")).toBeInTheDocument();
+    expect(await screen.findByText("App Store")).toBeInTheDocument();
     expect(screen.getByText("Manage in store")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Redeem voucher/i })).not.toBeInTheDocument();
   });
