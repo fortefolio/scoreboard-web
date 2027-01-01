@@ -20,6 +20,7 @@ export interface PendingAttribution {
   side: "home" | "away";
   label: string;
   kind?: "goal" | "card";
+  card?: "yellow" | "red";
 }
 
 interface ScoreAttributionBarProps {
@@ -29,6 +30,7 @@ interface ScoreAttributionBarProps {
   players: RosterPlayer[];
   onDismiss: () => void;
   onPlayerAdded?: (side: "home" | "away", player: RosterPlayer) => void;
+  onAttributed?: (pending: PendingAttribution, playerName: string) => void;
 }
 
 export function ScoreAttributionBar({
@@ -38,6 +40,7 @@ export function ScoreAttributionBar({
   players,
   onDismiss,
   onPlayerAdded,
+  onAttributed,
 }: ScoreAttributionBarProps) {
   const { t } = useTranslation();
   const isCard = pending?.kind === "card";
@@ -120,6 +123,7 @@ export function ScoreAttributionBar({
           toast.success(
             cleanAssist ? `${cleanScorer} (Ast: ${cleanAssist})` : cleanScorer
           );
+          onAttributed?.(pending, cleanScorer);
           onDismiss();
           return;
         }
@@ -129,6 +133,7 @@ export function ScoreAttributionBar({
       toast.success(
         cleanAssist ? `${cleanScorer} (Ast: ${cleanAssist})` : cleanScorer
       );
+      onAttributed?.(pending, cleanScorer);
       onDismiss();
     } catch (err: any) {
       if (isLikelyNetworkError(err)) {
@@ -142,6 +147,7 @@ export function ScoreAttributionBar({
         toast.success(
           cleanAssist ? `${cleanScorer} (Ast: ${cleanAssist})` : cleanScorer
         );
+        onAttributed?.(pending, cleanScorer);
         onDismiss();
         return;
       }
@@ -303,6 +309,10 @@ interface SubstitutionModalProps {
   maxSubstitutions?: number | null;
   substitutionsUsed?: { home: number; away: number };
   volleyballSetSubs?: { home: SetSubstitutionEntry[]; away: SetSubstitutionEntry[] };
+  unavailablePlayers?: { home: string[]; away: string[] };
+  sentOffPlayers?: { home: string[]; away: string[] };
+  enteredSubs?: { home: string[]; away: string[] };
+  exitedSubs?: { home: string[]; away: string[] };
   onSubmit: (side: "home" | "away", playerOut: string, playerIn: string) => void | Promise<void>;
 }
 
@@ -314,6 +324,10 @@ export function SubstitutionModal({
   maxSubstitutions = null,
   substitutionsUsed,
   volleyballSetSubs,
+  unavailablePlayers,
+  sentOffPlayers,
+  enteredSubs,
+  exitedSubs,
   onSubmit,
 }: SubstitutionModalProps) {
   const { t } = useTranslation();
@@ -362,13 +376,28 @@ export function SubstitutionModal({
     requiredReturnPlayer || showAllInStep || primaryList.length === 0
       ? list
       : primaryList;
+  const alwaysBlockedSet = new Set(
+    [
+      ...(unavailablePlayers?.[side] || []),
+      ...(exitedSubs?.[side] || []),
+      ...(sentOffPlayers?.[side] || []),
+    ].map((name) => name.trim().toLowerCase())
+  );
+  const enteredSet = new Set(
+    (enteredSubs?.[side] || []).map((name) => name.trim().toLowerCase())
+  );
   const visiblePlayers = baseList.filter(
     (p) => {
-      if (step === "in" && p.name.toLowerCase() === playerOut.trim().toLowerCase()) {
+      const lowerName = p.name.trim().toLowerCase();
+      if (!vbConstraints) {
+        if (alwaysBlockedSet.has(lowerName)) return false;
+        if (step === "in" && enteredSet.has(lowerName)) return false;
+      }
+      if (step === "in" && lowerName === playerOut.trim().toLowerCase()) {
         return false;
       }
       if (requiredReturnPlayer) {
-        return p.name.toLowerCase() === requiredReturnPlayer.toLowerCase();
+        return lowerName === requiredReturnPlayer.toLowerCase();
       }
       return true;
     }

@@ -134,6 +134,12 @@ export default function FootballScoreboard({
   const [enteredSubs, setEnteredSubs] = useState<{ home: string[]; away: string[] }>(
     matchData?.scores?.football?.entered_subs || { home: [], away: [] }
   );
+  const [exitedSubs, setExitedSubs] = useState<{ home: string[]; away: string[] }>(
+    matchData?.scores?.football?.exited_subs || { home: [], away: [] }
+  );
+  const [sentOffPlayers, setSentOffPlayers] = useState<{ home: string[]; away: string[] }>(
+    matchData?.scores?.football?.sent_off || { home: [], away: [] }
+  );
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const clockBaseElapsedRef = useRef<number>(
@@ -200,6 +206,10 @@ export default function FootballScoreboard({
         red_cards: newRed,
         corners: newCorners,
         fouls: newFouls,
+        substitutions_used: updates.substitutions_used || substitutionsUsed,
+        entered_subs: updates.entered_subs || enteredSubs,
+        exited_subs: updates.exited_subs || exitedSubs,
+        sent_off: updates.sent_off || sentOffPlayers,
         ...(isUltimate
           ? {
               timeouts: newTimeouts,
@@ -578,6 +588,7 @@ export default function FootballScoreboard({
         idempotencyKey: eventKey,
         side,
         kind: "card",
+        card: cardType,
         label:
           cardType === "yellow"
             ? t("footballBoard.yellowCardTeam", { team: teamLabel })
@@ -1006,6 +1017,16 @@ export default function FootballScoreboard({
               : []
           }
           onDismiss={() => setPendingAttribution(null)}
+          onAttributed={(p, playerName) => {
+            if (p.kind === "card" && p.card === "red") {
+              const nextSentOff = {
+                ...sentOffPlayers,
+                [p.side]: Array.from(new Set([...sentOffPlayers[p.side], playerName])),
+              };
+              setSentOffPlayers(nextSentOff);
+              void persistFootballState({ sent_off: nextSentOff });
+            }
+          }}
           onPlayerAdded={(side, player) => {
             const teamIdx = side === "home" ? 0 : 1;
             const nextList = [...rosters[teamIdx], player].slice(0, 30);
@@ -1304,6 +1325,9 @@ export default function FootballScoreboard({
           null
         }
         substitutionsUsed={substitutionsUsed}
+        enteredSubs={enteredSubs}
+        exitedSubs={exitedSubs}
+        sentOffPlayers={sentOffPlayers}
         onSubmit={(side, playerOut, playerIn) => {
           const minute = Math.floor(elapsedSeconds / 60) + 1;
           const nextSubs = { ...substitutionsUsed, [side]: substitutionsUsed[side] + 1 };
@@ -1311,10 +1335,19 @@ export default function FootballScoreboard({
             ...enteredSubs,
             [side]: Array.from(new Set([...enteredSubs[side], playerIn])),
           };
+          const nextExited = {
+            ...exitedSubs,
+            [side]: Array.from(new Set([...exitedSubs[side], playerOut])),
+          };
           setSubstitutionsUsed(nextSubs);
           setEnteredSubs(nextEntered);
+          setExitedSubs(nextExited);
           void persistFootballState(
-            { substitutions_used: nextSubs, entered_subs: nextEntered },
+            {
+              substitutions_used: nextSubs,
+              entered_subs: nextEntered,
+              exited_subs: nextExited,
+            },
             {
               type: "substitution",
               side,
