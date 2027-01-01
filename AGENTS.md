@@ -29,3 +29,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Verify on the sibling platform before finishing:**
   1. Check the corresponding screen/component/flow in `../scoreboard-mobile/src/` and apply the matching fix (or explicitly note why a platform-specific difference is intentional in `../docs/WEB_MOBILE_DEVIANCE_MAP.md`).
   2. Run tests on both `scoreboard-web` and `scoreboard-mobile`, and when running parity checks, run `../scripts/run-parity.sh` (or `tests/e2e/parity-*.spec.ts --project=mobile-chromium` + `../scoreboard-mobile/.maestro/parity/*.yaml`) and compare the paired screenshots under `../screenshots/parity/`.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
