@@ -1071,7 +1071,7 @@ export default function FootballScoreboard({
                   aria-label={translations.scoreboard.football.changePeriod}
                   className={`h-7 pl-2 pr-6 rounded-lg border text-[11px] font-medium appearance-none cursor-pointer outline-none transition-colors ${
                     highlightPeriod
-                      ? "bg-amber-500/20 border-amber-400/70 text-amber-300"
+                      ? "bg-white/15 border-white/80 text-white shadow-[0_0_12px_rgba(255,255,255,0.28)] animate-pulse"
                       : "bg-surface-container-high hover:bg-surface-container-highest border-outline-variant text-text-primary"
                   }`}
                 >
@@ -1084,7 +1084,7 @@ export default function FootballScoreboard({
                 <span
                   aria-hidden="true"
                   className={`material-symbols-outlined text-[14px] pointer-events-none absolute right-1 ${
-                    highlightPeriod ? "text-amber-300" : "text-text-muted"
+                    highlightPeriod ? "text-white" : "text-text-muted"
                   }`}
                 >
                   expand_more
@@ -1124,11 +1124,7 @@ export default function FootballScoreboard({
                 <div className="flex items-center gap-3 my-2">
                   <div
                     onClick={toggleClock}
-                    className={`text-3xl md:text-4xl font-digital py-2 px-6 rounded-xl bg-surface-container-high border tracking-wide cursor-pointer select-none flex flex-col items-center ${
-                      isInStoppageTime
-                        ? "text-amber-400 border-amber-400/40"
-                        : "text-text-primary border-outline-variant"
-                    }`}
+                    className="text-3xl md:text-4xl font-digital py-2 px-6 rounded-xl bg-surface-container-high border border-outline-variant text-text-primary tracking-wide cursor-pointer select-none flex flex-col items-center"
                     title="Clique para Iniciar/Pausar o Cronómetro"
                   >
                     <span>
@@ -1148,7 +1144,7 @@ export default function FootballScoreboard({
                         : formatTime(elapsedSeconds)}
                     </span>
                     {isInStoppageTime && (
-                      <span className="text-xs font-mono text-amber-400 mt-0.5 tabular-nums">
+                      <span className="text-xs font-mono text-text-muted mt-0.5 tabular-nums">
                         {extraLabel}
                       </span>
                     )}
