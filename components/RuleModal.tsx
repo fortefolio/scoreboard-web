@@ -325,16 +325,37 @@ export default function RuleModal({
                 </div>
               )}
 
-              <div className="p-3.5 bg-surface-container-high rounded-xl border border-outline-variant">
-                <label className="block text-[11px] font-medium text-text-muted mb-1.5">
+              <div className="p-3.5 bg-surface-container-high rounded-xl border border-outline-variant space-y-2">
+                <label className="block text-[11px] font-medium text-text-muted">
                   {t("match.halfDurationMinutes")}
                 </label>
                 <input
                   type="number"
-                  className="w-full bg-transparent text-base font-semibold text-text-primary outline-none"
+                  min={1}
+                  max={120}
+                  className="w-full bg-surface-container border border-outline-variant rounded-lg px-3 py-1.5 text-sm font-semibold text-text-primary outline-none focus:border-outline"
                   value={halfMinutes}
-                  onChange={(e) => setHalfMinutes(parseInt(e.target.value) || 45)}
+                  onChange={(e) => {
+                    const parsed = parseInt(e.target.value, 10);
+                    setHalfMinutes(Number.isNaN(parsed) ? 45 : Math.max(1, Math.min(120, parsed)));
+                  }}
                 />
+                <div className="flex gap-1.5">
+                  {[20, 25, 45].map((mins) => (
+                    <button
+                      key={mins}
+                      type="button"
+                      onClick={() => setHalfMinutes(mins)}
+                      className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                        halfMinutes === mins
+                          ? "bg-surface-container text-text-primary border border-outline-variant shadow-sm"
+                          : "text-text-muted hover:text-text-primary border border-transparent"
+                      }`}
+                    >
+                      {mins} min
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="p-3.5 bg-surface-container-high rounded-xl border border-outline-variant">
@@ -391,10 +412,29 @@ export default function RuleModal({
           )}
 
           {isStrictFootball && (
-            <div className="p-3.5 bg-surface-container-high rounded-xl border border-outline-variant">
-              <label className="block text-[11px] font-medium text-text-muted mb-2">
+            <div className="p-3.5 bg-surface-container-high rounded-xl border border-outline-variant space-y-2">
+              <label className="block text-[11px] font-medium text-text-muted">
                 {t("ruleModal.subsPerTeam")}
               </label>
+              <input
+                type="number"
+                min={0}
+                max={30}
+                placeholder={t("ruleModal.unlimited")}
+                className="w-full bg-surface-container border border-outline-variant rounded-lg px-3 py-1.5 text-sm font-semibold text-text-primary outline-none focus:border-outline"
+                value={maxSubstitutions === null ? "" : maxSubstitutions}
+                onChange={(e) => {
+                  const raw = e.target.value.trim();
+                  if (!raw) {
+                    setMaxSubstitutions(null);
+                    return;
+                  }
+                  const parsed = parseInt(raw, 10);
+                  setMaxSubstitutions(
+                    Number.isNaN(parsed) || parsed <= 0 ? null : Math.min(30, parsed)
+                  );
+                }}
+              />
               <div className="grid grid-cols-4 gap-2">
                 {(
                   [
