@@ -1047,28 +1047,51 @@ export default function FootballScoreboard({
           sportLabel: getSportTranslation(sportType, t),
           eventName: getMatchEventName(matchData) || translations.match.singleMatch,
           statusBadge: formatFootballPeriodLabel(period, locale),
-          statusSlot: canEdit ? (
-            <div className="relative flex items-center shrink-0">
-              <select
-                value={period}
-                onChange={(e) => changePeriod(e.target.value)}
-                aria-label={translations.scoreboard.football.changePeriod}
-                className="h-7 pl-2 pr-6 rounded-lg bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant text-[11px] font-medium text-text-primary appearance-none cursor-pointer outline-none transition-colors"
-              >
-                {periodOptions.map(({ value }) => (
-                  <option key={value} value={value}>
-                    {formatFootballPeriodLabel(value, locale)}
-                  </option>
-                ))}
-              </select>
-              <span
-                aria-hidden="true"
-                className="material-symbols-outlined text-[14px] text-text-muted pointer-events-none absolute right-1"
-              >
-                expand_more
-              </span>
-            </div>
-          ) : undefined,
+          statusSlot: canEdit ? (() => {
+            const halfCap =
+              sportType !== "Futsal" && sportType !== "Ultimate Frisbee"
+                ? period === "1ª Parte" || period === "1st Half"
+                  ? 45 * 60
+                  : period === "2ª Parte" || period === "2nd Half"
+                  ? 90 * 60
+                  : null
+                : sportType === "Futsal"
+                ? period === "1ª Parte" || period === "1st Half"
+                  ? halfMinutes * 60
+                  : period === "2ª Parte" || period === "2nd Half"
+                  ? halfMinutes * 2 * 60
+                  : null
+                : null;
+            const highlightPeriod = halfCap !== null && elapsedSeconds >= halfCap;
+            return (
+              <div className="relative flex items-center shrink-0">
+                <select
+                  value={period}
+                  onChange={(e) => changePeriod(e.target.value)}
+                  aria-label={translations.scoreboard.football.changePeriod}
+                  className={`h-7 pl-2 pr-6 rounded-lg border text-[11px] font-medium appearance-none cursor-pointer outline-none transition-colors ${
+                    highlightPeriod
+                      ? "bg-amber-500/20 border-amber-400/70 text-amber-300"
+                      : "bg-surface-container-high hover:bg-surface-container-highest border-outline-variant text-text-primary"
+                  }`}
+                >
+                  {periodOptions.map(({ value }) => (
+                    <option key={value} value={value}>
+                      {formatFootballPeriodLabel(value, locale)}
+                    </option>
+                  ))}
+                </select>
+                <span
+                  aria-hidden="true"
+                  className={`material-symbols-outlined text-[14px] pointer-events-none absolute right-1 ${
+                    highlightPeriod ? "text-amber-300" : "text-text-muted"
+                  }`}
+                >
+                  expand_more
+                </span>
+              </div>
+            );
+          })() : undefined,
           extraActions: canEdit ? renderStatsButton(true) : undefined,
           onFinish: canEdit ? handleFinalizeMatch : undefined,
         }}
