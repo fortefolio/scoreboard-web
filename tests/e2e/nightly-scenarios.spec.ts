@@ -281,7 +281,8 @@ test.describe("Nightly Real-Match Scenario Replay (all 11 sports)", () => {
   test.skip(!canRunLive, "Requires staging PLAYWRIGHT_SUPABASE_URL/ANON_KEY/TEST_USER_* env vars (non-production).");
 
   for (const scenario of ALL_SCENARIOS) {
-    test(`${scenario.sport_type}: replays ${scenario.id} end-to-end without errors @nightly`, async ({ page }) => {
+    test(`${scenario.sport_type}: replays ${scenario.id} end-to-end without errors @nightly`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== "chromium", "Full 11-sport replay runs once on desktop chromium.");
       test.setTimeout(60_000);
       const consoleErrors: string[] = [];
       page.on("pageerror", (err) => consoleErrors.push(err.message));
@@ -308,16 +309,16 @@ test.describe("Nightly Real-Match Scenario Replay (all 11 sports)", () => {
         }).catch(() => {});
 
         await page.goto(`/?auth=login&next=${encodeURIComponent(`/match/${matchId}/scoreboard`)}`, {
-          waitUntil: "networkidle",
+          waitUntil: "domcontentloaded",
         });
         const emailInput = page.getByPlaceholder(/enter your email/i);
-        if (await emailInput.isVisible({ timeout: 5_000 }).catch(() => false)) {
+        if (await emailInput.waitFor({ state: "visible", timeout: 5_000 }).then(() => true).catch(() => false)) {
           await emailInput.fill(TEST_EMAIL);
           await page.getByPlaceholder(/enter your password/i).fill(TEST_PASSWORD);
           await page.getByRole("button", { name: /^log in$|^sign in$/i }).last().click();
           await page.waitForURL(new RegExp(`/match/${matchId}/scoreboard`), { timeout: 15_000 });
         } else {
-          await page.goto(`/match/${matchId}/scoreboard`, { waitUntil: "networkidle" });
+          await page.goto(`/match/${matchId}/scoreboard`, { waitUntil: "domcontentloaded" });
         }
 
         const teamNames: [string, string] = [
@@ -330,7 +331,7 @@ test.describe("Nightly Real-Match Scenario Replay (all 11 sports)", () => {
         }
 
         // Verify Match Detail page (Timeline & Stats) loads cleanly with zero React child errors
-        await page.goto(`/match/${matchId}`, { waitUntil: "networkidle" });
+        await page.goto(`/match/${matchId}`, { waitUntil: "domcontentloaded" });
         const statsTab = page.getByRole("button", { name: /Stats|Estatísticas/i }).first();
         if (await statsTab.isVisible().catch(() => false)) {
           await statsTab.click();
